@@ -10,7 +10,7 @@ import pdfDesign from '../../../../shared/pdfBranding.json';
 import { accentInk, tint } from '../../../../shared/pdfColors.mjs';
 import './PdfBranding.css';
 
-const { defaults, basic, templates, accentOptions, appearanceOptions, limits, validityOptions, defaultScope, sample } = pdfDesign;
+const { defaults, basic, templates, accentOptions, appearanceOptions, limits, validityOptions, defaultScope, defaultProductScope, sample, productsSample } = pdfDesign;
 const CURRENCY = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 const NUMBER = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const DATE = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeZone: 'America/Sao_Paulo' });
@@ -21,7 +21,7 @@ const visibility = [
   ['show_contact', 'Meu telefone e e-mail'],
   ['show_client_contact', 'Telefone e e-mail do cliente'],
   ['show_measurements', 'Medidas, área e rolos'],
-  ['show_environment_prices', 'Valores por ambiente'],
+  ['show_environment_prices', 'Valores por item'],
   ['show_status', 'Status do orçamento'],
   ['show_scope', 'Escopo e observações'],
   ['show_signature', 'Linhas para assinatura'],
@@ -41,7 +41,7 @@ function isPdfImage(source) {
   return typeof source === 'string' && (/^data:image\/(?:png|jpeg);base64,/i.test(source) || /^\/api\/public\/assets\/[\w-]+$/.test(source));
 }
 
-function Preview({ form, owner }) {
+function Preview({ form, owner, sample }) {
   const {
     brand_name, document_title, document_subtitle, footer_text, accent_color, validity_days, template,
     heading_font, paper_tone, density, show_pattern, show_environment_prices, show_status,
@@ -67,6 +67,7 @@ function Preview({ form, owner }) {
   const measure = room => `${NUMBER.format(room.width)} x ${NUMBER.format(room.height)} m`;
   const amount = room => CURRENCY.format(room.total);
   const rank = index => String(index + 1).padStart(2, '0');
+  const products = sample.budget.product_items;
 
   return (
     <article className="quote-paper" data-template={template} data-pattern={show_pattern} data-density={density} data-font={heading_font} aria-label="Prévia ilustrativa do orçamento"
@@ -86,7 +87,24 @@ function Preview({ form, owner }) {
       <div className="quote-paper-body">
         {intro_text.trim() && <PaperMessage title="Apresentação">{intro_text}</PaperMessage>}
         <div className="quote-paper-parties">{studio || technical ? [customer, provider] : [provider, customer]}</div>
-        {studio ? (
+        {products ? (
+          <table className="quote-paper-table quote-paper-products">
+            <caption>Produtos</caption>
+            <thead><tr>
+              {technical && <th scope="col">Nº</th>}<th scope="col">Produto</th><th scope="col">Qtd.</th>
+              {show_environment_prices && <><th scope="col">Valor unitário</th><th scope="col">Subtotal</th></>}
+            </tr></thead>
+            <tbody>{products.map((item, index) => (
+              <tr key={item.product_id}>
+                {technical && <td>{rank(index)}</td>}<th scope="row">{item.name}</th><td>{item.quantity}</td>
+                {show_environment_prices && <>
+                  <td>{CURRENCY.format(item.unit_price)}</td>
+                  <td><strong>{CURRENCY.format(Math.round(item.unit_price * 100) * item.quantity / 100)}</strong></td>
+                </>}
+              </tr>
+            ))}</tbody>
+          </table>
+        ) : studio ? (
           <section className="quote-paper-cards" aria-label="Ambientes">
             <strong>Ambientes</strong>
             <ol>{sample.environments.map((room, index) => (
@@ -109,11 +127,11 @@ function Preview({ form, owner }) {
           </tbody>
         </table>}
         <div className="quote-paper-subtotal">
-          {show_measurements && <p>{NUMBER.format(sample.budget.total_area)} m² / {sample.budget.total_rolls} rolos</p>}
-          <p><span>Subtotal do serviço</span><span>{CURRENCY.format(sample.budget.subtotal_rolls)}</span></p>
+          {!products && show_measurements && <p>{NUMBER.format(sample.budget.total_area)} m² / {sample.budget.total_rolls} rolos</p>}
+          <p><span>{products ? 'Subtotal dos produtos' : 'Subtotal do serviço'}</span><span>{CURRENCY.format(sample.budget.subtotal_rolls)}</span></p>
         </div>
         {classic ? <div className="quote-paper-editorial-close">{conditions}{total}</div> : <>{!studio && total}{conditions}</>}
-        {show_scope && <PaperMessage title="Escopo e observações">{scope_text.trim() || defaultScope}</PaperMessage>}
+        {show_scope && <PaperMessage title="Escopo e observações">{scope_text.trim() || (products ? defaultProductScope : defaultScope)}</PaperMessage>}
         {closing_text.trim() && <PaperMessage title="Mensagem final">{closing_text}</PaperMessage>}
         {show_signature && <div className="quote-paper-signature"><span>Assinatura do cliente</span><span>Assinatura do instalador</span></div>}
       </div>
@@ -153,6 +171,7 @@ export default function PdfBranding() {
   const [saveError, setSaveError] = useState('');
   const [mobileView, setMobileView] = useState('edit');
   const [freePreview, setFreePreview] = useState(null);
+  const [sampleType, setSampleType] = useState('environments');
 
   useEffect(() => {
     let active = true;
@@ -174,6 +193,9 @@ export default function PdfBranding() {
   const template = isPro ? form.template : freePreview || basic.template;
   const free = template === basic.template;
   const preview = free ? { ...defaults, ...basic } : { ...form, template };
+  const previewSample = sampleType === 'products'
+    ? { ...sample, budget: { ...sample.budget, ...productsSample }, environments: [] }
+    : sample;
   const color = validHex(form.accent_color) ? form.accent_color.toUpperCase() : null;
   const ready = !loading && !planLoading && !loadError && (free || Boolean(color));
   const dirty = Object.keys(defaults).some(field => form[field] !== saved[field]);
@@ -221,7 +243,7 @@ export default function PdfBranding() {
     setExporting(true);
     setExportError('');
     try {
-      const { data } = await api.post('/users/pdf-branding/preview', preview, { responseType: 'blob' });
+      const { data } = await api.post('/users/pdf-branding/preview', { ...preview, sample_type: sampleType }, { responseType: 'blob' });
       const { saved } = await exportFile(data, 'orcamento-exemplo.pdf', 'application/pdf');
       if (saved && isNativeStoreApp()) toast.success('PDF de teste salvo no local escolhido.');
     } catch (error) {
@@ -350,13 +372,20 @@ export default function PdfBranding() {
         </form>
         <section className="quote-studio-preview" aria-label="Prévia do PDF">
           <div className="quote-studio-preview-top">
-            <div><h2>Prévia do PDF</h2><p>Exemplo com dados fictícios de cliente.</p></div>
+            <div><h2>Prévia do PDF</h2><p>Exemplo com dados fictícios.</p></div>
             <button className="quote-studio-button" type="button" disabled={!ready || exporting} onClick={downloadExample}>
               <Icon name="download" /> {exporting ? 'Gerando…' : 'Baixar PDF de teste'}
             </button>
           </div>
+          <label className="quote-studio-field quote-studio-sample">
+            <span>Tipo de orçamento na prévia</span>
+            <select value={sampleType} disabled={loading || exporting} onChange={event => { setSampleType(event.target.value); setExportError(''); }}>
+              <option value="environments">Com ambientes</option>
+              <option value="products">Com produtos</option>
+            </select>
+          </label>
           {exportError && <p className="quote-studio-error" role="alert">{exportError}</p>}
-          <div className="quote-studio-desk">{loading ? <p role="status">Carregando prévia…</p> : <Preview form={preview} owner={owner} />}</div>
+          <div className="quote-studio-desk">{loading ? <p role="status">Carregando prévia…</p> : <Preview form={preview} owner={owner} sample={previewSample} />}</div>
           <p className="quote-studio-preview-note">O download usa as configurações desta prévia, mesmo antes de salvar.</p>
         </section>
       </div>
