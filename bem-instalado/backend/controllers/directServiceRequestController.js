@@ -9,6 +9,7 @@ const { consentVersion } = require('../../shared/legalDocuments.json');
 const linkContract = require('../../shared/installerClientLink.json');
 const { normalizeDirectQuoteDetails } = require('../utils/directQuoteDetails');
 const { blockPairAllowedSql, activeModerationProfileSql, isUserPairBlocked } = require('../services/moderationAccess');
+const { sendPushToUser } = require('../services/push');
 
 const text = (value) => typeof value === 'string' ? value.trim() : '';
 const validId = (value) => Number.isInteger(value) && value > 0 && value <= 2147483647;
@@ -74,13 +75,21 @@ exports.create = async (req, res) => {
         quote?.materialType, quote?.materialLabel, quote?.privateDetails.environments.map(({ name: room }) => room) || [],
         quote ? JSON.stringify(quote.privateDetails) : null],
     );
+    const actionPath = `/opportunities?pedido=${request.id}`;
     await db.query(
       `INSERT INTO notifications (user_id, title, message, type, read, action_path)
        VALUES ($1, 'Pedido direto recebido', $2, 'info', FALSE, $3)`,
-      [installerId, `Você recebeu o pedido #${request.id} pelo link do seu perfil. Veja os detalhes e decida se quer enviar um orçamento.`,
-        `/opportunities?pedido=${request.id}`],
+      [installerId, `Você recebeu o pedido #${request.id} pelo link do seu perfil. Veja os detalhes e decida se quer enviar um orçamento.`, actionPath],
     );
     await db.query('COMMIT');
+    db.release();
+    db = null;
+    await sendPushToUser({
+      userId: installerId,
+      title: 'Pedido direto recebido',
+      body: 'Você recebeu um pedido pelo link do seu perfil.',
+      data: { route: actionPath, url: actionPath },
+    }).catch(() => null);
     res.set('Cache-Control', 'private, no-store');
     return res.status(201).json({ service_request: { ...request, is_direct: true, status: 'open' } });
   } catch (_error) {

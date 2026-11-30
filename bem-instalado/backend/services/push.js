@@ -1,4 +1,5 @@
 const pool = require('../config/database');
+const FCM_APP_NAME = 'instalapro-push';
 
 function firebaseConfig() {
   const raw = String(process.env.FIREBASE_SERVICE_ACCOUNT_JSON || '').trim();
@@ -17,10 +18,11 @@ function getMessaging() {
   try {
     const { getApps, initializeApp, cert } = require('firebase-admin/app');
     const { getMessaging: messagingForApp } = require('firebase-admin/messaging');
-    const app = getApps()[0] || initializeApp({ credential: cert(serviceAccount) });
+    const app = getApps().find(({ name }) => name === FCM_APP_NAME)
+      || initializeApp({ credential: cert(serviceAccount), projectId: serviceAccount.project_id }, FCM_APP_NAME);
     return messagingForApp(app);
   } catch (error) {
-    console.error('Push não inicializado:', error.message);
+    console.error('Push Firebase não inicializado:', error.code || 'invalid_configuration');
     return null;
   }
 }
@@ -43,7 +45,11 @@ function getWebPush() {
 }
 
 function isPushConfigured() {
-  return Boolean(firebaseConfig() || getWebPush());
+  return isNativePushConfigured() || isWebPushConfigured();
+}
+
+function isNativePushConfigured() {
+  return Boolean(getMessaging());
 }
 
 function isWebPushConfigured() {
@@ -105,7 +111,14 @@ async function sendNativePush({ messaging, devices, title, body, data }) {
     tokens: devices.map((device) => device.token),
     notification: { title: String(title || 'InstalarPro'), body: String(body || '') },
     data: Object.fromEntries(Object.entries(data).map(([key, value]) => [key, String(value)])),
-    android: { priority: 'high', notification: { channelId: 'instalapro_alerts' } },
+    android: {
+      priority: 'high',
+      notification: {
+        channelId: 'instalapro_alerts',
+        visibility: 'private',
+        body: 'Abra o InstalarPro para conferir a atualização.',
+      },
+    },
     apns: { payload: { aps: { sound: 'default' } } },
   });
   const invalidIds = [];
@@ -143,12 +156,15 @@ async function sendWebPush({ webPush, devices, title, body, data }) {
 
 async function sendPushToUser({ userId, title, body, data = {} }) {
   if (!userId) return { sent: 0, reason: 'missing_user' };
+  const messaging = getMessaging();
+  const webPush = getWebPush();
+  if (!messaging && !webPush) return { sent: 0, reason: 'not_configured' };
   const [nativeResult, webResult] = await Promise.all([
-    pool.query(`SELECT id, token FROM notification_devices WHERE user_id = $1 AND active = TRUE AND platform IN ('android', 'ios')`, [userId]),
-    pool.query(`SELECT id, token FROM notification_devices WHERE user_id = $1 AND active = TRUE AND platform = 'web'`, [userId]),
+    messaging ? pool.query(`SELECT id, token FROM notification_devices WHERE user_id = $1 AND active = TRUE AND platform IN ('android', 'ios')`, [userId]) : { rows: [] },
+    webPush ? pool.query(`SELECT id, token FROM notification_devices WHERE user_id = $1 AND active = TRUE AND platform = 'web'`, [userId]) : { rows: [] },
   ]);
-  const native = await sendNativePush({ messaging: getMessaging(), devices: nativeResult.rows, title, body, data });
-  const web = await sendWebPush({ webPush: getWebPush(), devices: webResult.rows, title, body, data });
+  const native = await sendNativePush({ messaging, devices: nativeResult.rows, title, body, data });
+  const web = await sendWebPush({ webPush, devices: webResult.rows, title, body, data });
   const invalidIds = [...native.invalidIds, ...web.invalidIds];
   if (invalidIds.length) {
     await pool.query(
@@ -157,11 +173,13 @@ async function sendPushToUser({ userId, title, body, data = {} }) {
     );
   }
   const sent = native.sent + web.sent;
-  return { sent, failed: native.failed + web.failed, reason: sent ? undefined : 'not_configured' };
+  const failed = native.failed + web.failed;
+  return { sent, failed, reason: sent ? undefined : failed ? 'delivery_failed' : 'no_devices' };
 }
 
 module.exports = {
   isPushConfigured,
+  isNativePushConfigured,
   isWebPushConfigured,
   registerDevice,
   sendPushToUser,

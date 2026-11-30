@@ -57,6 +57,12 @@ jobs:
       - name: Sincronizar projeto Android
         run: npx cap sync android
 
+      - name: Configurar Firebase para o Android
+        env:
+          ANDROID_GOOGLE_SERVICES_JSON: ${{ secrets.ANDROID_GOOGLE_SERVICES_JSON }}
+          FIREBASE_ANDROID_PROJECT_ID: ${{ vars.FIREBASE_ANDROID_PROJECT_ID }}
+        run: node scripts/androidFirebaseConfig.mjs
+
       - name: Preparar assinatura permanente
         shell: bash
         env:
@@ -84,6 +90,9 @@ jobs:
           sha256sum InstalaPro-Instaladores.aab > InstalaPro-Instaladores.aab.sha256
           sha256sum InstalaPro-Instaladores.apk > InstalaPro-Instaladores.apk.sha256
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify InstalaPro-Instaladores.apk
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump resources InstalaPro-Instaladores.apk > "$RUNNER_TEMP/instalapro-android-resources.txt"
+          grep -q ':string/google_app_id:' "$RUNNER_TEMP/instalapro-android-resources.txt"
+          grep -q ':string/gcm_defaultSenderId:' "$RUNNER_TEMP/instalapro-android-resources.txt"
 
       - name: Salvar APK e AAB na execução
         uses: actions/upload-artifact@v6
