@@ -55,7 +55,28 @@ it('mostra o anúncio patrocinado entre o título e os indicadores do dashboard'
   expect(title.compareDocumentPosition(ad) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   const indicators = screen.getByRole('region', { name: 'Indicadores do mês' });
   expect(ad.compareDocumentPosition(indicators) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  expect(within(ad).getByRole('link', { name: 'Ver catálogo' }).getAttribute('href')).toBe('https://example.test/catalogo');
+  const banner = within(ad).getByRole('link', { name: 'Ver catálogo: Parceiro de teste' });
+  expect(banner.getAttribute('href')).toBe('https://example.test/catalogo');
+  expect(within(banner).getByRole('img', { name: 'Parceiro de teste' })).toBeTruthy();
+  expect(within(ad).queryByText('Parceiro de teste')).toBeNull();
+  expect(within(ad).queryByText('Materiais para instalação')).toBeNull();
+  expect(within(ad).queryByText('Patrocinado')).toBeNull();
+});
+
+it('mantém a descrição visível quando o anúncio não tem arte', async () => {
+  ads = [{ id: 2, title: 'Anúncio de texto', description: 'Oferta do parceiro', media_type: 'text' }];
+  open();
+  const ad = await screen.findByRole('complementary', { name: 'Patrocinado' });
+  expect(within(ad).getByText('Oferta do parceiro')).toBeTruthy();
+});
+
+it('exibe a imagem inteira como único conteúdo para campanha sem link', async () => {
+  ads = [{ id: 3, title: 'Bem Instalado', media_type: 'image', media_url: '/banner.webp' }];
+  open();
+  const ad = await screen.findByRole('complementary', { name: 'Patrocinado' });
+  expect(within(ad).getByRole('img', { name: 'Bem Instalado' })).toBeTruthy();
+  expect(within(ad).queryByRole('link')).toBeNull();
+  expect(ad.textContent).toBe('');
 });
 
 it('usa dados da conta para os indicadores e gráficos e permite consultar outro mês', async () => {

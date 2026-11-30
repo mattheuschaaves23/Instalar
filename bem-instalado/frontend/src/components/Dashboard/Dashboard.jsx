@@ -141,23 +141,33 @@ function DashboardAds() {
   if (!ad) return null;
   const mediaUrl = resolveDashboardAdMedia(ad.media_url, api.defaults?.baseURL);
   const hasMedia = mediaUrl && (ad.media_type === 'image' || ad.media_type === 'video');
+  const image = hasMedia && ad.media_type === 'image' ? <img alt={ad.title} decoding="async" src={mediaUrl} /> : null;
   return (
     <aside className="do-card do-sponsor" aria-label="Patrocinado">
       {hasMedia && (
         <div className={ad.media_type === 'video' ? 'do-sponsor-media is-video' : 'do-sponsor-media'}>
-          {ad.media_type === 'image'
-            ? <img alt="" decoding="async" src={mediaUrl} />
+          {image
+            ? ad.link_url
+              ? <a className="do-sponsor-image-link" aria-label={`${ad.cta_label || 'Conhecer'}: ${ad.title}`} href={ad.link_url} rel="noopener noreferrer" target="_blank">{image}</a>
+              : image
             : <video aria-label={ad.title} key={mediaUrl} controls playsInline preload="none" src={mediaUrl} />}
         </div>
       )}
-      <div className="do-sponsor-caption">
-        <div className="do-sponsor-copy">
-          <span>Patrocinado</span>
-          <strong>{ad.title}</strong>
-          {ad.description && <p>{ad.description}</p>}
+      {!hasMedia && (
+        <div className="do-sponsor-caption">
+          <div className="do-sponsor-copy">
+            <span>Patrocinado</span>
+            <strong>{ad.title}</strong>
+            {ad.description && <p>{ad.description}</p>}
+          </div>
+          {ad.link_url && <a className="do-button" href={ad.link_url} rel="noopener noreferrer" target="_blank">{ad.cta_label || 'Conhecer'}</a>}
         </div>
-        {ad.link_url && <a className="do-button" href={ad.link_url} rel="noopener noreferrer" target="_blank">{ad.cta_label || 'Conhecer'}</a>}
-      </div>
+      )}
+      {hasMedia && !image && ad.link_url && (
+        <div className="do-sponsor-caption">
+          <a className="do-button" href={ad.link_url} rel="noopener noreferrer" target="_blank">{ad.cta_label || 'Conhecer'}</a>
+        </div>
+      )}
     </aside>
   );
 }

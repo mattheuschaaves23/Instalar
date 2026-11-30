@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import api from '../../services/api';
 import { formatCurrency, formatDateTime, formatStatusLabel } from '../../utils/formatters';
-import { AD_BANNER_HEIGHT, AD_BANNER_WIDTH, AD_FILE_ACCEPT, adFileMaximumMb, resolveDashboardAdMedia } from '../../utils/dashboardAdMedia';
+import { AD_BANNER_ASPECT, AD_BANNER_HEIGHT, AD_BANNER_WIDTH, AD_FILE_ACCEPT, adFileMaximumMb, resolveDashboardAdMedia } from '../../utils/dashboardAdMedia';
 import PaginationControls from '../Layout/PaginationControls';
 import {
   AdminBadge, AdminButton, AdminDetail, AdminEmpty, AdminFacts, AdminIcon, AdminSearch,
@@ -312,7 +312,7 @@ function AdDimensions({ size, video }) {
   return <small className="ip-admin-muted ip-admin-ad-size" role="status">
     Resolução do arquivo: {width} × {height} px.
     {width < AD_BANNER_WIDTH ? ' Pode perder nitidez em telas maiores.' : ''}
-    {!video && Math.abs(width / height - AD_BANNER_WIDTH / AD_BANNER_HEIGHT) > .15 ? ' A imagem pode ser cortada para preencher a faixa.' : ''}
+    {!video && Math.abs(width / height / AD_BANNER_ASPECT - 1) > .025 ? ' A imagem pode ser cortada para preencher a faixa.' : ''}
   </small>;
 }
 
@@ -321,6 +321,7 @@ function AdPreview({ isAd, values, localMedia, onFileLoad, onFileError }) {
   const saved = isAd ? resolveDashboardAdMedia(values?.media_url, api.defaults?.baseURL, { admin: true }) : values?.image_url;
   const media = localMedia || (saved?.startsWith('/api/admin/dashboard-ads/media/') ? saved : externalHttp(saved));
   const video = isAd && values?.media_type === 'video';
+  const mediaAd = isAd && values?.media_type !== 'text';
   const size = dimensions?.media === media ? dimensions : null;
   const readSize = (event) => {
     if (!isAd) return;
@@ -340,10 +341,12 @@ function AdPreview({ isAd, values, localMedia, onFileLoad, onFileError }) {
         : <img alt={isAd ? 'Prévia da imagem do anúncio' : 'Prévia da imagem da loja'} key={media} src={media} loading={localMedia ? 'eager' : 'lazy'} onLoad={readSize} onError={reportFileError} />}
     </div> : null}
     {!localMedia && values?.media_type !== 'text' && <AdDimensions size={size} video={video} />}
-    {isAd ? <small className="ip-admin-muted">Patrocinado</small> : null}
-    <h3>{(isAd ? values?.title : values?.name) || (isAd ? 'Título do anúncio' : 'Nome da loja')}</h3>
-    <p className="ip-admin-muted">{values?.description || 'A descrição aparece aqui.'}</p>
-    <div><span className="ip-admin-link">{values?.cta_label || (isAd ? 'Conhecer' : 'Ir ao site')}</span></div>
+    {mediaAd ? <small className="ip-admin-muted">A arte aparece sem legenda no Dashboard.</small> : <>
+      {isAd ? <small className="ip-admin-muted">Patrocinado</small> : null}
+      <h3>{(isAd ? values?.title : values?.name) || (isAd ? 'Título do anúncio' : 'Nome da loja')}</h3>
+      <p className="ip-admin-muted">{values?.description || 'A descrição aparece aqui.'}</p>
+      <div><span className="ip-admin-link">{values?.cta_label || (isAd ? 'Conhecer' : 'Ir ao site')}</span></div>
+    </>}
   </div>;
 }
 
@@ -379,7 +382,7 @@ export function AdminAdvertising({ tab, changeTab, store, ad }) {
     {isAd ? <p className="ip-admin-ad-recommendation">
       <span>Resolução recomendada para a faixa do Dashboard</span>
       <strong>{AD_BANNER_WIDTH} × {AD_BANNER_HEIGHT} px</strong>
-      <span>Formato horizontal (6:1)</span>
+      <span>Formato horizontal ({AD_BANNER_ASPECT}:1)</span>
     </p> : null}
     <div className="ip-admin-layout">
       <AdminTable label={isAd ? 'Anúncios do painel' : 'Lojas recomendadas'} columns={[title, ...(isAd ? ['Formato'] : []), 'Posição', 'Status', 'Ações']}
@@ -404,7 +407,7 @@ export function AdminAdvertising({ tab, changeTab, store, ad }) {
                   aria-describedby={model.fileState.error ? `${uploadHelpId} ${uploadErrorId}` : uploadHelpId} />
               </AdminField>
               <small className="ip-admin-muted" id={uploadHelpId}>
-                Recomendado: {AD_BANNER_WIDTH} × {AD_BANNER_HEIGHT} px (6:1). {values.media_type === 'video' ? 'MP4' : 'JPG, PNG ou WebP'} até {adFileMaximumMb(values.media_type)} MB.
+                Recomendado: {AD_BANNER_WIDTH} × {AD_BANNER_HEIGHT} px ({AD_BANNER_ASPECT}:1). {values.media_type === 'video' ? 'MP4' : 'JPG, PNG ou WebP'} até {adFileMaximumMb(values.media_type)} MB.
                 {' '}Deixe textos e logotipos no centro da arte.
               </small>
               {file ? <div className="ip-admin-ad-file-chosen">

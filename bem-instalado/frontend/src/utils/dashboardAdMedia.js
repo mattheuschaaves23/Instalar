@@ -2,7 +2,8 @@ import limits from '../../../shared/dashboardAdLimits.json';
 
 export const AD_INLINE_LIMIT = limits.inlineBytes;
 export const AD_BANNER_WIDTH = 1440;
-export const AD_BANNER_HEIGHT = 240;
+export const AD_BANNER_HEIGHT = 120;
+export const AD_BANNER_ASPECT = AD_BANNER_WIDTH / AD_BANNER_HEIGHT;
 export const AD_FILE_ACCEPT = {
   image: '.jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp',
   video: '.mp4,video/mp4',
