@@ -82,7 +82,7 @@ assert.match(reverseStreetGeocoder, /houseNumber: ''/, 'O GPS não pode atribuir
 assert.doesNotMatch(publicController, /generateWhatsAppLink/, 'Perfis públicos não podem liberar contato direto.');
 assert.match(serviceRequestController, /details: row\.details \|\| null/, 'A proposta deve mostrar os detalhes necessários ao instalador.');
 assert.match(serviceRequestController, /photo_urls: row\.photo_urls \|\| \[\]/, 'A proposta deve mostrar as fotos do serviço.');
-assert.match(serviceRequestController, /client_phone: selectedByMe \? row\.client_phone : null/, 'O telefone deve ficar privado até a escolha.');
+assert.match(serviceRequestController, /client_phone: selectedByMe && !interactionBlocked \? row\.client_phone : null/, 'O telefone exige instalador escolhido e ausência de bloqueio.');
 assert.match(serviceRequestController, /INSTALLER_ALREADY_SELECTED/, 'A escolha final do cliente não pode ser trocada por outra chamada.');
 assert.match(apiClient, /path\.startsWith\('\/papelperto'\)/, 'Sessões do cliente no PapelPerto devem usar o login correto.');
 

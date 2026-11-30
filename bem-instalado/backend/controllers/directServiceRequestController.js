@@ -8,6 +8,7 @@ const { BRAZIL_STATES } = require('../utils/postalAddress');
 const { consentVersion } = require('../../shared/legalDocuments.json');
 const linkContract = require('../../shared/installerClientLink.json');
 const { normalizeDirectQuoteDetails } = require('../utils/directQuoteDetails');
+const { blockPairAllowedSql, activeModerationProfileSql, isUserPairBlocked } = require('../services/moderationAccess');
 
 const text = (value) => typeof value === 'string' ? value.trim() : '';
 const validId = (value) => Number.isInteger(value) && value > 0 && value <= 2147483647;
@@ -54,7 +55,7 @@ exports.create = async (req, res) => {
     db = await pool.connect();
     await db.query('BEGIN');
     const installer = await getLinkInstaller(installerId, db, { lock: true });
-    if (!(await mayUseClientLink(installer, linkToken, db))) {
+    if (!(await mayUseClientLink(installer, linkToken, db)) || await isUserPairBlocked(db, req.userId, installerId)) {
       await db.query('ROLLBACK');
       return res.status(404).json({ error: 'Este perfil não está disponível para receber pedidos diretos.' });
     }
@@ -99,7 +100,12 @@ exports.accept = async (req, res) => {
     await db.query('BEGIN');
     const { rows: [request] } = await db.query(
       `SELECT status, selected_installer_id, expires_at <= NOW() AS expired
-       FROM service_requests WHERE id = $1 AND direct_installer_id = $2 FOR UPDATE`,
+       FROM service_requests sr WHERE id = $1 AND direct_installer_id = $2
+       AND (selected_installer_id = $2 OR (
+         sr.moderation_hidden_at IS NULL AND ${activeModerationProfileSql('$2')}
+         AND ${activeModerationProfileSql('sr.client_user_id')}
+         AND ${blockPairAllowedSql('sr.client_user_id', '$2')}
+       )) FOR UPDATE`,
       [requestId, req.userId],
     );
     if (!request) {

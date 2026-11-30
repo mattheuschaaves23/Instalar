@@ -31,7 +31,8 @@ async function getLinkInstaller(installerId, db = pool, { lock = false } = {}) {
   const { rows } = await db.query(
     `SELECT id, auth_version, name, phone, email, email_verified_at, city, state,
             ${publicProfileSql()} AS public_profile
-     FROM users WHERE id = $1 AND deleted_at IS NULL AND COALESCE(account_type, 'installer') = 'installer'
+     FROM users WHERE id = $1 AND deleted_at IS NULL AND moderation_hidden_at IS NULL
+       AND COALESCE(account_type, 'installer') = 'installer'
      ${lock ? 'FOR SHARE' : ''}`,
     [installerId],
   );

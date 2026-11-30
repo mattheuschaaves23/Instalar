@@ -36,7 +36,7 @@ test('validação de localização antes de gravar um pedido', async (t) => {
     const res = response();
     await createPublicServiceRequest({ body: valid }, res);
     assert.equal(res.statusCode, 201);
-    assert.equal(query.mock.calls.at(-1).arguments[1][33], '2026-11-19');
+    assert.equal(query.mock.calls.at(-1).arguments[1][33], require('../../shared/legalDocuments.json').consentVersion);
   });
   await t.test('preserva o par de coordenadas informado e aceita UF minúscula', async () => {
     const res = response();

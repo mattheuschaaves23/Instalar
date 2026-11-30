@@ -7,6 +7,7 @@ const forwardGeocode = require('../utils/forwardGeocode');
 const { normalizeSearchText } = require('../utils/textSearch');
 const { logApplicationError } = require('../utils/errorMonitoring');
 const { publicProfileSql } = require('../utils/installerEligibility');
+const { blockPairAllowedSql, activeModerationProfileSql } = require('../services/moderationAccess');
 const { getLinkInstaller, hasLinkTokenShape, mayUseClientLink, readInstallerLinkToken } = require('../services/installerClientLink');
 const { isAdMediaPath } = require('../utils/dashboardAdMedia');
 const { publicOrigin } = require('../../shared/legalDocuments.json');
@@ -82,6 +83,7 @@ exports.getSitemap = async (req, res) => {
        WHERE COALESCE(account_type, 'installer') = 'installer'
          AND ${publicProfileSql()}
          AND deleted_at IS NULL
+         AND moderation_hidden_at IS NULL
        ORDER BY updated_at DESC NULLS LAST, id ASC`
     );
     const fixedPages = [
@@ -264,7 +266,7 @@ function serializePublicSlot(row) {
   };
 }
 
-async function getTopInstallers(limit = 5) {
+async function getTopInstallers(limit = 5, viewerId = null) {
   const { rows } = await pool.query(
     `
       SELECT
@@ -307,6 +309,7 @@ async function getTopInstallers(limit = 5) {
         LEFT JOIN (
           SELECT installer_id, AVG(rating) AS average_rating, COUNT(*) AS review_count
           FROM installer_reviews
+          WHERE moderation_hidden_at IS NULL AND ${blockPairAllowedSql('reviewer_user_id', '$2')}
           GROUP BY installer_id
         ) reviews ON reviews.installer_id = u.id
         LEFT JOIN (
@@ -326,6 +329,8 @@ async function getTopInstallers(limit = 5) {
           GROUP BY user_id
         ) schedule_stats ON schedule_stats.user_id = u.id
         WHERE COALESCE(u.account_type, 'installer') = 'installer'
+          AND u.deleted_at IS NULL AND u.moderation_hidden_at IS NULL
+          AND ${blockPairAllowedSql('u.id', '$2')}
           AND COALESCE(u.public_profile, false) = true
           AND COALESCE(u.certification_verified, false) = true
           AND (
@@ -337,14 +342,16 @@ async function getTopInstallers(limit = 5) {
       ORDER BY ranking_position ASC
       LIMIT $1
     `,
-    [limit]
+    [limit, viewerId]
   );
 
   return rows;
 }
 
 exports.getInstallers = async (req, res) => {
+  res.set('Cache-Control', 'private, no-store');
   try {
+    const viewerId = req.userId ?? null;
     const search = (req.query.search || '').trim();
     const city = (req.query.city || '').trim();
     const state = (req.query.state || '').trim();
@@ -402,6 +409,7 @@ exports.getInstallers = async (req, res) => {
         LEFT JOIN (
           SELECT installer_id, AVG(rating) AS average_rating, COUNT(*) AS review_count
           FROM installer_reviews
+          WHERE moderation_hidden_at IS NULL AND ${blockPairAllowedSql('reviewer_user_id', '$4')}
           GROUP BY installer_id
         ) reviews ON reviews.installer_id = u.id
         LEFT JOIN (
@@ -423,6 +431,8 @@ exports.getInstallers = async (req, res) => {
         WHERE COALESCE(u.account_type, 'installer') = 'installer'
           AND ${publicProfileSql('u')}
           AND u.deleted_at IS NULL
+          AND u.moderation_hidden_at IS NULL
+          AND ${blockPairAllowedSql('u.id', '$4')}
           AND ($1 = '%%' OR (
             TRANSLATE(LOWER(COALESCE(u.business_name, '')), 'áàâãäçéèêëíìîïñóòôõöúùûüýÿ', 'aaaaaceeeeiiiinooooouuuuyy') LIKE $1
             OR TRANSLATE(LOWER(COALESCE(u.name, '')), 'áàâãäçéèêëíìîïñóòôõöúùûüýÿ', 'aaaaaceeeeiiiinooooouuuuyy') LIKE $1
@@ -448,7 +458,7 @@ exports.getInstallers = async (req, res) => {
           u.created_at ASC
         LIMIT 24
       `,
-      [searchTerm, cityTerm, stateTerm]
+      [searchTerm, cityTerm, stateTerm, viewerId]
     );
 
     const statsResult = await pool.query(
@@ -463,6 +473,8 @@ exports.getInstallers = async (req, res) => {
           WHERE COALESCE(u.account_type, 'installer') = 'installer'
             AND ${publicProfileSql('u')}
             AND u.deleted_at IS NULL
+            AND u.moderation_hidden_at IS NULL
+            AND ${blockPairAllowedSql('u.id', '$4')}
             AND ($1 = '%%' OR (
               TRANSLATE(LOWER(COALESCE(u.business_name, '')), 'áàâãäçéèêëíìîïñóòôõöúùûüýÿ', 'aaaaaceeeeiiiinooooouuuuyy') LIKE $1
               OR TRANSLATE(LOWER(COALESCE(u.name, '')), 'áàâãäçéèêëíìîïñóòôõöúùûüýÿ', 'aaaaaceeeeiiiinooooouuuuyy') LIKE $1
@@ -482,15 +494,17 @@ exports.getInstallers = async (req, res) => {
             SELECT COUNT(*)::int
             FROM installer_reviews ir
             JOIN filtered_installers fi ON fi.id = ir.installer_id
+            WHERE ir.moderation_hidden_at IS NULL AND ${blockPairAllowedSql('ir.reviewer_user_id', '$4')}
           ), 0)::int AS reviews_count,
           COALESCE((
             SELECT AVG(ir.rating)::numeric(10, 2)
             FROM installer_reviews ir
             JOIN filtered_installers fi ON fi.id = ir.installer_id
+            WHERE ir.moderation_hidden_at IS NULL AND ${blockPairAllowedSql('ir.reviewer_user_id', '$4')}
           ), 0)::numeric(10, 2) AS average_rating
         FROM filtered_installers
       `,
-      [searchTerm, cityTerm, stateTerm]
+      [searchTerm, cityTerm, stateTerm, viewerId]
     );
 
     const installers = installerResult.rows;
@@ -540,7 +554,7 @@ exports.getInstallers = async (req, res) => {
     }
 
     const [ranking, recentReviewsResult, recommendedStores] = await Promise.all([
-      getTopInstallers(5),
+      getTopInstallers(5, viewerId),
       pool.query(
         `
           SELECT
@@ -557,9 +571,13 @@ exports.getInstallers = async (req, res) => {
           WHERE COALESCE(u.account_type, 'installer') = 'installer'
             AND ${publicProfileSql('u')}
             AND u.deleted_at IS NULL
+            AND u.moderation_hidden_at IS NULL
+            AND ir.moderation_hidden_at IS NULL
+            AND ${blockPairAllowedSql('u.id', '$1')}
+            AND ${blockPairAllowedSql('ir.reviewer_user_id', '$1')}
           ORDER BY ir.created_at DESC
           LIMIT 6
-        `
+        `, [viewerId]
       ),
       getRecommendedStores(12, true),
     ]);
@@ -715,6 +733,7 @@ exports.getInstallerProfile = async (req, res) => {
       ? requestedOrder : null;
     const requestToken = String(req.headers['x-client-request-token'] || '').trim().slice(0, 80);
     const clientId = req.user?.account_type === 'client' ? req.userId : null;
+    const viewerId = req.userId ?? null;
     const inviteToken = requestId ? '' : readInstallerLinkToken(req);
 
     if (!Number.isSafeInteger(installerId) || installerId <= 0 || installerId > 2147483647) {
@@ -733,6 +752,8 @@ exports.getInstallerProfile = async (req, res) => {
         `
           SELECT
             u.id,
+            NOT (${blockPairAllowedSql('u.id', '$7')}) AS interaction_blocked,
+            (u.moderation_hidden_at IS NOT NULL) AS moderated_profile,
             u.name,
             COALESCE(NULLIF(u.business_name, ''), u.name) AS display_name,
             ${publicProfileSql('u')} AS public_profile, u.phone, u.email, u.email_verified_at,
@@ -775,6 +796,7 @@ exports.getInstallerProfile = async (req, res) => {
           LEFT JOIN (
             SELECT installer_id, AVG(rating) AS average_rating, COUNT(*) AS review_count
             FROM installer_reviews
+            WHERE moderation_hidden_at IS NULL AND ${blockPairAllowedSql('reviewer_user_id', '$7')}
             GROUP BY installer_id
           ) reviews ON reviews.installer_id = u.id
           LEFT JOIN (
@@ -796,10 +818,10 @@ exports.getInstallerProfile = async (req, res) => {
           WHERE u.id = $1
             AND COALESCE(u.account_type, 'installer') = 'installer'
             AND u.deleted_at IS NULL
+            AND (u.moderation_hidden_at IS NULL OR $2::boolean)
             AND (
-              ${publicProfileSql('u')}
-              OR $2::boolean = TRUE
-              OR $6::boolean = TRUE
+              $2::boolean OR ((${publicProfileSql('u')} OR $6::boolean)
+                AND ${blockPairAllowedSql('u.id', '$7')})
               OR (
                 EXISTS (
                   SELECT 1
@@ -808,21 +830,29 @@ exports.getInstallerProfile = async (req, res) => {
                   WHERE sri.installer_id = u.id AND sr.id = $3
                     AND sri.status IN ('interested', 'selected')
                     AND (sr.client_access_token = NULLIF($4, '') OR sr.client_user_id = $5)
+                    AND (sr.selected_installer_id = u.id OR (
+                      sr.moderation_hidden_at IS NULL
+                      AND ${blockPairAllowedSql('sr.client_user_id', 'u.id')}
+                      AND ${blockPairAllowedSql('u.id', '$7')}
+                    ))
                 )
               )
             )
         `,
-        [installerId, ownInstallerPreview, requestId, requestToken, clientId, hasInvite]
+        [installerId, ownInstallerPreview, requestId, requestToken, clientId, hasInvite, viewerId]
       ),
       pool.query(
         `
-          SELECT reviewer_name, reviewer_region, rating, comment, created_at
+          SELECT id, reviewer_name, reviewer_region, rating, comment, created_at,
+                 COALESCE(reviewer_user_id = $2::integer, FALSE) AS is_own_review,
+                 (reviewer_user_id IS NOT NULL AND reviewer_user_id IS DISTINCT FROM $2::integer) AS can_block_author
           FROM installer_reviews
           WHERE installer_id = $1
+            AND moderation_hidden_at IS NULL AND ${blockPairAllowedSql('reviewer_user_id', '$2')}
           ORDER BY created_at DESC
           LIMIT 12
         `,
-        [installerId]
+        [installerId, viewerId]
       ),
       pool.query(
         `
@@ -856,7 +886,8 @@ exports.getInstallerProfile = async (req, res) => {
       return res.status(404).json({ error: 'Instalador não encontrado.' });
     }
 
-    const acceptsDirect = hasInvite || (!inviteToken && await mayUseClientLink(installer, ''));
+    const acceptsDirect = !installer.interaction_blocked && !installer.moderated_profile &&
+      (hasInvite || (!inviteToken && await mayUseClientLink(installer, '')));
     return res.json({
       installer: (() => {
         const {
@@ -866,6 +897,7 @@ exports.getInstallerProfile = async (req, res) => {
           emergency_phone: _emergencyPhone,
           safety_notes: _safetyNotes,
           public_profile: _publicProfile,
+          moderated_profile: _moderatedProfile,
           phone: _phone,
           email: _email,
           email_verified_at: _emailVerifiedAt,
@@ -933,6 +965,7 @@ const legacyCreateReview = async (req, res) => {
           AND COALESCE(account_type, 'installer') = 'installer'
           AND ${publicProfileSql()}
           AND deleted_at IS NULL
+          AND moderation_hidden_at IS NULL
       `,
       [installerId]
     );
@@ -1027,7 +1060,8 @@ exports.createReview = async (req, res) => {
       return res.status(403).json({ error: 'Somente clientes podem avaliar um serviço concluído.' });
     }
 
-    if (!installerId || rating < 1 || rating > 5) {
+    if (!Number.isSafeInteger(installerId) || installerId <= 0 || installerId > 2147483647 ||
+        !Number.isInteger(rating) || rating < 1 || rating > 5 || comment.length > 1500) {
       return res.status(400).json({ error: 'Uma nota entre 1 e 5 é obrigatória.' });
     }
 
@@ -1039,8 +1073,10 @@ exports.createReview = async (req, res) => {
           AND COALESCE(account_type, 'installer') = 'installer'
           AND ${publicProfileSql()}
           AND deleted_at IS NULL
+          AND moderation_hidden_at IS NULL
+          AND ${blockPairAllowedSql('id', '$2')}
       `,
-      [installerId]
+      [installerId, reviewerUserId]
     );
 
     if (!installerCheck.rowCount) {
@@ -1062,6 +1098,7 @@ exports.createReview = async (req, res) => {
         WHERE sr.client_user_id = $1
           AND sr.selected_installer_id = $2
           AND sr.status = 'closed'
+          AND sr.moderation_hidden_at IS NULL
           AND ($3::int IS NULL OR sr.id = $3)
           AND NOT EXISTS (
             SELECT 1 FROM installer_reviews ir WHERE ir.service_request_id = sr.id
@@ -1094,7 +1131,11 @@ exports.createReview = async (req, res) => {
           reviewer_ip,
           reviewer_fingerprint
         )
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+        SELECT $1, $2, sr.id, $4, $5, $6, $7, $8, $9
+        FROM service_requests sr
+        WHERE sr.id = $3 AND sr.moderation_hidden_at IS NULL
+          AND ${activeModerationProfileSql('$1::integer')}
+          AND ${blockPairAllowedSql('$1', '$2')}
         RETURNING id, installer_id, reviewer_name, reviewer_region, rating, comment, created_at
       `,
       [
@@ -1110,6 +1151,7 @@ exports.createReview = async (req, res) => {
       ]
     );
 
+    if (!rows.length) return res.status(404).json({ error: 'Avaliação indisponível para este serviço.' });
     return res.status(201).json(rows[0]);
   } catch (error) {
     if (error?.code === '23505') {

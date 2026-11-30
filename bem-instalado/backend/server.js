@@ -26,6 +26,7 @@ const adminRoutes = require('./routes/adminRoutes');
 const supportRoutes = require('./routes/supportRoutes');
 const opportunityRoutes = require('./routes/opportunityRoutes');
 const operationsRoutes = require('./routes/operationsRoutes');
+const moderationRoutes = require('./routes/moderationRoutes');
 const { logApplicationError } = require('./utils/errorMonitoring');
 const { redactDiagnostic, diagnosticRoute } = require('./utils/monitoringPrivacy');
 const { requireCsrfForCookieSession } = require('./middleware/csrfMiddleware');
@@ -209,6 +210,7 @@ app.use('/api/admin', adminRoutes);
 app.use('/api/support', supportRoutes);
 app.use('/api/opportunities', opportunityRoutes);
 app.use('/api/operations', operationsRoutes);
+app.use('/api/moderation', moderationRoutes);
 
 app.use((error, req, res, _next) => {
   const candidate = Number(error.statusCode || error.status || 500);

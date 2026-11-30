@@ -21,7 +21,7 @@ function formatCurrency(value) {
   return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(Number(value || 0));
 }
 
-export default function MarketplaceProposal({ requestId, requestStatus, proposalStatus, onUpdated, triggerClassName }) {
+export default function MarketplaceProposal({ requestId, requestStatus, proposalStatus, interactionBlocked, onUpdated, triggerClassName }) {
   const [expanded, setExpanded] = useState(false);
   const [loading, setLoading] = useState(false);
   const [proposal, setProposal] = useState(null);
@@ -91,14 +91,14 @@ export default function MarketplaceProposal({ requestId, requestStatus, proposal
         onClick={load}
         type="button"
       >
-        {loading ? 'Abrindo...' : proposalStatus === 'change_requested' && ['selected', 'proposal_sent'].includes(requestStatus)
+        {loading ? 'Abrindo...' : interactionBlocked ? 'Ver proposta e serviço' : proposalStatus === 'change_requested' && ['selected', 'proposal_sent'].includes(requestStatus)
           ? 'Ajustar proposta' : requestStatus === 'selected' ? 'Enviar proposta pelo site' : 'Ver proposta e serviço'}
       </button>
     );
   }
 
   const terminal = ['closed', 'completed', 'canceled', 'expired'].includes(requestStatus);
-  const editable = !terminal && (!proposal || ['sent', 'change_requested', 'rejected', 'canceled'].includes(proposal.status));
+  const editable = !terminal && !interactionBlocked && (!proposal || ['sent', 'change_requested', 'rejected', 'canceled'].includes(proposal.status));
   const accepted = proposal?.status === 'accepted';
 
   return (
@@ -124,6 +124,11 @@ export default function MarketplaceProposal({ requestId, requestStatus, proposal
             {requestStatus === 'in_progress' ? <button className="gold-button" disabled={loading} onClick={() => updateProgress('completed')} type="button">Concluir</button> : null}
             {['accepted', 'scheduled', 'in_progress'].includes(requestStatus) ? <button className="ghost-button" disabled={loading} onClick={() => updateProgress('canceled')} type="button">Cancelar</button> : null}
           </div>
+        </div>
+      ) : interactionBlocked ? (
+        <div className="space-y-2 text-sm">
+          <p>Não é possível enviar ou alterar propostas para este pedido. O histórico está preservado.</p>
+          {proposal ? <><p><strong>Valor da proposta:</strong> {formatCurrency(proposal.amount)}</p><p>{proposal.scope}</p></> : null}
         </div>
       ) : editable ? (
         <form className="grid gap-3" onSubmit={save}>

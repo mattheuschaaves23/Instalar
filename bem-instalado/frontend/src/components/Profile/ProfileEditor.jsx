@@ -15,6 +15,7 @@ import { buildProfileStepPayload, clearProfileDraft, moveProfilePhotoToCover, PR
 import { resolveProfileImage } from './profileMedia';
 import ProfileAppearanceEditor from './ProfileAppearanceEditor';
 import { normalizeProfileAppearance } from '../../../../shared/profileAppearance.mjs';
+import { useUgcTerms } from '../Moderation/useUgcTerms';
 
 const initialForm = {
   name: '',
@@ -125,6 +126,7 @@ function normalizeProfilePayload(payload) {
 }
 
 export default function ProfileEditor({ active, initialProfile, initialSection, onSaved, onCancel, onBack, onResume }) {
+  const ensureUgcTerms = useUgcTerms();
   const confirm = useConfirm();
   const navigate = useNavigate();
   const { setUser, user } = useAuth();
@@ -260,6 +262,7 @@ export default function ProfileEditor({ active, initialProfile, initialSection, 
 
     setUploading((count) => count + 1);
     try {
+      if (!(await ensureUgcTerms())) return;
       const payload = new FormData();
       payload.append('file', file);
       payload.append('kind', fieldName === 'logo' ? 'logo' : 'installer-photo');
@@ -293,6 +296,16 @@ export default function ProfileEditor({ active, initialProfile, initialSection, 
     const selectedFiles = fileList.slice(0, remainingSlots);
     const uploadedItems = [];
     setUploading((count) => count + 1);
+    try {
+      if (!(await ensureUgcTerms())) {
+        setUploading((count) => count - 1);
+        return;
+      }
+    } catch (error) {
+      toast.error(error.response?.data?.error || 'Não foi possível verificar os Termos de Uso.');
+      setUploading((count) => count - 1);
+      return;
+    }
     for (const file of selectedFiles) {
       if (!allowed.includes(file.type)) {
         toast.error(`Formato inválido para "${file.name}". Use PNG, JPG ou WEBP.`);
@@ -463,6 +476,7 @@ export default function ProfileEditor({ active, initialProfile, initialSection, 
     setSaving(true);
 
     try {
+      if (!(await ensureUgcTerms())) return;
       const response = await api.put('/users/profile', payload);
       const saved = normalizeProfilePayload(response.data);
       discardDraft();

@@ -26,6 +26,7 @@ const {
 const { sendMarketplaceEmail } = require('../services/email');
 const { sendPushToUser } = require('../services/push');
 const { getInstallerReadiness, publicProfileSql } = require('../utils/installerEligibility');
+const { blockPairAllowedSql } = require('../services/moderationAccess');
 const { SQL_LOCAL_TODAY, localDateKey, sqlLocal } = require('../utils/appTimeZone');
 
 function normalizeStringList(values, maxItems = 8) {
@@ -432,7 +433,7 @@ function serializeAvailabilitySlot(slot) {
   };
 }
 
-async function getTopInstallers(limit = 5) {
+async function getTopInstallers(limit = 5, viewerId = null) {
   const { rows } = await pool.query(
     `
       WITH ranked_installers AS (
@@ -473,6 +474,7 @@ async function getTopInstallers(limit = 5) {
         LEFT JOIN (
           SELECT installer_id, AVG(rating) AS average_rating, COUNT(*) AS review_count
           FROM installer_reviews
+          WHERE moderation_hidden_at IS NULL AND ${blockPairAllowedSql('reviewer_user_id', '$2')}
           GROUP BY installer_id
         ) reviews ON reviews.installer_id = u.id
         LEFT JOIN (
@@ -492,6 +494,8 @@ async function getTopInstallers(limit = 5) {
           GROUP BY user_id
         ) schedule_stats ON schedule_stats.user_id = u.id
         WHERE COALESCE(u.account_type, 'installer') = 'installer'
+          AND u.deleted_at IS NULL AND u.moderation_hidden_at IS NULL
+          AND ${blockPairAllowedSql('u.id', '$2')}
           AND COALESCE(u.public_profile, false) = true
           AND COALESCE(u.certification_verified, false) = true
           AND (
@@ -505,7 +509,7 @@ async function getTopInstallers(limit = 5) {
       ORDER BY ranking_position ASC
       LIMIT $1
     `,
-    [limit]
+    [limit, viewerId]
   );
 
   return rows;
@@ -1241,6 +1245,7 @@ exports.getDashboard = async (req, res) => {
               COUNT(*)::int AS review_count
             FROM installer_reviews
             WHERE installer_id = $1
+              AND moderation_hidden_at IS NULL AND ${blockPairAllowedSql('reviewer_user_id', '$1')}
           `,
           [req.userId]
         ),
@@ -1267,6 +1272,7 @@ exports.getDashboard = async (req, res) => {
               LEFT JOIN (
                 SELECT installer_id, AVG(rating) AS average_rating, COUNT(*) AS review_count
                 FROM installer_reviews
+                WHERE moderation_hidden_at IS NULL AND ${blockPairAllowedSql('reviewer_user_id', '$1')}
                 GROUP BY installer_id
               ) reviews ON reviews.installer_id = u.id
               LEFT JOIN (
@@ -1286,6 +1292,8 @@ exports.getDashboard = async (req, res) => {
                 GROUP BY user_id
               ) schedule_stats ON schedule_stats.user_id = u.id
               WHERE COALESCE(u.account_type, 'installer') = 'installer'
+                AND u.deleted_at IS NULL AND u.moderation_hidden_at IS NULL
+                AND ${blockPairAllowedSql('u.id', '$1')}
                 AND COALESCE(u.public_profile, false) = true
                 AND COALESCE(u.certification_verified, false) = true
                 AND (
@@ -1300,7 +1308,7 @@ exports.getDashboard = async (req, res) => {
           `,
           [req.userId]
         ),
-        getTopInstallers(5),
+        getTopInstallers(5, req.userId),
       ]);
 
     const profile = profileResult.rows[0];
@@ -1362,6 +1370,7 @@ exports.getReviewsSummary = async (req, res) => {
           COALESCE(AVG(rating), 0) AS average_rating
         FROM installer_reviews
         WHERE installer_id = $1
+          AND moderation_hidden_at IS NULL AND ${blockPairAllowedSql('reviewer_user_id', '$1')}
       `,
       [req.userId]
     );
@@ -1386,7 +1395,7 @@ exports.getReviewsDashboard = async (req, res) => {
           SELECT
             id,
             COALESCE(NULLIF(business_name, ''), name) AS display_name,
-            ${publicProfileSql()} AS public_profile
+            (${publicProfileSql()} AND moderation_hidden_at IS NULL) AS public_profile
           FROM users
           WHERE id = $1
         `,
@@ -1413,6 +1422,7 @@ exports.getReviewsDashboard = async (req, res) => {
             MAX(created_at) AS last_review_at
           FROM installer_reviews
           WHERE installer_id = $1
+            AND moderation_hidden_at IS NULL AND ${blockPairAllowedSql('reviewer_user_id', '$1')}
         `,
         [req.userId]
       ),
@@ -1421,6 +1431,7 @@ exports.getReviewsDashboard = async (req, res) => {
           SELECT rating, COUNT(*)::int AS review_count
           FROM installer_reviews
           WHERE installer_id = $1
+            AND moderation_hidden_at IS NULL AND ${blockPairAllowedSql('reviewer_user_id', '$1')}
           GROUP BY rating
           ORDER BY rating DESC
         `,
@@ -1439,6 +1450,7 @@ exports.getReviewsDashboard = async (req, res) => {
           ) AS series(month_start)
           LEFT JOIN installer_reviews reviews
             ON reviews.installer_id = $1
+            AND reviews.moderation_hidden_at IS NULL AND ${blockPairAllowedSql('reviews.reviewer_user_id', '$1')}
             AND reviews.created_at >= series.month_start
             AND reviews.created_at < series.month_start + INTERVAL '1 month'
           GROUP BY series.month_start
@@ -1450,6 +1462,7 @@ exports.getReviewsDashboard = async (req, res) => {
         `
           SELECT
             id,
+            (reviewer_user_id IS NOT NULL AND reviewer_user_id <> $1) AS can_block_author,
             reviewer_name,
             reviewer_region,
             rating,
@@ -1457,6 +1470,7 @@ exports.getReviewsDashboard = async (req, res) => {
             created_at
           FROM installer_reviews
           WHERE installer_id = $1
+            AND moderation_hidden_at IS NULL AND ${blockPairAllowedSql('reviewer_user_id', '$1')}
           ORDER BY created_at DESC
           LIMIT 30
         `,

@@ -6,6 +6,7 @@ import { useConfirm } from '../../contexts/ConfirmContext';
 import { formatStatusLabel } from '../../utils/formatters';
 import { AD_INLINE_LIMIT, adMediaFileError, removePendingDashboardAdUpload, sendDashboardAdInParts } from '../../utils/dashboardAdMedia';
 import { AdminHeading, getAdminSection } from './AdminWorkspace';
+import AdminReports from '../Moderation/AdminReports';
 import {
   AdminAdvertising, AdminAnnouncements, AdminMonitoring, AdminOverview, AdminPayments, AdminRequests, AdminUsers, AdminVerifications,
 } from './AdminViews';
@@ -900,6 +901,7 @@ export default function AdminDashboard() {
 
   return <section className="ip-admin-page">
     <AdminHeading section={section} />
+    {section === 'moderation' ? <AdminReports /> : null}
     {section === 'overview' ? <AdminOverview overview={overview} pending={pending} errors={applicationErrors}
       failures={{ ...failures, verifications: failures['verifications-pending'] }}
       loading={loading} onRetry={retry(loadOverview)} /> : null}
