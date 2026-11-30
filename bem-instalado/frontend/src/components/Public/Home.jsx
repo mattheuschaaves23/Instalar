@@ -691,6 +691,7 @@ export default function Home() {
   const accountRequestRestoreRef = useRef(false);
   const previousInterestCountRef = useRef(null);
   const activeTrackingRef = useRef(null);
+  const publishingRequestRef = useRef(false);
   const claimedRequestRef = useRef(null);
   const guidedAddressInputRef = useRef(null);
   const previousRequestStepRef = useRef(0);
@@ -1501,6 +1502,7 @@ export default function Home() {
   }, [loadRequestInterests, loadServiceProposal, publishedRequest]);
 
   const handlePublishServiceRequest = async () => {
+    if (publishingRequestRef.current) return;
     const phoneDigits = requestContact.phone.replace(/\D/g, '');
 
     if (!requestContact.name.trim()) {
@@ -1537,6 +1539,7 @@ export default function Home() {
       return;
     }
 
+    publishingRequestRef.current = true;
     setPublishingRequest(true);
 
     try {
@@ -1601,6 +1604,7 @@ export default function Home() {
       setTurnstileResetKey((current) => current + 1);
       toast.error(error.response?.data?.error || 'Não foi possível publicar a solicitação.');
     } finally {
+      publishingRequestRef.current = false;
       setPublishingRequest(false);
     }
   };
