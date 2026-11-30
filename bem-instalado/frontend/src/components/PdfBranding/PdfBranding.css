@@ -146,7 +146,7 @@ html[data-site-theme='dark'] .quote-studio {
 .quote-studio :is(.quote-studio-field input, .quote-studio-field textarea, .quote-studio-field select, .quote-studio-custom-color input[type='text']) {
   width: 100%;
   min-width: 0;
-  min-height: 40px;
+  min-height: var(--studio-field-min-height, 40px);
   padding: 8px 10px;
   border: 1px solid var(--studio-line);
   border-radius: 6px;
@@ -183,6 +183,7 @@ html[data-site-theme='dark'] .quote-studio {
 .quote-studio-save .quote-studio-error { flex-basis: 100%; }
 .quote-studio-preview > .quote-studio-error { margin: 0 16px 12px; }
 .quote-studio-preview-top { padding: 14px 16px; }
+.quote-studio-sample { --studio-field-min-height: 44px; margin: 0 16px 14px; width: min(230px, calc(100% - 32px)); }
 .quote-studio-desk { padding: clamp(8px, 2vw, 22px); background: var(--studio-desk); }
 .quote-studio-preview-note { color: var(--studio-muted); padding: 11px 16px; font-size: .78rem; }
 
@@ -292,6 +293,10 @@ html[data-site-theme='dark'] .quote-studio {
 .quote-studio .quote-paper-table tr > :first-child { text-align: left; }
 .quote-paper-table tbody th { font-weight: 400; }
 .quote-paper-table td:not(:first-child) { white-space: nowrap; }
+.quote-studio .quote-paper-products tbody th { text-align: left; }
+.quote-paper[data-template='studio'] .quote-paper-products thead,
+.quote-paper-products td > strong { --quote-color: var(--paper-accent-ink); }
+.quote-paper[data-template='studio'] .quote-paper-products tbody th { font-weight: 700; }
 .quote-paper-subtotal { color: var(--paper-muted); }
 .quote-paper-subtotal p + p { margin-top: 4px; }
 .quote-paper-subtotal p, .quote-paper-total, .quote-paper-footer { display: flex; justify-content: space-between; gap: 6px; }

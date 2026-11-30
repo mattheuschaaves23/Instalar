@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
 const pool = require('../config/database');
 const controller = require('../controllers/userController');
+const { renderedPdfText } = require('./helpers/pdfText');
 
 function response() {
   return {
@@ -53,4 +54,14 @@ test('normaliza e salva as preferências do PDF só para conta com o recurso Pro
   assert.equal(pro.code, 200);
   assert.equal(pro.body.branding.template, 'classic');
   assert.equal(query.mock.callCount(), 1);
+});
+
+test('o download da prévia de produtos exporta os mesmos dados fictícios mostrados na página', async t => {
+  t.mock.method(pool, 'query', async () => ({ rows: [{ id: 8, name: 'Instaladora de teste' }] }));
+  const res = response();
+  await controller.previewPdfBranding({ userId: 8, body: { sample_type: 'products', template: 'basic' } }, res);
+  const document = renderedPdfText(res.contents).join('\n');
+  assert.match(document, /Papel de parede linho\n2\nR\$ 180,00\nR\$ 360,00/);
+  assert.match(document, /Total do orçamento\nR\$ 610,00/);
+  assert.doesNotMatch(document, /Sala de estar/);
 });
