@@ -4,6 +4,7 @@ const auth = require('../middleware/authMiddleware');
 const { createRateLimiter, getClientIp } = require('../middleware/rateLimit');
 const { issueCsrfToken } = require('../middleware/csrfMiddleware');
 const { requireTurnstile } = require('../middleware/turnstileMiddleware');
+const adminMfa = require('../controllers/adminMfaController');
 
 const router = express.Router();
 
@@ -38,8 +39,20 @@ const passwordResetLimiter = createRateLimiter({
   message: 'Muitas tentativas de redefinição de senha. Aguarde alguns minutos.',
 });
 
+const adminMfaLimiter = createRateLimiter({
+  windowMs: 5 * 60 * 1000,
+  max: 5,
+  bucket: 'admin-mfa-user',
+  keyGenerator: (req) => req.userId,
+  message: 'Muitas tentativas de verificação. Aguarde alguns minutos.',
+});
+
 router.get('/capabilities', controller.getCapabilities);
 router.get('/csrf', issueCsrfToken);
+router.get('/admin-mfa', auth, adminMfa.guard, adminMfa.status);
+router.post('/admin-mfa/start', auth, adminMfa.guard, adminMfa.browserOnly, adminMfaLimiter, adminMfa.start);
+router.post('/admin-mfa/confirm', auth, adminMfa.guard, adminMfa.browserOnly, adminMfaLimiter, adminMfa.confirm);
+router.post('/admin-mfa/verify', auth, adminMfa.guard, adminMfa.browserOnly, adminMfaLimiter, adminMfa.verify);
 router.post('/register', authBurstLimiter, requireTurnstile, controller.register);
 router.post('/register/client', authBurstLimiter, requireTurnstile, controller.registerClient);
 router.post('/login', authBurstLimiter, loginLimiter, controller.login);

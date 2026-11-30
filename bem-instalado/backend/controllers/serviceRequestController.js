@@ -725,7 +725,7 @@ exports.getOpportunities = async (req, res) => {
     const planAccess = req.planAccess || await getInstallerPlanAccess(req.userId);
 
     const tab = normalizeListingOptions(req.query).status;
-    if (!linkedId && !installer.is_admin && (!installer.city || !installer.state) && !['interested', 'selected'].includes(tab)) {
+    if (!linkedId && !req.user?.is_admin && (!installer.city || !installer.state) && !['interested', 'selected'].includes(tab)) {
       return res.status(403).json({
         error: 'Informe cidade e estado no perfil para ver pedidos da sua região.',
         code: 'PROFILE_LOCATION_REQUIRED',
@@ -835,7 +835,7 @@ exports.expressInterest = async (req, res) => {
       });
     }
 
-    if (!installer.is_admin) {
+    if (!req.user?.is_admin) {
       const sameState = !installer.state || normalizeSearchText(installer.state) === normalizeSearchText(request.state);
       const sameCity = !installer.city || normalizeSearchText(installer.city) === normalizeSearchText(request.city);
       const distanceKm = haversineDistanceKm(

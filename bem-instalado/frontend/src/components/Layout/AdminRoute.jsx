@@ -2,6 +2,7 @@ import { Navigate, Outlet } from 'react-router';
 import { useAuth } from '../../contexts/AuthContext';
 import { hasAdminAccess } from '../../utils/adminAccess';
 import DecoratingWallLoader from './DecoratingWallLoader';
+import AdminMfaGate from './AdminMfaGate';
 
 export default function AdminRoute() {
   const { user, loading } = useAuth();
@@ -14,5 +15,5 @@ export default function AdminRoute() {
     return <Navigate replace to="/dashboard" />;
   }
 
-  return <Outlet />;
+  return <AdminMfaGate key={user.id}><Outlet /></AdminMfaGate>;
 }
