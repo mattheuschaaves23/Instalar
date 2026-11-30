@@ -547,6 +547,14 @@ test('cadastro, pagamento, proposta, contratação e conclusão com SMTP simulad
     assert.equal(unauthorizedProposal.response.status, 404);
     const readProposal = await requestJson(baseUrl, `/api/public/service-requests/${serviceRequest.id}/proposal`, { headers: clientHeaders });
     assert.equal(readProposal.body.proposal.amount, 400);
+    assert.equal((await moderationCall('/blocks', clientHeaders, 'PUT', { targetType: 'profile', targetId: installerId })).response.status, 200);
+    const blockedProposal = await sendProposal();
+    assert.equal(blockedProposal.response.status, 409);
+    assert.equal(blockedProposal.body.code, 'REQUEST_INTERACTION_UNAVAILABLE');
+    const blockedResponse = await respond('accept');
+    assert.equal(blockedResponse.response.status, 409);
+    assert.equal(blockedResponse.body.code, 'REQUEST_INTERACTION_UNAVAILABLE');
+    assert.equal((await moderationCall('/blocks/' + installerId, clientHeaders, 'DELETE')).response.status, 204);
     for (const decision of ['request_changes', 'reject']) {
       const reply = await respond(decision, 'Resposta fictícia');
       assert.equal(reply.response.status, 200, JSON.stringify(reply.body));

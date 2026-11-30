@@ -121,6 +121,7 @@ export function OpportunityDetail({ item, eligibility, sending, onInterest, onCl
           {item.whatsapp_url ? <WhatsAppAction href={item.whatsapp_url}>Chamar no WhatsApp</WhatsAppAction> : null}
           {budgetAction ? <Link className={budgetAction.primary ? 'opp-primary' : 'opp-secondary'} to={budgetAction.to}>{budgetAction.label}</Link> : null}
           <MarketplaceProposal requestId={item.id} requestStatus={item.status} proposalStatus={item.proposal_status}
+            interactionBlocked={item.interaction_blocked}
             onUpdated={onUpdated} triggerClassName={budgetAction?.primary || closed ? 'opp-secondary' : 'opp-primary'} />
         </> : closed || item.not_selected || item.interaction_blocked ? null : item.is_direct ? (
           <><button className="opp-primary" type="button" disabled={sending} onClick={() => onInterest(item)}><OpportunityIcon name="check" size={21} />{sending ? 'Preparando orçamento…' : 'Aceitar e montar orçamento'}</button><p className="opp-action-note">Este cliente enviou o pedido só para você. Aceitar abre um rascunho, sem enviar mensagens nem confirmar o serviço.</p></>

@@ -5,6 +5,7 @@ const { notifyOperationalAlert } = require('../services/operationalAlerts');
 const { logApplicationError } = require('../utils/errorMonitoring');
 const { clientFacingRequestStatus } = require('../utils/serviceRequestLifecycle');
 const { parseLocalDateTime } = require('../utils/appTimeZone');
+const { isUserPairBlocked } = require('../services/moderationAccess');
 
 function text(value, max = 2000) {
   return String(value || '').trim().slice(0, max);
@@ -165,6 +166,10 @@ exports.sendProposal = async (req, res) => {
       await db.query('ROLLBACK');
       return res.status(409).json({ error: 'Este pedido não aceita uma nova proposta neste momento.' });
     }
+    if (request.moderation_hidden_at || await isUserPairBlocked(db, request.client_user_id, req.userId)) {
+      await db.query('ROLLBACK');
+      return res.status(409).json({ error: 'Novas interações estão indisponíveis neste pedido.', code: 'REQUEST_INTERACTION_UNAVAILABLE' });
+    }
 
     const proposalResult = await db.query(
       `INSERT INTO service_proposals (
@@ -292,6 +297,11 @@ exports.respondToProposal = async (req, res) => {
     if (!['selected', 'proposal_sent'].includes(request.status)) {
       await db.query('ROLLBACK');
       return res.status(409).json({ error: 'Este pedido já foi encerrado ou não aceita respostas.', code: 'REQUEST_NOT_ACTIVE' });
+    }
+    if (request.moderation_hidden_at || await isUserPairBlocked(db, request.client_user_id, proposal.installer_id)
+        || await isUserPairBlocked(db, req.userId, proposal.installer_id)) {
+      await db.query('ROLLBACK');
+      return res.status(409).json({ error: 'Novas interações estão indisponíveis neste pedido.', code: 'REQUEST_INTERACTION_UNAVAILABLE' });
     }
 
     if (decision === 'accept') {

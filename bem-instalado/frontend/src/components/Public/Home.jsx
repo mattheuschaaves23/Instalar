@@ -1443,7 +1443,7 @@ export default function Home() {
   };
 
   const respondToServiceProposal = async (decision) => {
-    if (!publishedRequest?.id || !publishedRequest?.client_access_token || !serviceProposal || respondingProposal) return;
+    if (!publishedRequest?.id || !publishedRequest?.client_access_token || !serviceProposal || respondingProposal || selectedInterest?.interaction_blocked) return;
     const tracking = activeTrackingRef.current;
     let message = '';
     if (decision === 'request_changes') {
@@ -2977,7 +2977,7 @@ export default function Home() {
                     <span><b>Incluso:</b> {serviceProposal.scope}</span>
                     {serviceProposal.materials ? <span><b>Materiais:</b> {serviceProposal.materials}</span> : null}
                     {serviceProposal.notes ? <span><b>Observações:</b> {serviceProposal.notes}</span> : null}
-                    {serviceProposal.status === 'sent' && publishedRequest.status === 'proposal_sent' && !proposalLoadFailed ? (
+                    {serviceProposal.status === 'sent' && publishedRequest.status === 'proposal_sent' && !proposalLoadFailed && !selectedInterest.interaction_blocked ? (
                       <div className="mt-2 flex flex-wrap gap-2">
                         <button className="gold-button" disabled={respondingProposal} onClick={() => respondToServiceProposal('accept')} type="button">Aceitar e agendar</button>
                         <button className="client-app-ghost-button" disabled={respondingProposal} onClick={() => respondToServiceProposal('request_changes')} type="button">Pedir ajuste</button>
