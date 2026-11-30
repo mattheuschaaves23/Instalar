@@ -51,6 +51,10 @@ test('cadastro, pagamento, proposta, contratação e conclusão com SMTP simulad
   const server = app.listen(0, '127.0.0.1');
   await new Promise((resolve) => server.once('listening', resolve));
   const baseUrl = `http://127.0.0.1:${server.address().port}`;
+  const { UGC_TERMS_VERSION } = require('../services/moderation');
+  const moderationCall = (path, headers, method, data) => requestJson(baseUrl, '/api/moderation' + path, {
+    method, headers, ...(data ? { body: JSON.stringify(data) } : {}),
+  });
 
   let installerId = null;
   let secondInstallerId = null;
@@ -111,6 +115,12 @@ test('cadastro, pagamento, proposta, contratação e conclusão com SMTP simulad
     assert.equal(supportHistory.body.messages.length, 1);
     assert.equal(supportHistory.body.messages[0].body, 'Mensagem fictícia para validar o suporte local.');
 
+    assert.deepEqual((await moderationCall('/terms', authHeaders)).body, { version: UGC_TERMS_VERSION, accepted: false });
+    const unconsentedProfile = await requestJson(baseUrl, '/api/users/profile', {
+      method: 'PUT', headers: authHeaders, body: JSON.stringify({ bio: 'Perfil fictício' }),
+    });
+    assert.equal(unconsentedProfile.response.status, 409);
+    assert.equal((await moderationCall('/terms', authHeaders, 'PUT', { version: UGC_TERMS_VERSION })).response.status, 200);
     const unsafeCertificate = await requestJson(baseUrl, '/api/users/profile', {
       method: 'PUT',
       headers: authHeaders,
@@ -570,6 +580,27 @@ test('cadastro, pagamento, proposta, contratação e conclusão com SMTP simulad
     assert.equal((await pool.query('SELECT COUNT(*)::int AS count FROM service_bookings WHERE service_request_id = $1', [serviceRequest.id])).rows[0].count, 1);
     assert.equal((await pool.query('SELECT COUNT(*)::int AS count FROM notifications WHERE user_id = $1', [installerId])).rows[0].count, notificationCount);
     assert.equal((await sendProposal()).response.status, 409);
+    const blocked = await moderationCall('/blocks', clientHeaders, 'PUT', { targetType: 'profile', targetId: installerId });
+    assert.equal(blocked.response.status, 200, JSON.stringify(blocked.body));
+    assert.deepEqual((await moderationCall('/blocks', authHeaders)).body.items, []);
+    assert.equal((await moderationCall('/blocks', clientHeaders)).body.items[0].id, installerId);
+    const bookedDespiteBlock = await requestJson(baseUrl, '/api/opportunities?status=selected', { headers: authHeaders });
+    const selectedDespiteBlock = bookedDespiteBlock.body.opportunities.find(row => row.id === serviceRequest.id);
+    assert.equal(selectedDespiteBlock.status, 'scheduled');
+    assert.equal(selectedDespiteBlock.whatsapp_url, null);
+    const nextOrder = await requestJson(baseUrl, '/api/public/service-requests', {
+      method: 'POST', headers: clientHeaders,
+      body: JSON.stringify({
+        client_name: 'Cliente Teste', client_email: `cliente-${email}`, client_phone: '48988888888',
+        service: 'wallpaper', city: 'Palhoça', state: 'SC', details: 'Um segundo pedido da mesma conta, para teste.',
+        latitude: -27.6450, longitude: -48.6682, privacy_consent: true,
+      }),
+    });
+    assert.equal(nextOrder.response.status, 201, JSON.stringify(nextOrder.body));
+    const newOrderId = nextOrder.body.service_request.id;
+    const getNewOpportunity = (headers) => requestJson(baseUrl, `/api/opportunities?status=all&request_id=${newOrderId}`, { headers });
+    assert.deepEqual((await getNewOpportunity(authHeaders)).body.opportunities, []);
+    assert.equal((await getNewOpportunity(secondInstallerHeaders)).body.opportunities[0].id, newOrderId);
     for (const status of ['in_progress', 'completed']) {
       const progress = await requestJson(baseUrl, `/api/opportunities/${serviceRequest.id}/service-status`, {
         method: 'PATCH', headers: authHeaders, body: JSON.stringify({ status }),
@@ -582,6 +613,9 @@ test('cadastro, pagamento, proposta, contratação e conclusão com SMTP simulad
       assert.equal(retry.response.status, 200, JSON.stringify(retry.body));
     }
 
+    assert.equal((await moderationCall('/blocks/' + installerId, clientHeaders, 'DELETE')).response.status, 204);
+    assert.equal((await getNewOpportunity(authHeaders)).body.opportunities[0].id, newOrderId);
+    assert.equal((await moderationCall('/terms', clientHeaders, 'PUT', { version: UGC_TERMS_VERSION })).response.status, 200);
     const review = await requestJson(baseUrl, `/api/public/installers/${installerId}/reviews`, {
       method: 'POST',
       headers: clientHeaders,
@@ -592,6 +626,22 @@ test('cadastro, pagamento, proposta, contratação e conclusão com SMTP simulad
       }),
     });
     assert.equal(review.response.status, 201, JSON.stringify(review.body));
+    const report = await moderationCall('/reports', authHeaders, 'POST', { targetType: 'review', targetId: review.body.id, reason: 'other', details: 'Teste local.' });
+    assert.equal(report.response.status, 201, JSON.stringify(report.body));
+    assert.equal((await moderationCall('/admin/reports', authHeaders)).response.status, 403);
+    assert.equal((await moderationCall('/admin/reports', {})).response.status, 401);
+    await pool.query('UPDATE users SET is_admin = TRUE WHERE id = $1', [secondInstallerId]);
+    const queue = await moderationCall('/admin/reports?status=open&targetType=review', secondInstallerHeaders);
+    assert.equal(queue.response.status, 200, JSON.stringify(queue.body));
+    assert.equal(queue.response.headers.get('Cache-Control'), 'private, no-store');
+    assert.ok(queue.body.items.some(row => row.id === report.body.id));
+    for (const [action, hidden] of [['hide', true], ['restore', false]]) {
+      const decision = await moderationCall('/admin/reports/' + report.body.id, secondInstallerHeaders, 'PATCH', { action, note: 'Validação em ambiente local.' });
+      assert.equal(decision.response.status, 200, JSON.stringify(decision.body));
+      const view = await requestJson(baseUrl, `/api/public/installers/${installerId}`);
+      assert.equal(view.response.status, 200, JSON.stringify(view.body));
+      assert.equal(view.body.reviews.some(row => row.id === review.body.id), !hidden);
+    }
 
     const forgotPassword = await requestJson(baseUrl, '/api/auth/forgot-password', {
       method: 'POST',

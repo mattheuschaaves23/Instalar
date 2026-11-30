@@ -35,13 +35,13 @@ afterEach(() => {
 });
 
 describe('configurações do InstalarPro', () => {
-  it('mostra a entrada ativa no menu ADM e os atalhos das seis seções', () => {
+  it('mostra a entrada ativa no menu ADM e o atalho de contas bloqueadas', () => {
     mocks.isAdmin = true;
     open('/settings?aba=exclusao', true);
     const main = within(screen.getByRole('navigation', { name: 'Áreas administrativas' }));
     const sub = within(screen.getByRole('navigation', { name: 'Seções de configurações' }));
     expect(main.getByRole('link', { name: 'Configurações' }).getAttribute('aria-current')).toBe('page');
-    expect(sub.getAllByRole('link')).toHaveLength(6);
+    expect(sub.getByRole('link', { name: 'Bloqueios' }).getAttribute('href')).toBe('/settings?aba=bloqueios');
     expect(sub.getByRole('link', { name: 'Exclusão' }).getAttribute('aria-current')).toBe('page');
     expect(screen.getByText('Conta administrativa protegida')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Excluir minha conta' })).toBeNull();

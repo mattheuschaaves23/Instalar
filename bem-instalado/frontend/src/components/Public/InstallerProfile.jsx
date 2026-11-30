@@ -16,6 +16,8 @@ import { formatStarRating, installerRating, starFillPercent } from '../../utils/
 import PageMetadata from './PageMetadata';
 import Turnstile, { isTurnstileEnabled } from '../Security/Turnstile';
 import DirectProfileRequest from './DirectProfileRequest';
+import { useUgcTerms } from '../Moderation/useUgcTerms';
+import { ModerationActions } from '../Moderation/Moderation';
 import {
   buildClientRequestTrackingHash,
   readClientRequestTrackingHash,
@@ -94,6 +96,7 @@ function getClientLoginPath(nextPath) {
 }
 
 export default function InstallerProfile({ ownerPreview = null } = {}) {
+  const ensureUgcTerms = useUgcTerms();
   const params = useParams();
   const location = useLocation();
   const navigate = useNavigate();
@@ -129,6 +132,11 @@ export default function InstallerProfile({ ownerPreview = null } = {}) {
     pathname: location.pathname, search: location.search, hash: buildProfileSectionHash(section, location.hash),
   });
   const reviewLoginPath = getClientLoginPath(`${location.pathname}${location.search}#${REVIEW_FORM_ANCHOR}`);
+  // Private invitations and guest tracking credentials live only in the fragment.
+  // Do not put them into the login query or forward them to the OAuth provider.
+  const moderationLoginPath = getClientLoginPath(inviteToken ? '/cliente/pedidos'
+    : `${location.pathname}${location.search}${sectionAnchor ? '#' + sectionAnchor : ''}`);
+  const moderationHeaders = inviteToken ? { [linkContract.authorizationHeader]: inviteToken } : undefined;
 
   const requestProfile = useCallback(async (signal) => {
     const headers = linkedRequest?.token ? { 'X-Client-Request-Token': linkedRequest.token } : {};
@@ -250,6 +258,7 @@ export default function InstallerProfile({ ownerPreview = null } = {}) {
 
     setSendingReview(true);
     try {
+      if (!(await ensureUgcTerms())) return;
       await api.post(`/public/installers/${id}/reviews`, {
         service_request_id: Number(new URLSearchParams(location.search).get('pedido')) || undefined,
         reviewer_name: reviewerName,
@@ -351,7 +360,7 @@ export default function InstallerProfile({ ownerPreview = null } = {}) {
   const profileActionLabel = isOwnProfile ? 'Editar perfil'
     : interest?.selected ? 'Ver pedido com instalador escolhido'
       : needsClientLogin ? 'Entrar para escolher este instalador' : requestLabel;
-  const chooseAction = canChoose && !isOwnProfile;
+  const chooseAction = canChoose && !isOwnProfile && !installer.interaction_blocked;
   const ProfileContainer = ownerMode ? 'div' : 'main';
   const trustItems = [
     { icon: 'clock', label: 'Horários', value: installer.service_hours || 'A combinar', detail: hasAvailability ? 'Agenda atualizada' : 'Consulte a agenda' },
@@ -416,6 +425,14 @@ export default function InstallerProfile({ ownerPreview = null } = {}) {
               ) : <span className="ig-direct-unavailable">O perfil não está recebendo pedidos por este link.</span>
             ) : <Link className="ig-profile-primary-action" to={profileActionPath}><ProfileIcon name={isOwnProfile ? 'document' : 'message'} size={18} />{profileActionLabel}</Link>}
             {needsClientLogin ? <Link className="ig-profile-back" to={trackingPath}>Acessar com o código do pedido</Link> : null}
+            {!isOwnProfile ? <ModerationActions targetType="profile" targetId={installer.id} authenticated={Boolean(user)}
+              headers={moderationHeaders} loginHref={moderationLoginPath} isBlocked={installer.interaction_blocked}
+              reopenLinkAfterLogin={Boolean(inviteToken)}
+              onBlocked={() => {
+                if (linkedRequest) void requestProfile().then(setPayload).catch(() => {});
+                else navigate('/cliente', { replace: true });
+                toast.success('Conta bloqueada. Você pode desbloqueá-la nas configurações da sua conta.');
+              }} /> : null}
           </div>
 
           <div className="ig-profile-bio-block">
@@ -483,7 +500,15 @@ export default function InstallerProfile({ ownerPreview = null } = {}) {
                   {ratingDistribution.map((item) => <div key={item.rating}><span>{item.rating}</span><ProfileIcon name="star" size={13} /><i><b style={{ width: item.width }} /></i><em>{item.count}</em></div>)}
                 </div>
                 <div className="ig-review-snippets">
-                  {reviews.slice(0, 2).map((review, index) => <article key={`${review.reviewer_name}-${review.created_at}-${index}`}><span>{getInitials(review.reviewer_name)}</span><div><strong>{review.reviewer_name}</strong><RatingStars compact value={review.rating} /><p>{review.comment || 'Cliente recomendou este profissional.'}</p><time>{formatShortDate(review.created_at)}</time></div></article>)}
+                  {reviews.map((review, index) => <article key={review.id || `${review.reviewer_name}-${review.created_at}-${index}`}><span>{getInitials(review.reviewer_name)}</span><div><strong>{review.reviewer_name}</strong><RatingStars compact value={review.rating} /><p>{review.comment || 'Cliente recomendou este profissional.'}</p><time>{formatShortDate(review.created_at)}</time>
+                    {!review.is_own_review ? <ModerationActions targetType="review" targetId={review.id} authenticated={Boolean(user)}
+                      canBlock={Boolean(review.can_block_author)} headers={moderationHeaders} loginHref={moderationLoginPath}
+                      reopenLinkAfterLogin={Boolean(inviteToken)}
+                      onBlocked={() => {
+                        toast.success('Conta bloqueada.');
+                        void requestProfile().then(setPayload).catch(() => {});
+                      }} /> : null}
+                  </div></article>)}
                 </div>
               </div>
             ) : <div className="ig-review-empty">

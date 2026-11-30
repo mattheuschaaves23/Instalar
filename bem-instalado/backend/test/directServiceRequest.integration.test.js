@@ -25,6 +25,8 @@ test('link Pro funciona com perfil oculto, limita o pedido a um instalador e res
   let requestId;
   try {
     await ensureRuntimeSchema();
+    // Isolated database only: ensure a previous full run did not consume the IP quota.
+    await pool.query("DELETE FROM api_rate_limits WHERE scope LIKE 'POST:/api/public:/installers/%'");
     server = app.listen(0, '127.0.0.1');
     await new Promise((resolve) => server.once('listening', resolve));
     const api = async (path, options = {}) => {
@@ -243,6 +245,9 @@ test('link Pro funciona com perfil oculto, limita o pedido a um instalador e res
 
     assert.equal((await api(visibilityPath, { ...publish, user: hidden })).status, 200);
     await pool.query("UPDATE users SET certificate_file = 'qa-certificate.pdf', certification_verified = TRUE WHERE id = $1", [installer]);
+    const terms = await api('/moderation/terms', { user: installer });
+    assert.equal(terms.status, 200);
+    assert.equal((await api('/moderation/terms', { method: 'PUT', body: { version: terms.body.version }, user: installer })).status, 200);
     const clearCertificate = await api('/users/profile', { method: 'PUT', body: { certificate_file: '' }, user: installer });
     assert.equal(clearCertificate.status, 200);
     assert.equal(clearCertificate.body.public_profile, true);

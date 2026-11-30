@@ -15,8 +15,11 @@ test('PostgreSQL isolado: abas, histórico, filtros, contadores e paginação da
       id integer PRIMARY KEY, service_label text, rooms text[], city text, state text,
       neighborhood text, latitude numeric, longitude numeric, place_type text,
       photo_urls jsonb DEFAULT '[]', selected_installer_id integer, selected_at timestamp, direct_installer_id integer,
-      status text, expires_at timestamp, created_at timestamp DEFAULT NOW()
+      status text, expires_at timestamp, created_at timestamp DEFAULT NOW(),
+      client_user_id integer, moderation_hidden_at timestamptz
     ) ON COMMIT DROP;
+    CREATE TEMP TABLE users (id integer PRIMARY KEY, moderation_hidden_at timestamptz) ON COMMIT DROP;
+    CREATE TEMP TABLE user_blocks (blocker_user_id integer, blocked_user_id integer) ON COMMIT DROP;
     CREATE TEMP TABLE service_request_interests (
       id serial PRIMARY KEY, request_id integer, installer_id integer, status text,
       created_at timestamp DEFAULT NOW()

@@ -5,6 +5,7 @@ const directServiceRequestController = require('../controllers/directServiceRequ
 const marketplaceFlowController = require('../controllers/marketplaceFlowController');
 const { createRateLimiter } = require('../middleware/rateLimit');
 const { requireTurnstile, requireDirectRequestTurnstile } = require('../middleware/turnstileMiddleware');
+const { requireUgcTerms, requireRequestUploadConsent } = require('../middleware/ugcTermsMiddleware');
 const authMiddleware = require('../middleware/authMiddleware');
 const optionalAuthMiddleware = require('../middleware/optionalAuthMiddleware');
 const monitoringController = require('../controllers/monitoringController');
@@ -48,12 +49,12 @@ const publicUploadSingle = (req, res, next) => {
   });
 };
 
-router.get('/installers', publicSearchLimiter, controller.getInstallers);
+router.get('/installers', publicSearchLimiter, optionalAuthMiddleware, controller.getInstallers);
 router.get('/sitemap.xml', controller.getSitemap);
 router.get('/installer-app-release', publicSearchLimiter, installerAppReleaseController.getInstallerAppRelease);
-router.get('/assets/:assetKey', publicSearchLimiter, assetController.getPublicAsset);
+router.get('/assets/:assetKey', publicSearchLimiter, optionalAuthMiddleware, assetController.getPublicAsset);
 router.post('/client-errors', clientErrorLimiter, optionalAuthMiddleware, monitoringController.reportClientError);
-router.post('/service-request-uploads', serviceRequestLimiter, publicUploadSingle, serviceRequestController.uploadPublicRequestPhoto);
+router.post('/service-request-uploads', serviceRequestLimiter, publicUploadSingle, requireRequestUploadConsent, serviceRequestController.uploadPublicRequestPhoto);
 router.get('/recommended-stores', publicSearchLimiter, controller.getRecommendedStores);
 router.get('/dashboard-ads', publicSearchLimiter, controller.getDashboardAds);
 router.get('/dashboard-ads/media/:key', publicSearchLimiter, dashboardAdMediaHandler(pool));
@@ -69,6 +70,6 @@ router.post('/service-requests/:id/interests/:interestId/select', serviceRequest
 router.get('/service-requests/:id/proposal', publicSearchLimiter, optionalAuthMiddleware, marketplaceFlowController.getClientProposal);
 router.post('/service-requests/:id/proposal/respond', serviceRequestLimiter, optionalAuthMiddleware, marketplaceFlowController.respondToProposal);
 router.patch('/service-requests/:id/status', serviceRequestLimiter, optionalAuthMiddleware, serviceRequestController.updateClientServiceRequestStatus);
-router.post('/installers/:id/reviews', authMiddleware, reviewLimiter, requireTurnstile, controller.createReview);
+router.post('/installers/:id/reviews', authMiddleware, requireUgcTerms, reviewLimiter, requireTurnstile, controller.createReview);
 
 module.exports = router;

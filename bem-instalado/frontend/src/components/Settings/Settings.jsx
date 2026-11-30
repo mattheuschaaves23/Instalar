@@ -9,11 +9,12 @@ import { readSitePreferences, resetSitePreferences, saveSitePreferences } from '
 import { planLinkLabel } from '../../utils/storePlanCopy';
 import { exportErrorMessage, exportFile } from '../../utils/exportFile';
 import { isNativeStoreApp } from '../../utils/nativePlatform';
+import { BlockedAccounts } from '../Moderation/Moderation';
 import './Settings.css';
 
 const sections = [
   ['geral', 'Geral'], ['tema', 'Tema'], ['espacamento', 'Espaçamento'],
-  ['animacoes', 'Animações'], ['meus-dados', 'Meus dados'], ['exclusao', 'Exclusão'],
+  ['animacoes', 'Animações'], ['meus-dados', 'Meus dados'], ['bloqueios', 'Bloqueios'], ['exclusao', 'Exclusão'],
 ];
 
 const themeOptions = [
@@ -307,6 +308,7 @@ export default function Settings() {
         description="Escolha como os elementos se movem na tela." options={motionOptions} value={preferences.motion}
         onChange={(value) => selectPreference('motion', value)} note="A preferência vale neste dispositivo." /> : null}
       {tab === 'meus-dados' ? <DataSettings exporting={isExportingData} onExport={handleDataExport} /> : null}
+      {tab === 'bloqueios' ? <section className="settings-v2__panel"><BlockedAccounts /></section> : null}
       {tab === 'exclusao' ? <DeletionSettings isAdmin={isAdmin} phrase={deletePhrase} setPhrase={setDeletePhrase}
         deleting={isDeletingAccount} onDelete={handleDeleteAccount} exporting={isExportingData} onExport={handleDataExport} /> : null}
     </div>

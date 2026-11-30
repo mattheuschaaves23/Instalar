@@ -15,7 +15,7 @@ describe('documentos legais atuais', () => {
     open();
     expect(screen.getByText(/BEM INSTALADO HOME DECOR LTDA/)).toBeTruthy();
     expect(screen.getByText(/55\.445\.091\/0001-60/)).toBeTruthy();
-    expect(screen.getByText(/Versão 2026-11-19/)).toBeTruthy();
+    expect(screen.getByText(/Versão 2026-11-27/)).toBeTruthy();
     expect(screen.getByRole('link', { name: 'instalaproo@gmail.com' }).getAttribute('href')).toBe('mailto:instalaproo@gmail.com');
   });
   it('explica WhatsApp manual, GPS externo, armazenamento e exercício de direitos', () => {
@@ -36,8 +36,8 @@ describe('documentos legais atuais', () => {
   });
   it('não muda retroativamente a versão dos termos ao atualizar somente a privacidade', () => {
     open('terms');
-    expect(screen.getByText(/Versão 2026-08-24/)).toBeTruthy();
-    expect(screen.queryByText(/Versão 2026-11-19/)).toBeNull();
+    expect(screen.getByText(/Versão 2026-11-27-moderacao-1/)).toBeTruthy();
+    expect(screen.getByRole('heading', { name: /Denúncias e bloqueios/ })).toBeTruthy();
   });
   it('a página de exclusão também publica seu próprio título e endereço', () => {
     render(<MemoryRouter><AccountDeletionPage /></MemoryRouter>);

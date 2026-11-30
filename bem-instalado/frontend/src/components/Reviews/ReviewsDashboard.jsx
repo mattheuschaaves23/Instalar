@@ -7,6 +7,7 @@ import { formatStarRating, installerRating, starFillPercent } from '../../utils/
 import DecoratingWallLoader from '../Layout/DecoratingWallLoader';
 import { useSubscription } from '../../contexts/SubscriptionContext';
 import { ProFeatureNotice } from '../Subscription/PlanUsage';
+import { ModerationActions } from '../Moderation/Moderation';
 
 const ratingFilters = ['all', 5, 4, 3, 2, 1];
 const REVIEWS_REFRESH_INTERVAL = 30000;
@@ -332,6 +333,8 @@ export default function ReviewsDashboard() {
                   </div>
                   <p>{review.comment || 'Avaliação enviada sem comentário adicional.'}</p>
                   <small>{formatShortDate(review.created_at)}</small>
+                  <ModerationActions targetType="review" targetId={review.id} authenticated
+                    canBlock={Boolean(review.can_block_author)} onBlocked={() => { toast.success('Conta bloqueada.'); void loadReviews({ silent: true }); }} />
                 </div>
                 <div className="reviews-list-score">
                   <strong>{review.rating}/5</strong>

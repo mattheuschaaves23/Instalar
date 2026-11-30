@@ -12,6 +12,7 @@ const { clientFacingRequestStatus, expireOpenServiceRequests } = require('../uti
 const { getOpportunityListing, normalizeListingOptions, parseOpportunityId } = require('../services/opportunityListing');
 const { getInstallerReadiness, normalizeBrazilianWhatsApp } = require('../utils/installerEligibility');
 const { BRAZIL_STATES } = require('../utils/postalAddress');
+const { blockPairAllowedSql, activeModerationProfileSql } = require('../services/moderationAccess');
 const {
   getInstallerPlanAccess,
   isLimitReached,
@@ -208,13 +209,16 @@ function serializeOpportunity(row) {
   const selectedByMe = row.selected_by_me !== undefined ? Boolean(row.selected_by_me) : row.my_interest_status === 'selected';
   const interestedByMe = Boolean(row.interested_by_me || row.my_interest_status);
   const openForInterest = row.status === 'open' && (!row.expires_at || new Date(row.expires_at) > new Date());
+  const interactionBlocked = row.interaction_blocked === true;
 
   return {
     id: row.id,
     client_name: selectedByMe ? row.client_name : null,
-    client_phone: selectedByMe ? row.client_phone : null,
-    client_phone_masked: selectedByMe ? maskPhone(row.client_phone) : null,
-    client_email: selectedByMe ? row.client_email : null,
+    client_phone: selectedByMe && !interactionBlocked ? row.client_phone : null,
+    client_phone_masked: selectedByMe && !interactionBlocked ? maskPhone(row.client_phone) : null,
+    client_email: selectedByMe && !interactionBlocked ? row.client_email : null,
+    interaction_blocked: interactionBlocked,
+    can_block_author: Boolean(row.client_user_id),
     place_type: row.place_type,
     place_label: row.place_label,
     service: row.service,
@@ -244,9 +248,9 @@ function serializeOpportunity(row) {
     photo_urls: row.photo_urls || [],
     status: clientFacingRequestStatus(row),
     is_direct: Boolean(row.direct_installer_id),
-    can_contact_on_interest: Boolean(row.whatsapp_contact_consent_at && openForInterest
+    can_contact_on_interest: Boolean(!interactionBlocked && row.whatsapp_contact_consent_at && openForInterest
       && normalizeBrazilianWhatsApp(row.client_phone)),
-    interest_whatsapp_url: row.my_interest_status === 'interested' && !selectedByMe && openForInterest
+    interest_whatsapp_url: !interactionBlocked && row.my_interest_status === 'interested' && !selectedByMe && openForInterest
       && row.whatsapp_contact_consent_at ? row.interest_whatsapp_url || null : null,
     interested_by_me: interestedByMe,
     selected_by_me: selectedByMe,
@@ -265,7 +269,7 @@ function serializeOpportunity(row) {
         : Number.isFinite(Number(row.distance_km))
           ? Number(row.distance_km)
           : null,
-    whatsapp_url: selectedByMe ? row.whatsapp_url || null : null,
+    whatsapp_url: selectedByMe && !interactionBlocked ? row.whatsapp_url || null : null,
     created_at: row.created_at,
     updated_at: row.updated_at,
     expires_at: row.expires_at,
@@ -314,6 +318,7 @@ function serializeClientInterest(row, request) {
     status: row.status,
     created_at: row.created_at,
     selected,
+    interaction_blocked: row.interaction_blocked === true,
     display_name: row.display_name,
     city: row.city,
     state: row.state,
@@ -323,7 +328,8 @@ function serializeClientInterest(row, request) {
     review_count: Number(row.review_count || 0),
     featured_installer: Boolean(row.featured_installer),
     certification_verified: Boolean(row.certification_verified),
-    whatsapp_url: selected && row.phone ? generateWhatsAppLink(row.phone, buildClientMessage(row, request)) : null,
+    whatsapp_url: selected && row.phone && row.interaction_blocked !== true
+      ? generateWhatsAppLink(row.phone, buildClientMessage(row, request)) : null,
   };
 }
 
@@ -600,6 +606,10 @@ exports.getMyServiceRequests = async (req, res) => {
           FROM service_request_interests sri
           WHERE sri.request_id = sr.id
             AND sri.status IN ('interested', 'selected')
+            AND (sri.installer_id = sr.selected_installer_id OR (
+              sr.moderation_hidden_at IS NULL AND ${activeModerationProfileSql('sri.installer_id')}
+              AND ${blockPairAllowedSql('sri.installer_id', '$1')}
+            ))
         ) interests ON TRUE
         WHERE sr.client_user_id = $1
         ORDER BY sr.created_at DESC
@@ -654,8 +664,12 @@ exports.claimServiceRequest = async (req, res) => {
         SELECT COUNT(*)::int AS total
         FROM service_request_interests
         WHERE request_id = $1 AND status IN ('interested', 'selected')
+          AND (installer_id = $2::integer OR (
+            $3::boolean AND ${activeModerationProfileSql('installer_id')}
+            AND ${blockPairAllowedSql('installer_id', '$4')}
+          ))
       `,
-      [requestId]
+      [requestId, request.selected_installer_id, !request.moderation_hidden_at, req.userId]
     );
     const interestsCount = Number(interestResult.rows[0]?.total || 0);
 
@@ -807,15 +821,19 @@ exports.expressInterest = async (req, res) => {
     const requestResult = await transaction.query(
       `
         SELECT *
-        FROM service_requests
+        FROM service_requests sr
         WHERE id = $1
           AND direct_installer_id IS NULL
           AND status = 'open'
+          AND sr.moderation_hidden_at IS NULL
+          AND ${activeModerationProfileSql('$2::integer')}
+          AND ${activeModerationProfileSql('sr.client_user_id')}
+          AND ${blockPairAllowedSql('sr.client_user_id', '$2')}
           AND (expires_at IS NULL OR expires_at > NOW())
         LIMIT 1
         FOR UPDATE
       `,
-      [requestId]
+      [requestId, req.userId]
     );
     const request = requestResult.rows[0];
 
@@ -978,6 +996,7 @@ exports.getPublicServiceRequestInterests = async (req, res) => {
           sri.status,
           sri.created_at,
           u.id AS installer_id,
+          NOT (${blockPairAllowedSql('u.id', '$2')} AND ${blockPairAllowedSql('u.id', '$5')}) AS interaction_blocked,
           COALESCE(NULLIF(u.business_name, ''), u.name) AS display_name,
           u.logo,
           u.installer_photo,
@@ -993,18 +1012,24 @@ exports.getPublicServiceRequestInterests = async (req, res) => {
         LEFT JOIN (
           SELECT installer_id, AVG(rating) AS average_rating, COUNT(*) AS review_count
           FROM installer_reviews
+          WHERE moderation_hidden_at IS NULL AND ${blockPairAllowedSql('reviewer_user_id', '$2')}
+            AND ${blockPairAllowedSql('reviewer_user_id', '$5')}
           GROUP BY installer_id
         ) reviews ON reviews.installer_id = u.id
         WHERE sri.request_id = $1
           AND sri.status IN ('interested', 'selected')
           AND u.deleted_at IS NULL
           AND COALESCE(u.account_type, 'installer') = 'installer'
+          AND (u.id = $3::integer OR (
+            $4::boolean AND u.moderation_hidden_at IS NULL
+            AND ${activeModerationProfileSql('$2::integer')}
+          ))
         ORDER BY
           (sri.status = 'selected') DESC,
           COALESCE(reviews.average_rating, 0) DESC,
           sri.created_at ASC
       `,
-      [requestId]
+      [requestId, request.client_user_id, request.selected_installer_id, !request.moderation_hidden_at, req.userId ?? null]
     );
 
     res.set('Cache-Control', 'private, no-store');
@@ -1057,7 +1082,9 @@ exports.selectServiceRequestInterest = async (req, res) => {
 
     const interestResult = await client.query(
       `
-        SELECT sri.*, u.phone, u.name, u.business_name, COALESCE(NULLIF(u.business_name, ''), u.name) AS display_name
+        SELECT sri.*, u.phone, u.name, u.business_name,
+          NOT (${blockPairAllowedSql('u.id', '$3')} AND ${blockPairAllowedSql('u.id', '$6')}) AS interaction_blocked,
+          COALESCE(NULLIF(u.business_name, ''), u.name) AS display_name
         FROM service_request_interests sri
         JOIN users u ON u.id = sri.installer_id
         WHERE sri.id = $1
@@ -1065,9 +1092,15 @@ exports.selectServiceRequestInterest = async (req, res) => {
           AND sri.status IN ('interested', 'selected')
           AND u.deleted_at IS NULL
           AND COALESCE(u.account_type, 'installer') = 'installer'
+          AND (u.id = $4::integer OR (
+            $5::boolean AND u.moderation_hidden_at IS NULL
+            AND ${activeModerationProfileSql('$3::integer')}
+            AND ${blockPairAllowedSql('u.id', '$3')}
+            AND ${blockPairAllowedSql('u.id', '$6')}
+          ))
         LIMIT 1
       `,
-      [interestId, requestId]
+      [interestId, requestId, request.client_user_id, request.selected_installer_id, !request.moderation_hidden_at, req.userId ?? null]
     );
     const interest = interestResult.rows[0];
 
@@ -1140,11 +1173,16 @@ exports.selectServiceRequestInterest = async (req, res) => {
       `INSERT INTO notifications (user_id, title, message, type, read)
        SELECT installer_id, 'Pedido finalizado', $2, 'info', FALSE
        FROM service_request_interests
-       WHERE request_id = $1 AND installer_id <> $3 AND status = 'interested'`,
+       WHERE request_id = $1 AND installer_id <> $3 AND status = 'interested'
+         AND ${activeModerationProfileSql('installer_id')}
+         AND ${blockPairAllowedSql('installer_id', '$4')}
+         AND ${blockPairAllowedSql('installer_id', '$5')}`,
       [
         requestId,
         `O cliente escolheu outro profissional no pedido #${requestId}. Continue acompanhando as novas oportunidades da sua região.`,
         interest.installer_id,
+        request.client_user_id,
+        req.userId ?? null,
       ]
     );
 

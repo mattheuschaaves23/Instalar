@@ -28,6 +28,7 @@ import RequestManualAddress from './RequestManualAddress';
 import { EMPTY_MANUAL_ADDRESS, addressSearchKey, isPostalQuery, manualAddressFromLocation, manualAddressFromQuery, buildManualLocation, postalDigits, validateManualAddress } from '../../utils/requestAddress';
 import { getPreciseBrowserPosition, describeGpsAddress, manualAddressFromGps } from '../../utils/requestGeolocation';
 import { installerRating } from '../../utils/installerRating';
+import { BlockedAccounts, ModerationActions } from '../Moderation/Moderation';
 
 const AUTO_LOCATION_SESSION_KEY = 'papelperto_client_location_checked';
 const INSTALLERS_PER_PAGE = 6;
@@ -1548,6 +1549,7 @@ export default function Home() {
         if (!photo.file) continue;
         const uploadPayload = new FormData();
         uploadPayload.append('file', photo.file);
+        uploadPayload.append('privacy_consent', 'true');
         const uploadResponse = await api.post('/public/service-request-uploads', uploadPayload);
         uploadedPhotos.push(uploadResponse.data);
       }
@@ -2153,6 +2155,10 @@ export default function Home() {
                 </article>
               ); })}
             </div>
+            {user?.account_type === 'client' ? <details className="client-app-interest-empty">
+              <summary>Contas bloqueadas</summary>
+              <BlockedAccounts heading={false} />
+            </details> : null}
           </main>
         ) : null}
 
@@ -3024,13 +3030,15 @@ export default function Home() {
                       <InstallerInterestRating interest={interest} />
                     </div>
                     <div className="client-app-interest-actions">
-                      <Link
+                      {!interest.interaction_blocked || interest.selected ? <Link
                         className="ghost-button"
                         to={`/installers/${interest.installer_id}?pedido=${publishedRequest.id}`}
                       >
                         Ver perfil
-                      </Link>
-                      {interest.selected && interest.whatsapp_url ? (
+                      </Link> : null}
+                      {interest.interaction_blocked ? (
+                        <span>Novos contatos indisponíveis. O pedido continua no histórico.</span>
+                      ) : interest.selected && interest.whatsapp_url ? (
                         <a className="gold-button" href={interest.whatsapp_url} rel="noreferrer" target="_blank">
                           Conversar no WhatsApp
                         </a>
@@ -3041,9 +3049,12 @@ export default function Home() {
                           onClick={() => selectInterestedInstaller(interest)}
                           type="button"
                         >
-                          {selectingInterestId === interest.id ? 'Liberando contato...' : 'Chamar este instalador'}
+                            {selectingInterestId === interest.id ? 'Liberando contato...' : 'Chamar este instalador'}
                         </button>
                       )}
+                      {user?.account_type === 'client' ? <ModerationActions targetType="profile" targetId={interest.installer_id}
+                        authenticated isBlocked={interest.interaction_blocked}
+                        onBlocked={() => { toast.success('Conta bloqueada.'); void loadRequestInterests(); }} /> : null}
                     </div>
                   </article>
                 ))}

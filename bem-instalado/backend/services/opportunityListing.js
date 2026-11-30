@@ -1,4 +1,5 @@
 const { normalizeSearchText } = require('../utils/textSearch');
+const { blockPairAllowedSql, activeModerationProfileSql } = require('./moderationAccess');
 
 const fold = (expression) => `TRANSLATE(LOWER(COALESCE(${expression}, '')), 'áàâãäçéèêëíìîïñóòôõöúùûüýÿ', 'aaaaaceeeeiiiinooooouuuuyy')`;
 const text = (value, length = 120) => String(value || '').trim().slice(0, length);
@@ -21,7 +22,7 @@ function normalizeListingOptions(query = {}) {
   };
 }
 
-async function getOpportunityListing(db, installer, userId, query) {
+async function getOpportunityListing(db, installer, userId, query, { includeBlocked = false } = {}) {
   const options = normalizeListingOptions(query);
   const coordinates = [installer.latitude, installer.longitude];
   const hasCoordinates = coordinates.every((value) => value !== null && value !== undefined && value !== '' && Number.isFinite(Number(value)));
@@ -38,6 +39,7 @@ async function getOpportunityListing(db, installer, userId, query) {
     WITH candidates AS (
       SELECT sr.*, sri.id AS my_interest_id, sri.status AS my_interest_status,
         sri.created_at AS my_interest_at,
+        NOT (${blockPairAllowedSql('sr.client_user_id', '$1')}) AS interaction_blocked,
         COALESCE(sr.selected_installer_id = $1, FALSE) AS selected_by_me,
         sri.id IS NOT NULL AS interested_by_me,
         CASE WHEN $4::double precision IS NOT NULL AND sr.latitude IS NOT NULL AND sr.longitude IS NOT NULL
@@ -51,6 +53,12 @@ async function getOpportunityListing(db, installer, userId, query) {
       FROM service_requests sr
       LEFT JOIN service_request_interests sri ON sri.request_id = sr.id AND sri.installer_id = $1
       WHERE (sr.direct_installer_id IS NULL OR sr.direct_installer_id = $1)
+        AND (sr.selected_installer_id = $1 OR (
+          sr.moderation_hidden_at IS NULL
+          AND ${activeModerationProfileSql('$1')}
+          AND ${activeModerationProfileSql('sr.client_user_id')}
+          AND ${includeBlocked ? 'TRUE' : `(sri.id IS NOT NULL OR ${blockPairAllowedSql('sr.client_user_id', '$1')})`}
+        ))
         AND (sr.selected_installer_id = $1 OR sri.status IN ('interested', 'selected')
           OR (sr.status IN ('open', 'direct_pending') AND (sr.expires_at IS NULL OR sr.expires_at > NOW())))
     ), visible AS (
