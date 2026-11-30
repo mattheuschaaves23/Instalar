@@ -100,7 +100,8 @@ export default function AdminReports() {
         <AdminTable label="Denúncias recebidas" columns={['Denúncia', 'Motivo', 'Situação']}
           rows={items.map((entry) => ({
             id: entry.id, title: 'Analisar denúncia #' + entry.id,
-            cells: [<><strong>{entry.targetLabel || (reportTargetLabels[entry.targetType] + ' #' + entry.targetId)}</strong><br /><small>{dateLabel(entry.createdAt)}</small></>,
+            cells: [<span className="ip-ms-report-label"><strong>{entry.targetLabel || (reportTargetLabels[entry.targetType] + ' #' + entry.targetId)}</strong>
+              <small>{dateLabel(entry.createdAt)}</small></span>,
               reportReasonLabels[entry.reason] || 'Outro motivo',
               <AdminBadge status={entry.status}>{statusLabels[entry.status] || 'Desconhecida'}</AdminBadge>],
           }))}

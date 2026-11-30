@@ -73,11 +73,15 @@
 .ip-ms-admin-filters label { display: grid; gap: .25rem; font-weight: 600; }
 .ip-ms-admin-filters select { min-height: 44px; }
 .ip-ms-admin-copy { overflow-wrap: anywhere; white-space: pre-wrap; }
+.ip-ms-report-label { display: grid; gap: .15rem; }
+.ip-ms-report-label small { color: var(--adm-muted); font-variant-numeric: tabular-nums; }
 .ip-ms-admin-actions { margin-top: .75rem; }
 .ip-ms-page-buttons { justify-content: space-between; }
 
 @media (max-width: 880px) {
   .ip-ms-admin-layout { grid-template-columns: minmax(0, 1fr); }
+  .ip-ms-admin :is(.ip-admin-btn, .ip-admin-table .ip-admin-row-button) { min-height: 44px; }
+  .ip-ms-admin .ip-admin-icon-btn { min-width: 44px; }
 }
 
 @media (max-width: 430px) {
