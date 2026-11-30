@@ -1,7 +1,7 @@
 const pool = require('../config/database');
 const fs = require('node:fs/promises');
 const { normalizePdfBranding } = require('../utils/pdfBranding');
-const { sample: pdfSample } = require('../../shared/pdfBranding.json');
+const { sample: pdfSample, productsSample } = require('../../shared/pdfBranding.json');
 const {
   decodeAssetKey,
   deleteProfileAssetsForUser,
@@ -620,7 +620,10 @@ exports.previewPdfBranding = async (req, res) => {
     const owner = await getPdfBrandingOwner(req.userId);
     if (!owner) return res.status(404).json({ error: 'Usuário não encontrado.' });
     const generateBudgetPDF = require('../utils/generatePDF');
-    const file = await generateBudgetPDF({ ...pdfSample, user: owner, branding: req.body, example: true });
+    const sample = req.body?.sample_type === 'products'
+      ? { ...pdfSample, budget: { ...pdfSample.budget, ...productsSample }, environments: [] }
+      : pdfSample;
+    const file = await generateBudgetPDF({ ...sample, user: owner, branding: req.body, example: true });
     res.set('Cache-Control', 'private, no-store');
     return res.download(file, 'orcamento-exemplo.pdf', async error => {
       await fs.unlink(file).catch(() => null);

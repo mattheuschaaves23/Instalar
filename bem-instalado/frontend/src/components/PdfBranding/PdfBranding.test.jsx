@@ -68,7 +68,25 @@ it('usa estruturas distintas e permite ocultar valores individuais sem retirar o
   expect(preview.getByText('Total do orçamento').closest('.quote-paper-editorial-close')).toBeTruthy();
   fireEvent.click(screen.getByRole('radio', { name: 'Técnico' }));
   expect(preview.getByRole('columnheader', { name: 'Nº' })).toBeTruthy();
-  fireEvent.click(screen.getByLabelText('Valores por ambiente'));
+  fireEvent.click(screen.getByLabelText('Valores por item'));
   expect(preview.queryByRole('columnheader', { name: 'Valor' })).toBeNull();
+  expect(preview.getByText('Total do orçamento')).toBeTruthy();
+});
+
+it('permite visualizar e baixar o exemplo com produtos, sem medidas de ambientes', async () => {
+  api.post.mockRejectedValue(new Error('Teste sem transferência de arquivo'));
+  await open();
+  fireEvent.change(screen.getByLabelText('Tipo de orçamento na prévia'), { target: { value: 'products' } });
+  const preview = within(screen.getByRole('article'));
+  const products = within(preview.getByRole('table', { name: 'Produtos' }));
+  const product = within(products.getByRole('row', { name: /Papel de parede linho/ }));
+  expect(product.getAllByRole('cell').map(cell => cell.textContent.replace(/\s+/g, ' ')))
+    .toEqual(['2', 'R$ 180,00', 'R$ 360,00']);
+  expect(preview.queryByText('Sala de estar')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Baixar PDF de teste' }));
+  await screen.findByRole('alert');
+  expect(api.post).toHaveBeenCalledWith('/users/pdf-branding/preview', expect.objectContaining({ sample_type: 'products' }), { responseType: 'blob' });
+  fireEvent.click(screen.getByLabelText('Valores por item'));
+  expect(products.queryByRole('columnheader', { name: 'Valor unitário' })).toBeNull();
   expect(preview.getByText('Total do orçamento')).toBeTruthy();
 });

@@ -4,7 +4,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const PDFDocument = require('pdfkit');
 const { decodeAssetKey, isObjectStorageConfigured } = require('../services/objectStorage');
-const { defaultScope } = require('../../shared/pdfBranding.json');
+const { defaultScope, defaultProductScope } = require('../../shared/pdfBranding.json');
 const { resolvePdfBranding, normalizeText } = require('./pdfBranding');
 const { APP_TIME_ZONE } = require('./appTimeZone');
 
@@ -237,6 +237,70 @@ function render(doc, { budget, client, environments, user, branding, logo, photo
     y += height + 17 + pad;
   }
 
+  function writeProducts(items, prices) {
+    const rowPad = compact ? 6 : branding.density === 'spacious' ? 10 : 8;
+    const tail = [{ label: 'Qtd.', width: 46, align: 'right' }];
+    if (prices) tail.push(
+      { label: 'Valor unitário', width: 108, align: 'right' },
+      { label: 'Subtotal', width: 116, align: 'right' }
+    );
+    const nameWidth = width - tail.reduce((sum, col) => sum + col.width, 0) - (technical ? 35 : 0);
+    const columns = [
+      ...(technical ? [{ label: 'Nº', width: 35, align: 'left' }] : []),
+      { label: 'Produto', width: nameWidth, align: 'left', name: true },
+      ...tail,
+    ];
+    const inColumns = (callback) => {
+      let x = M;
+      columns.forEach((column, index) => {
+        callback(column, x, index);
+        x += column.width;
+      });
+    };
+    const headerHeight = 43;
+    const title = (continued) => {
+      heading(continued ? 'Produtos (continuação)' : 'Produtos');
+      if (classic) rule(y);
+      else if (studio) doc.roundedRect(M, y, width, 24, 4).fill(themeTint);
+      else doc.rect(M, y, width, 24).fill(technical ? accentText : themeTint);
+      inColumns((col, x) => fixed(col.label, x + 8, y + 7, col.width - 16, {
+        bold: true, align: col.align, color: technical ? PAPER : studio ? accentText : MUTED,
+      }));
+      y += 24;
+      if (classic) rule(y);
+    };
+
+    items.forEach((item, index) => {
+      const name = clean(item.name, 120) || 'Produto';
+      const quantity = number(item.quantity);
+      const unitPrice = number(item.unit_price);
+      const nameBold = studio;
+      const height = Math.ceil(measure(name, nameWidth - 16, 10, nameBold)) + 2 * rowPad;
+      const values = [
+        ...(technical ? [String(index + 1).padStart(2, '0')] : []), name, String(quantity),
+        ...(prices ? [money(unitPrice), money(Math.round(unitPrice * 100) * quantity / 100)] : []),
+      ];
+      if (index === 0) {
+        room(headerHeight + height);
+        title(false);
+      } else if (room(height)) {
+        title(true);
+      }
+      if (technical && index % 2 === 0) doc.rect(M, y, width, height).fill(themeTint);
+      inColumns((col, x, i) => {
+        if (technical && i > 0) doc.moveTo(x, y).lineTo(x, y + height).lineWidth(0.5).stroke(RULE);
+        if (col.name) write(values[i], x + 8, y + rowPad, col.width - 16, { bold: nameBold });
+        else fixed(values[i], x + 8, y + rowPad, col.width - 16, {
+          size: 10, color: col.label === 'Subtotal' ? accentText : INK,
+          bold: col.label === 'Subtotal', align: col.align,
+          font: technical && i === 0 ? 'Courier-Bold' : undefined,
+        });
+      });
+      y += height;
+      rule(y);
+    });
+  }
+
   header();
   paragraph('Apresentação', branding.intro_text);
 
@@ -271,8 +335,10 @@ function render(doc, { budget, client, environments, user, branding, logo, photo
 
   const detail = branding.show_measurements;
   const productItems = Array.isArray(budget.product_items) ? budget.product_items : [];
+  const hasProducts = productItems.length > 0;
   const manualPrice = number(budget.manual_price) > 0;
   const fixedPrice = budget.pricing_mode === 'fixed' || manualPrice;
+  const showEnvironments = !hasProducts && !fixedPrice;
   const prices = branding.show_environment_prices;
   const cols = [...(technical ? [['Nº', 34]] : []), ['Ambiente', 0],
     ...(detail ? [['Medidas', 102], ['Área', 68], ['Rolos', 46]] : []), ...(prices ? [['Valor', 108]] : [])];
@@ -300,33 +366,24 @@ function render(doc, { budget, client, environments, user, branding, logo, photo
   const rowSize = name => studio
     ? Math.max(compact ? 29 : 35, measure(name, cardNameWidth, 11, true) + 14 + (detail ? 13 : 0))
     : Math.max(compact ? 22 : 27, measure(name, nameWidth - 16, 10) + 10);
-  room(43 + (environments.length ? rowSize(roomName(environments[0])) : 27));
-  if (productItems.length) {
-    heading('Produtos');
-    for (const item of productItems) {
-      const name = clean(item.name, 120);
-      const value = prices ? ` · ${money(number(item.unit_price) * number(item.quantity))}` : '';
-      const text = `${number(item.quantity)} × ${name}${value}`;
-      const height = measure(text, width - 16, 10) + 12;
-      if (room(height)) heading('Produtos (continuação)');
-      write(text, M + 8, y + 4, width - 16, { size: 10 });
-      y += height;
-      rule(y);
-    }
+  if (hasProducts) {
+    writeProducts(productItems, prices);
   } else if (fixedPrice) {
+    room(45);
     heading(manualPrice ? 'Serviço sem medidas informadas' : 'Serviço a valor fechado');
     write('Instalação combinada sem detalhamento de medidas.', M + 8, y + 6, width - 16, { color: MUTED });
     y += 26;
     rule(y);
   } else {
+    room(43 + (environments.length ? rowSize(roomName(environments[0])) : 27));
     tableHeader();
   }
-  if (!fixedPrice && !environments.length) {
+  if (showEnvironments && !environments.length) {
     write('Nenhum ambiente discriminado.', M + 8, y + 7, width - 16, { color: MUTED });
     y += 27;
     rule(y);
   }
-  if (!fixedPrice) environments.forEach((environment, index) => {
+  if (showEnvironments) environments.forEach((environment, index) => {
     const rolls = number(environment.rolls_manual) > 0 ? number(environment.rolls_manual) : number(environment.rolls_auto);
     const name = roomName(environment);
     const hasMeasurements = number(environment.width) > 0 && number(environment.height) > 0;
@@ -372,9 +429,9 @@ function render(doc, { budget, client, environments, user, branding, logo, photo
   ].filter(Boolean);
   const removalCost = number(budget.removal_cost);
   const removalRolls = number(budget.removal_rolls) || number(budget.total_rolls);
-  const totals = [['Subtotal do serviço', money(budget.subtotal_rolls)]];
+  const totals = [[hasProducts ? 'Subtotal dos produtos' : 'Subtotal do serviço', money(budget.subtotal_rolls)]];
   if (removalCost > 0) totals.push([number(budget.removal_price_per_roll) > 0 ? `Remoção (${removalRolls} rolos x ${money(budget.removal_price_per_roll)})` : 'Remoção', money(removalCost)]);
-  if (detail && !fixedPrice) {
+  if (detail && showEnvironments) {
     const totalArea = number(budget.total_area);
     const totalRolls = number(budget.total_rolls);
     const areaLabel = totalArea > 0 ? `${decimal(totalArea)} m² / ` : '';
@@ -419,7 +476,7 @@ function render(doc, { budget, client, environments, user, branding, logo, photo
     y = Math.max(y, termsY + 63);
   }
   y += pad;
-  if (branding.show_scope) paragraph('Escopo e observações', branding.scope_text || defaultScope);
+  if (branding.show_scope) paragraph('Escopo e observações', branding.scope_text || (hasProducts ? defaultProductScope : defaultScope));
   paragraph('Mensagem final', branding.closing_text);
   if (branding.show_signature) {
     room(40);
