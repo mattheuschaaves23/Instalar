@@ -19,7 +19,7 @@ test('anúncios em banco isolado: arquivo validado, publicação, pausa e URL an
   const publicRoutes = require('../routes/publicRoutes');
   const jwt = require('jsonwebtoken');
   await pool.query(`
-    CREATE TEMP TABLE users (id int, account_type text, is_admin boolean, auth_version int, email_verified_at timestamp, deleted_at timestamp);
+    CREATE TEMP TABLE users (id int, account_type text, is_admin boolean, auth_version int, email_verified_at timestamp, deleted_at timestamp, admin_mfa_enabled boolean NOT NULL DEFAULT FALSE);
     INSERT INTO users VALUES (1, 'installer', true, 0, NOW(), NULL), (2, 'installer', false, 0, NOW(), NULL);
     CREATE TEMP TABLE audit_logs (actor_user_id int, action text, entity_type text, entity_id text, metadata jsonb, ip_address text, user_agent text);
     CREATE TEMP TABLE api_rate_limits (scope text, key_hash text, window_started_at timestamptz,
