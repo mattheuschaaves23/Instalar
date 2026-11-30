@@ -1,6 +1,7 @@
 const jwt = require('jsonwebtoken');
 const { jwtSecret } = require('../config/auth');
 const pool = require('../config/database');
+const { resolveAdminMfa } = require('../utils/adminMfa');
 
 function normalizeAccountType(value) {
   return String(value || '').trim().toLowerCase() === 'client' ? 'client' : 'installer';
@@ -35,7 +36,7 @@ module.exports = async (req, _res, next) => {
     const decoded = jwt.verify(token, jwtSecret);
     const { rows } = await pool.query(
       `
-        SELECT id, account_type, is_admin, auth_version, email_verified_at
+        SELECT id, account_type, is_admin, auth_version, email_verified_at, admin_mfa_enabled
         FROM users
         WHERE id = $1 AND deleted_at IS NULL
         LIMIT 1
@@ -46,10 +47,11 @@ module.exports = async (req, _res, next) => {
 
     if (user && Number(decoded.v ?? 0) === Number(user.auth_version ?? 0)) {
       req.userId = user.id;
+      req.adminMfa = resolveAdminMfa(req, user, token, !bearerToken);
       req.user = {
         id: user.id,
         account_type: normalizeAccountType(user.account_type),
-        is_admin: Boolean(user.is_admin),
+        is_admin: Boolean(user.is_admin && (!req.adminMfa?.required || req.adminMfa.verified)),
         email_verified: Boolean(user.email_verified_at),
       };
     }

@@ -402,7 +402,7 @@ exports.getMyConversation = async (req, res) => {
       return res.status(401).json({ error: 'Usuário não autenticado.' });
     }
 
-    if (authUser.is_admin) {
+    if (req.user?.is_admin) {
       return res.status(403).json({ error: 'Use os endpoints de administrador para suporte.' });
     }
 
@@ -521,7 +521,7 @@ exports.sendMessage = async (req, res) => {
 
     let conversation = null;
 
-    if (authUser.is_admin) {
+    if (req.user?.is_admin) {
       const conversationId = parsePositiveInt(req.body.conversation_id);
 
       if (!conversationId) {
@@ -547,7 +547,7 @@ exports.sendMessage = async (req, res) => {
         VALUES ($1, $2, $3, $4)
         RETURNING id, conversation_id, sender_id, body, is_from_admin, read_at, created_at
       `,
-      [conversation.id, authUser.id, body, Boolean(authUser.is_admin)]
+      [conversation.id, authUser.id, body, Boolean(req.user?.is_admin)]
     );
 
     await db.query(
@@ -568,7 +568,7 @@ exports.sendMessage = async (req, res) => {
     const fullMessage = {
       ...messageRow,
       sender_name: authUser.business_name || authUser.name,
-      sender_is_admin: Boolean(authUser.is_admin),
+      sender_is_admin: Boolean(req.user?.is_admin),
     };
     const summary = await getConversationSummary(conversation.id, db);
 
@@ -594,7 +594,7 @@ exports.markMyConversationAsRead = async (req, res) => {
       return res.status(401).json({ error: 'Usuário não autenticado.' });
     }
 
-    if (authUser.is_admin) {
+    if (req.user?.is_admin) {
       return res.status(403).json({ error: 'Use o endpoint administrativo para leitura.' });
     }
 
@@ -707,7 +707,7 @@ exports.getMyIdeas = async (req, res) => {
       return res.status(401).json({ error: 'Usuário não autenticado.' });
     }
 
-    if (authUser.is_admin) {
+    if (req.user?.is_admin) {
       return res.status(403).json({ error: 'Use os endpoints administrativos para visualizar ideias.' });
     }
 
@@ -755,7 +755,7 @@ exports.createIdea = async (req, res) => {
       return res.status(401).json({ error: 'Usuário não autenticado.' });
     }
 
-    if (authUser.is_admin) {
+    if (req.user?.is_admin) {
       return res.status(403).json({ error: 'A criação de ideias é destinada aos instaladores.' });
     }
 

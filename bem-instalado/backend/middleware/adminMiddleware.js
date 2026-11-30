@@ -4,7 +4,7 @@ module.exports = async (req, res, next) => {
   try {
     const { rows } = await pool.query(
       `
-        SELECT id, is_admin
+        SELECT id, is_admin, admin_mfa_enabled
         FROM users
         WHERE id = $1 AND deleted_at IS NULL
       `,
@@ -19,6 +19,10 @@ module.exports = async (req, res, next) => {
 
     if (!user.is_admin) {
       return res.status(403).json({ error: 'Acesso restrito ao administrador do sistema.' });
+    }
+
+    if ((user.admin_mfa_enabled || process.env.ADMIN_MFA_REQUIRED === 'true') && !req.adminMfa?.verified) {
+      return res.status(403).json({ error: 'Confirme o segundo fator para acessar o painel.', code: 'ADMIN_MFA_REQUIRED' });
     }
 
     return next();

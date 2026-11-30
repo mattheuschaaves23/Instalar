@@ -12,6 +12,7 @@ const {
   sendPasswordResetEmail,
 } = emailService;
 const { clearCsrfCookie } = require('../middleware/csrfMiddleware');
+const adminMfa = require('../utils/adminMfa');
 
 const REGISTER_PLAN_PRICE = Number(process.env.SUBSCRIPTION_PRICE || 49.9);
 const PASSWORD_RESET_EXPIRATION_MINUTES = Number(process.env.PASSWORD_RESET_EXPIRATION_MINUTES || 30);
@@ -66,6 +67,7 @@ function clearSessionCookie(res) {
     sameSite: 'lax',
     path: '/',
   });
+  res.clearCookie(adminMfa.COOKIE, adminMfa.cookieOptions());
 }
 
 function tokenHash(token) {
