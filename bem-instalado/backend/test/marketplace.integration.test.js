@@ -555,6 +555,9 @@ test('cadastro, pagamento, proposta, contratação e conclusão com SMTP simulad
     assert.equal(blockedResponse.response.status, 409);
     assert.equal(blockedResponse.body.code, 'REQUEST_INTERACTION_UNAVAILABLE');
     assert.equal((await moderationCall('/blocks/' + installerId, clientHeaders, 'DELETE')).response.status, 204);
+    // Cenários independentes executados em sequência no banco descartável
+    // compartilham a mesma janela; preserve a configuração real do limitador.
+    await pool.query('DELETE FROM api_rate_limits WHERE scope = $1', ['POST:/api/public:/service-requests/:id/proposal/respond:default']);
     for (const decision of ['request_changes', 'reject']) {
       const reply = await respond(decision, 'Resposta fictícia');
       assert.equal(reply.response.status, 200, JSON.stringify(reply.body));
