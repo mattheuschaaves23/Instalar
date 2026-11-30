@@ -10,6 +10,16 @@ test('link Pro funciona com perfil oculto, limita o pedido a um instalador e res
   process.env.JWT_SECRET ||= 'integration-test-secret-with-at-least-32-characters';
   process.env.TURNSTILE_SECRET_KEY = 'qa-fake-turnstile-secret';
   const pool = require('../config/database');
+  const attemptedPush = [];
+  t.mock.method(require('../services/push'), 'sendPushToUser', async (payload) => {
+    if (payload.title !== 'Pedido direto recebido') return { sent: 0 };
+    const { rowCount } = await pool.query(
+      'SELECT 1 FROM notifications WHERE user_id = $1 AND action_path = $2',
+      [payload.userId, payload.data.route],
+    );
+    attemptedPush.push({ userId: payload.userId, route: payload.data.route, persisted: rowCount === 1 });
+    throw new Error('FCM indisponível na simulação');
+  });
   const { app, ensureRuntimeSchema } = require('../server');
   const { jwtSecret } = require('../config/auth');
   const jwt = require('jsonwebtoken');
@@ -126,6 +136,7 @@ test('link Pro funciona com perfil oculto, limita o pedido a um instalador e res
     const created = await send(installer, { ...payload, city: 'Curitiba', state: 'PR', quote_details: quoteDetails });
     assert.equal(created.status, 201, JSON.stringify(created.body));
     requestId = created.body.service_request.id;
+    assert.deepEqual(attemptedPush, [{ userId: installer, route: `/opportunities?pedido=${requestId}`, persisted: true }]);
     const token = created.body.service_request.client_access_token;
     assert.ok(token);
     assert.equal(created.body.service_request.is_direct, true);

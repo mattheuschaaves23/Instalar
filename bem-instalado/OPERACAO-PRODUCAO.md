@@ -12,7 +12,7 @@ Cadastre estas variáveis em **Vercel > Project > Settings > Environment Variabl
 | `JWT_SECRET` | Chave longa, aleatória e exclusiva para as sessões. |
 | `FRONTEND_URL` e `APP_URL` | URL pública final, por exemplo `https://seu-dominio.com.br`. |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` | Envio de confirmação de e-mail, proposta e avisos operacionais. Use uma senha de aplicativo quando o provedor exigir. |
-| `FIREBASE_SERVICE_ACCOUNT_JSON` | JSON inteiro, em uma só linha, da conta de serviço Firebase. Habilita o envio FCM pelo servidor. |
+| `FIREBASE_SERVICE_ACCOUNT_JSON` | Segredo exclusivo do servidor: JSON da conta de serviço com acesso ao envio FCM. Para habilitar push, configure no ambiente correspondente ao app. |
 
 O deploy executa somente as migrations versionadas; ele não recria o schema nem apaga dados. Para um banco local novo, use o comando de inicialização local já existente, nunca em produção.
 
@@ -22,16 +22,14 @@ Contas criadas com senha recebem um link de confirmação. Enquanto o e-mail nã
 
 O acesso por senha não exige código de autenticação adicional. A administração continua restrita a contas autenticadas com permissão de administrador. Os campos antigos de verificação em duas etapas permanecem no banco apenas para compatibilidade e não são lidos nem usados para autorizar o acesso; não é necessário migrar ou apagar contas existentes.
 
-## Push Android e iPhone
+## Push no Android
 
-O projeto já registra tokens de dispositivos Android/iOS e o servidor envia avisos por FCM quando `FIREBASE_SERVICE_ACCOUNT_JSON` estiver configurado. Ainda é necessário concluir a configuração de cada plataforma:
+1. No [Firebase Console](https://console.firebase.google.com/), registre o aplicativo **Android** com o pacote `br.com.instalapro.instaladores` no projeto da empresa. Baixe o arquivo `google-services.json` em [Configurações do projeto](https://firebase.google.com/docs/android/setup). Use o mesmo projeto no build e no servidor.
+2. No GitHub, em **Settings → Secrets and variables → Actions**, salve o conteúdo do arquivo no segredo `ANDROID_GOOGLE_SERVICES_JSON` e o ID do projeto na variável `FIREBASE_ANDROID_PROJECT_ID`. O workflow **Android Instaladores** confere o pacote e o projeto e não gera um release sem os recursos do Firebase no APK.
+3. No Google Cloud, habilite a **Firebase Cloud Messaging API** e dedique uma conta de serviço ao envio. Dê somente as permissões de envio necessárias. Cadastre o JSON dessa conta como variável sensível `FIREBASE_SERVICE_ACCOUNT_JSON` no ambiente **Production** do projeto Vercel do backend e gere um novo deploy. Siga o [guia oficial do FCM](https://firebase.google.com/docs/cloud-messaging/send/v1-api). Nunca coloque a chave privada da conta de serviço no GitHub Actions, no app, no navegador ou em chat.
+4. Após gerar um APK assinado, instale-o em um Android físico com Serviços do Google Play. Entre com uma conta de teste de instalador, permita as notificações e deixe o app em segundo plano. Envie um pedido de teste pelo link do perfil e confira o push, a abertura do app e o pedido em **Oportunidades**. Repita com a tela bloqueada e depois de dispensar o app da lista de recentes (não use **Forçar parada**). Para validar também a jornada do app, teste login com senha e Google, cadastro, recuperação, GPS/CEP e PDF.
 
-1. No Firebase, crie os apps Android e iOS com os mesmos identificadores definidos no Capacitor e baixe `google-services.json` para o Android.
-2. No Apple Developer, habilite **Push Notifications** no App ID, gere uma chave APNs e associe o app iOS ao Firebase.
-3. Faça um build assinado em aparelho real e aceite a permissão de notificações. Simuladores não comprovam push remoto.
-4. Guarde `google-services.json`, a chave APNs e a conta de serviço fora do Git. Use os segredos do Vercel/CI para eles.
-
-Sem essas credenciais, notificações dentro do site e e-mails continuam funcionando; o push com o aplicativo fechado não será entregue.
+O indicador `native_push_configured` confirma apenas a inicialização do SDK no servidor, não a entrega nem as permissões da conta de serviço no Google Cloud. Sem a configuração ou se o push falhar, o aviso interno do pedido continua disponível. iOS/APNs requer homologação própria.
 
 ## SEO e Google
 

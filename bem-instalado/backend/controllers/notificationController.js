@@ -1,5 +1,5 @@
 const pool = require('../config/database');
-const { isPushConfigured, isWebPushConfigured, registerDevice, unregisterDevice } = require('../services/push');
+const { isNativePushConfigured, isPushConfigured, isWebPushConfigured, registerDevice, unregisterDevice } = require('../services/push');
 
 exports.getNotifications = async (req, res) => {
   try {
@@ -59,10 +59,11 @@ exports.markAllAsRead = async (req, res) => {
   }
 };
 
-exports.getDeviceCapabilities = (_req, res) => res.json({
-  push_configured: isPushConfigured(),
-  web_push_configured: isWebPushConfigured(),
-});
+exports.getDeviceCapabilities = (_req, res) => {
+  const native = isNativePushConfigured();
+  const web = isWebPushConfigured();
+  return res.json({ push_configured: native || web, native_push_configured: native, web_push_configured: web });
+};
 
 exports.registerDevice = async (req, res) => {
   try {
