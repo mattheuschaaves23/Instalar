@@ -92,6 +92,7 @@ exports.getSchedules = async (req, res) => {
     let bookingQuery = `
       SELECT
         sb.id,
+        sb.service_request_id,
         sb.scheduled_start AS date,
         sb.scheduled_end,
         sb.status,

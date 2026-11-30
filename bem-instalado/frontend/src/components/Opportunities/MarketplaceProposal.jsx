@@ -21,7 +21,7 @@ function formatCurrency(value) {
   return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(Number(value || 0));
 }
 
-export default function MarketplaceProposal({ requestId, requestStatus, onUpdated, triggerClassName }) {
+export default function MarketplaceProposal({ requestId, requestStatus, proposalStatus, onUpdated, triggerClassName }) {
   const [expanded, setExpanded] = useState(false);
   const [loading, setLoading] = useState(false);
   const [proposal, setProposal] = useState(null);
@@ -91,12 +91,13 @@ export default function MarketplaceProposal({ requestId, requestStatus, onUpdate
         onClick={load}
         type="button"
       >
-        {loading ? 'Abrindo...' : requestStatus === 'selected' ? 'Enviar proposta' : 'Ver proposta e serviço'}
+        {loading ? 'Abrindo...' : proposalStatus === 'change_requested' && ['selected', 'proposal_sent'].includes(requestStatus)
+          ? 'Ajustar proposta' : requestStatus === 'selected' ? 'Enviar proposta pelo site' : 'Ver proposta e serviço'}
       </button>
     );
   }
 
-  const terminal = ['completed', 'canceled', 'expired'].includes(requestStatus);
+  const terminal = ['closed', 'completed', 'canceled', 'expired'].includes(requestStatus);
   const editable = !terminal && (!proposal || ['sent', 'change_requested', 'rejected', 'canceled'].includes(proposal.status));
   const accepted = proposal?.status === 'accepted';
 
@@ -111,7 +112,7 @@ export default function MarketplaceProposal({ requestId, requestStatus, onUpdate
 
       {terminal ? (
         <div className="space-y-2 text-sm">
-          <p>Este pedido está {requestStatus === 'completed' ? 'concluído' : requestStatus === 'canceled' ? 'cancelado' : 'expirado'}.</p>
+          <p>Este pedido está {['closed', 'completed'].includes(requestStatus) ? 'concluído' : requestStatus === 'canceled' ? 'cancelado' : 'expirado'}.</p>
           {proposal ? <><p><strong>Valor da proposta:</strong> {formatCurrency(proposal.amount)}</p><p>{proposal.scope}</p></> : <p>Nenhuma proposta foi registrada.</p>}
         </div>
       ) : accepted ? (

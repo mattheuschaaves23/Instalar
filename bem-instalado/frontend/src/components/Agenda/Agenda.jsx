@@ -193,7 +193,7 @@ function AppointmentDetails({ item, onClose, onUpdate, onDelete, onReschedule })
         </form>
       )}
       {!editing && <footer className="agenda-board-dialog-actions" aria-label="Gerenciar agendamento">
-        {item.source === 'marketplace' ? <Link to="/opportunities">Abrir pedido</Link> : (
+        {item.source === 'marketplace' ? <Link to={item.service_request_id ? `/opportunities?pedido=${item.service_request_id}` : '/opportunities'}>Abrir pedido</Link> : (
           <>
             {item.status === 'scheduled' && <button type="button" onClick={() => setEditing(true)}>Alterar data e horário</button>}
             {item.status !== 'completed' && <button type="button" onClick={() => runAction(() => onUpdate(item.id, 'completed'))}>Concluir</button>}

@@ -250,6 +250,9 @@ function serializeOpportunity(row) {
       && row.whatsapp_contact_consent_at ? row.interest_whatsapp_url || null : null,
     interested_by_me: interestedByMe,
     selected_by_me: selectedByMe,
+    linked_budget_id: selectedByMe ? row.linked_budget_id ?? null : null,
+    linked_budget_status: selectedByMe ? row.linked_budget_status ?? null : null,
+    proposal_status: selectedByMe ? row.proposal_status ?? null : null,
     not_selected: Boolean((row.status === 'selected' || row.selected_installer_id) && interestedByMe && !selectedByMe),
     my_interest_status: row.my_interest_status || null,
     my_interest_at: row.my_interest_at || null,
@@ -290,6 +293,7 @@ function serializeClientRequest(row) {
     status: clientFacingRequestStatus(row),
     is_direct: Boolean(row.direct_installer_id),
     client_access_token: row.client_access_token || null,
+    proposal_status: row.proposal_status,
     interests_count: Number(row.interests_count || 0),
     last_interest_at: row.last_interest_at || null,
     selected_installer_id: row.selected_installer_id || null,
@@ -383,10 +387,11 @@ async function getInstaller(installerId) {
 async function getRequestForClient(requestId, token, accountId = null) {
   const result = await pool.query(
     `
-      SELECT *
-      FROM service_requests
-      WHERE id = $1
-        AND (client_access_token = NULLIF($2, '') OR client_user_id = $3)
+      SELECT sr.*, sp.status AS proposal_status
+      FROM service_requests sr
+      LEFT JOIN service_proposals sp ON sp.service_request_id = sr.id AND sp.installer_id = sr.selected_installer_id
+      WHERE sr.id = $1
+        AND (sr.client_access_token = NULLIF($2, '') OR sr.client_user_id = $3)
       LIMIT 1
     `,
     [requestId, token, accountId]
@@ -586,8 +591,10 @@ exports.getMyServiceRequests = async (req, res) => {
       `
         SELECT
           sr.*,
+          sp.status AS proposal_status,
           COALESCE(interests.interests_count, 0)::int AS interests_count
         FROM service_requests sr
+        LEFT JOIN service_proposals sp ON sp.service_request_id = sr.id AND sp.installer_id = sr.selected_installer_id
         LEFT JOIN LATERAL (
           SELECT COUNT(*) AS interests_count
           FROM service_request_interests sri
@@ -1002,7 +1009,7 @@ exports.getPublicServiceRequestInterests = async (req, res) => {
 
     res.set('Cache-Control', 'private, no-store');
     return res.json({
-      request: serializeClientRequest(request),
+      request: serializeClientRequest({ ...request, interests_count: result.rows.length }),
       interests: result.rows.map((row) => serializeClientInterest(row, request)),
     });
   } catch (_error) {
