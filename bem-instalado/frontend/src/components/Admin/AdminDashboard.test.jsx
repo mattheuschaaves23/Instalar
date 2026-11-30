@@ -77,10 +77,10 @@ describe('novo painel administrativo', () => {
   it('mostra a resolução recomendada na lista de anúncios sem abrir o editor', async () => {
     open('/admin?section=advertising&tab=ads');
     await screen.findByText('Nenhum item encontrado.');
-    expect(screen.getByText('1440 × 240 px')).toBeTruthy();
+    expect(screen.getByText('1440 × 120 px')).toBeTruthy();
     expect(screen.queryByRole('heading', { name: 'Novo anúncio' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Lojas recomendadas' }));
-    expect(screen.queryByText('1440 × 240 px')).toBeNull();
+    expect(screen.queryByText('1440 × 120 px')).toBeNull();
   });
 
   it('mostra a resolução da arte selecionada e envia o arquivo com o anúncio', async () => {
@@ -93,7 +93,7 @@ describe('novo painel administrativo', () => {
     try {
       open('/admin?section=advertising&tab=ads');
       fireEvent.click(screen.getByRole('button', { name: 'Novo anúncio' }));
-      expect(screen.getByText(/^Recomendado: 1440 × 240 px/)).toBeTruthy();
+      expect(screen.getByText(/^Recomendado: 1440 × 120 px/)).toBeTruthy();
       expect(screen.queryByRole('textbox', { name: 'URL da imagem' })).toBeNull();
       expect(screen.getByRole('textbox', { name: 'Link de destino' })).toBeTruthy();
       fireEvent.change(screen.getByRole('textbox', { name: 'Título' }), { target: { value: 'Banner de teste' } });
