@@ -72,10 +72,14 @@ async function getOpportunityListing(db, installer, userId, query) {
         AND ($13 = '' OR place_type = $13)
         AND (NOT $14::boolean OR jsonb_array_length(COALESCE(photo_urls, '[]'::jsonb)) > 0)
     ), page AS (
-      SELECT * FROM filtered
-      ORDER BY CASE WHEN $15 = 'nearest' THEN distance_km END ASC NULLS LAST,
-        CASE WHEN $15 = 'oldest' THEN created_at END ASC,
-        CASE WHEN $15 <> 'oldest' THEN created_at END DESC, id DESC
+      SELECT filtered.*, b.id AS linked_budget_id, b.status AS linked_budget_status,
+        sp.status AS proposal_status
+      FROM filtered
+      LEFT JOIN budgets b ON filtered.selected_by_me AND b.source_service_request_id = filtered.id AND b.user_id = $1
+      LEFT JOIN service_proposals sp ON filtered.selected_by_me AND sp.service_request_id = filtered.id AND sp.installer_id = $1
+      ORDER BY CASE WHEN $15 = 'nearest' THEN filtered.distance_km END ASC NULLS LAST,
+        CASE WHEN $15 = 'oldest' THEN filtered.created_at END ASC,
+        CASE WHEN $15 <> 'oldest' THEN filtered.created_at END DESC, filtered.id DESC
       LIMIT $8 OFFSET $9
     )
     SELECT COALESCE((SELECT json_agg(page) FROM page), '[]'::json) AS opportunities,

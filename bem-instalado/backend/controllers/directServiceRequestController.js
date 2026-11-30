@@ -75,8 +75,9 @@ exports.create = async (req, res) => {
     );
     await db.query(
       `INSERT INTO notifications (user_id, title, message, type, read, action_path)
-       VALUES ($1, 'Pedido direto recebido', $2, 'info', FALSE, '/opportunities')`,
-      [installerId, `Você recebeu o pedido #${request.id} pelo link do seu perfil. Veja os detalhes em Oportunidades.`],
+       VALUES ($1, 'Pedido direto recebido', $2, 'info', FALSE, $3)`,
+      [installerId, `Você recebeu o pedido #${request.id} pelo link do seu perfil. Veja os detalhes e decida se quer enviar um orçamento.`,
+        `/opportunities?pedido=${request.id}`],
     );
     await db.query('COMMIT');
     res.set('Cache-Control', 'private, no-store');

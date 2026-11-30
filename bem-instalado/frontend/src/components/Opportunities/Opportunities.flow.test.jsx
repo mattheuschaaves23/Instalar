@@ -62,4 +62,14 @@ describe('interesse e abertura manual do WhatsApp', () => {
     expect(screen.getByRole('tab', { name: /Escolheram você/ }).getAttribute('aria-selected')).toBe('true');
     await waitFor(() => expect(api.get.mock.calls.at(-1)[1].params.status).toBe('selected'));
   });
+  it('a notificação de pedido direto reabre o rascunho do instalador, sem novo aceite', async () => {
+    api.get.mockResolvedValue({ data: { opportunities: [{
+      ...order, is_direct: true, status: 'selected', selected_by_me: true, linked_budget_id: 554, linked_budget_status: 'draft',
+    }] } });
+    render(<MemoryRouter initialEntries={['/opportunities?pedido=42']}><Opportunities /></MemoryRouter>);
+    const link = await screen.findByRole('link', { name: 'Completar orçamento' });
+    expect(link.getAttribute('href')).toBe('/budgets/554/complete');
+    expect(api.get).toHaveBeenCalledWith('/opportunities', expect.objectContaining({ params: { status: 'all', request_id: '42', limit: 1 } }));
+    expect(api.post).not.toHaveBeenCalled();
+  });
 });

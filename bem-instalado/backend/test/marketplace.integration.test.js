@@ -375,6 +375,10 @@ test('cadastro, pagamento, proposta, contratação e conclusão com SMTP simulad
     assert.equal(draft.status, 'draft');
     assert.equal(draft.client_id, null);
     assert.equal(draft.client_name, 'Cliente Teste');
+    const selectedFromWorkspace = await requestJson(baseUrl, `/api/opportunities?status=all&request_id=${serviceRequest.id}`, { headers: authHeaders });
+    assert.equal(selectedFromWorkspace.response.status, 200, JSON.stringify(selectedFromWorkspace.body));
+    assert.equal(selectedFromWorkspace.body.opportunities[0].linked_budget_id, draft.id);
+    assert.equal(selectedFromWorkspace.body.opportunities[0].linked_budget_status, 'draft');
     assert.deepEqual((await requestJson(baseUrl, '/api/budgets', { headers: authHeaders })).body, []);
     assert.equal((await pool.query('SELECT id FROM clients WHERE user_id = $1', [installerId])).rowCount, 0);
     const draftPath = `/api/budgets/${draft.id}/draft`;
@@ -537,6 +541,9 @@ test('cadastro, pagamento, proposta, contratação e conclusão com SMTP simulad
       const reply = await respond(decision, 'Resposta fictícia');
       assert.equal(reply.response.status, 200, JSON.stringify(reply.body));
       assert.equal(reply.body.proposal.status, decision === 'reject' ? 'rejected' : 'change_requested');
+      const mine = await requestJson(baseUrl, '/api/public/service-requests/mine', { headers: clientHeaders });
+      assert.equal(mine.response.status, 200, JSON.stringify(mine.body));
+      assert.equal(mine.body.requests.find((item) => item.id === serviceRequest.id)?.proposal_status, reply.body.proposal.status);
       assert.equal((await respond(decision, 'Resposta fictícia')).response.status, 200);
       assert.equal((await sendProposal()).response.status, 201);
     }
@@ -554,6 +561,9 @@ test('cadastro, pagamento, proposta, contratação e conclusão com SMTP simulad
     const accepted = await respond('accept');
     assert.equal(accepted.response.status, 200, JSON.stringify(accepted.body));
     assert.equal(accepted.body.proposal.booking_status, 'scheduled');
+    const schedule = await requestJson(baseUrl, '/api/schedules', { headers: authHeaders });
+    assert.equal(schedule.response.status, 200, JSON.stringify(schedule.body));
+    assert.ok(schedule.body.some((item) => item.source === 'marketplace' && item.service_request_id === serviceRequest.id && item.status === 'scheduled'));
     const notificationCount = (await pool.query('SELECT COUNT(*)::int AS count FROM notifications WHERE user_id = $1', [installerId])).rows[0].count;
     const acceptedAgain = await respond('accept');
     assert.equal(acceptedAgain.response.status, 200, JSON.stringify(acceptedAgain.body));

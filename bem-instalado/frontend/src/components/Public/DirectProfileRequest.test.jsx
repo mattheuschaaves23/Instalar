@@ -170,8 +170,10 @@ it('visitante envia só para o instalador do perfil e recebe o link privado de a
   expect(send.disabled).toBe(true);
   fireEvent.click(screen.getByRole('checkbox'));
   fireEvent.click(send);
+  fireEvent.click(send);
   const tracking = await screen.findByRole('link', { name: 'Acompanhar pedido' });
   expect(tracking.getAttribute('href')).toBe('/cliente/pedido#pedido=32&acesso=' + accessCode);
+  expect(api.post).toHaveBeenCalledTimes(1);
   expect(api.post).toHaveBeenCalledWith('/public/installers/42/direct-requests', {
     client_name: 'Cliente visitante', client_phone: '(48) 99999-0001', city: 'Curitiba', state: 'PR',
     details: 'Papel de parede na sala', privacy_consent: true, turnstile_token: 'qa-challenge',

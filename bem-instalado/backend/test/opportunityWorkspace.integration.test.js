@@ -20,6 +20,12 @@ test('PostgreSQL isolado: abas, histórico, filtros, contadores e paginação da
     CREATE TEMP TABLE service_request_interests (
       id serial PRIMARY KEY, request_id integer, installer_id integer, status text,
       created_at timestamp DEFAULT NOW()
+    ) ON COMMIT DROP;
+    CREATE TEMP TABLE budgets (
+      id integer PRIMARY KEY, source_service_request_id integer UNIQUE, user_id integer, status text
+    ) ON COMMIT DROP;
+    CREATE TEMP TABLE service_proposals (
+      service_request_id integer PRIMARY KEY, installer_id integer, status text
     ) ON COMMIT DROP;`);
     const rows = [
       [101, 'Palhoça', 'SC', -27.6453, -48.6679, 'open', null, 15],
@@ -43,7 +49,9 @@ test('PostgreSQL isolado: abas, histórico, filtros, contadores e paginação da
       UPDATE service_requests SET created_at = NOW() + INTERVAL '1 day' WHERE id = 111;
       INSERT INTO service_request_interests (request_id, installer_id, status) VALUES
         (103,1,'interested'),(104,1,'interested'),(105,1,'selected'),(106,1,'selected'),
-        (107,1,'interested'),(108,1,'interested'),(109,2,'interested'),(110,2,'selected');`);
+        (107,1,'interested'),(108,1,'interested'),(109,2,'interested'),(110,2,'selected');
+      INSERT INTO budgets VALUES (301,105,1,'draft'),(302,107,2,'pending');
+      INSERT INTO service_proposals VALUES (105,1,'change_requested'),(107,2,'sent');`);
     const installer = { city: 'Palhoça', state: 'SC', latitude: -27.6453, longitude: -48.6679, service_radius_km: 80 };
     const list = (query, profile = installer) => getOpportunityListing(db, profile, 1, query);
     const expected = { open: 3, interested: 4, selected: 2, matched: 5 };
@@ -64,6 +72,16 @@ test('PostgreSQL isolado: abas, histórico, filtros, contadores e paginação da
       const history = await list({ status: 'interested' }, moved);
       assert.ok(history.opportunities.some((row) => row.status === 'expired'));
       assert.ok(history.opportunities.some((row) => row.status === 'canceled'));
+    });
+    await t.test('o orçamento e a proposta pertencem somente ao instalador escolhido', async () => {
+      const { opportunities: [chosen] } = await list({ status: 'all', request_id: '105' });
+      assert.equal(chosen.linked_budget_id, 301);
+      assert.equal(chosen.linked_budget_status, 'draft');
+      assert.equal(chosen.proposal_status, 'change_requested');
+      const { opportunities: [interested] } = await list({ status: 'all', request_id: '107' });
+      assert.equal(interested.linked_budget_id, null);
+      assert.equal(interested.linked_budget_status, null);
+      assert.equal(interested.proposal_status, null);
     });
     await t.test('filtros reais pesquisam acentos, cidade, local e fotos sem zerar outras abas', async () => {
       for (const query of [{ q: 'sao jose' }, { city: 'São José', state: 'sc' }, { place: 'commercial' }]) {

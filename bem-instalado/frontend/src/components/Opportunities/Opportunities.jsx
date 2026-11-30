@@ -8,7 +8,7 @@ import { useSubscription } from '../../contexts/SubscriptionContext';
 import { notifyPanelBadgeCountsChanged } from '../Layout/panelBadgeCounts';
 import PlanUsage from '../Subscription/PlanUsage';
 import MarketplaceProposal from './MarketplaceProposal';
-import { formatOpportunityDate, getOpportunityArea, getOpportunityState, getOpportunityTitle, mergeOpportunityPage } from './opportunityView';
+import { formatOpportunityDate, getLinkedBudgetAction, getOpportunityArea, getOpportunityState, getOpportunityTitle, mergeOpportunityPage } from './opportunityView';
 import { planLinkLabel } from '../../utils/storePlanCopy';
 import { NativeWhatsApp } from '../../utils/budgetWhatsApp';
 import './Opportunities.css';
@@ -86,7 +86,8 @@ export function OpportunityDetail({ item, eligibility, sending, onInterest, onCl
   const photos = Array.isArray(item.photo_urls) ? item.photo_urls : [];
   const photo = photos[photoIndex] || photos[0];
   const state = getOpportunityState(item);
-  const closed = ['completed', 'canceled', 'expired'].includes(state.key);
+  const closed = ['closed', 'completed', 'canceled', 'expired'].includes(state.key);
+  const budgetAction = getLinkedBudgetAction(item);
   const readinessLink = eligibility.requirement_code === 'FREE_INTEREST_LIMIT' ? '/subscription' : '/profile';
   return (
     <aside className="opp-detail" id="opp-order-detail" aria-label="Detalhes do pedido">
@@ -113,7 +114,9 @@ export function OpportunityDetail({ item, eligibility, sending, onInterest, onCl
         {state.key !== 'new' ? <div className={'opp-outcome opp-outcome--' + state.key}><strong>{state.label}</strong><p>{state.hint}</p></div> : null}
         {item.selected_by_me ? <>
           {item.whatsapp_url ? <WhatsAppAction href={item.whatsapp_url}>Chamar no WhatsApp</WhatsAppAction> : null}
-          <MarketplaceProposal requestId={item.id} requestStatus={item.status} onUpdated={onUpdated} triggerClassName="opp-primary" />
+          {budgetAction ? <Link className={budgetAction.primary ? 'opp-primary' : 'opp-secondary'} to={budgetAction.to}>{budgetAction.label}</Link> : null}
+          <MarketplaceProposal requestId={item.id} requestStatus={item.status} proposalStatus={item.proposal_status}
+            onUpdated={onUpdated} triggerClassName={budgetAction?.primary || closed ? 'opp-secondary' : 'opp-primary'} />
         </> : closed || item.not_selected ? null : item.is_direct ? (
           <><button className="opp-primary" type="button" disabled={sending} onClick={() => onInterest(item)}><OpportunityIcon name="check" size={21} />{sending ? 'Preparando orçamento…' : 'Aceitar e montar orçamento'}</button><p className="opp-action-note">Este cliente enviou o pedido só para você. Aceitar abre um rascunho, sem enviar mensagens nem confirmar o serviço.</p></>
         ) : item.interest_whatsapp_url ? <WhatsAppAction href={item.interest_whatsapp_url} primary>Reabrir WhatsApp</WhatsAppAction>

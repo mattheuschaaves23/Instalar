@@ -13,6 +13,7 @@ import {
   writePublishedClientRequest,
   writeStoredClientRequest,
 } from '../../utils/clientRequest';
+import { getClientRequestProgress } from '../../utils/clientRequestProgress';
 import { safeSessionStorage } from '../../utils/safeStorage';
 import BrandWordmark from '../Layout/BrandWordmark';
 import PaginationControls from '../Layout/PaginationControls';
@@ -508,16 +509,6 @@ function getMeasurementSummary(request) {
   return 'Medidas a confirmar pelo profissional';
 }
 
-function getClientRequestStatusLabel(status) {
-  return {
-    open: 'Recebendo interessados',
-    selected: 'Contato liberado',
-    closed: 'Serviço concluído',
-    canceled: 'Pedido cancelado',
-    expired: 'Pedido expirado',
-  }[status] || 'Em acompanhamento';
-}
-
 function formatClientRequestDate(value) {
   if (!value) return '';
   const date = new Date(value);
@@ -699,6 +690,8 @@ export default function Home() {
   const localRequestRestoreRef = useRef(false);
   const accountRequestRestoreRef = useRef(false);
   const previousInterestCountRef = useRef(null);
+  const activeTrackingRef = useRef(null);
+  const publishingRequestRef = useRef(false);
   const claimedRequestRef = useRef(null);
   const guidedAddressInputRef = useRef(null);
   const previousRequestStepRef = useRef(0);
@@ -745,6 +738,8 @@ export default function Home() {
   const [loadingInterests, setLoadingInterests] = useState(false);
   const [selectingInterestId, setSelectingInterestId] = useState(null);
   const [serviceProposal, setServiceProposal] = useState(null);
+  const [proposalLoadFailed, setProposalLoadFailed] = useState(false);
+  const requestProgress = publishedRequest ? getClientRequestProgress(publishedRequest, serviceProposal) : null;
   const [loadingProposal, setLoadingProposal] = useState(false);
   const [respondingProposal, setRespondingProposal] = useState(false);
   const [privacyConsent, setPrivacyConsent] = useState(false);
@@ -1097,18 +1092,35 @@ export default function Home() {
     return complete;
   };
 
+  const resetTrackingDetails = useCallback((request) => {
+    activeTrackingRef.current = request?.id && request.client_access_token
+      ? { id: request.id, token: request.client_access_token, interests: 0, proposal: 0 }
+      : null;
+    previousInterestCountRef.current = null;
+    setRequestInterests([]);
+    setServiceProposal(null);
+    setProposalLoadFailed(false);
+    setLoadingInterests(false);
+    setLoadingProposal(false);
+  }, []);
+
   const loadRequestInterests = useCallback(async (request = publishedRequest) => {
     if (!request?.id || !request?.client_access_token) {
       setRequestInterests([]);
       return;
     }
 
+    const tracking = activeTrackingRef.current;
+    if (!tracking || tracking.id !== request.id || tracking.token !== request.client_access_token) return;
+    const version = ++tracking.interests;
+    const isCurrent = () => activeTrackingRef.current === tracking && tracking.interests === version;
     setLoadingInterests(true);
 
     try {
       const response = await api.get(`/public/service-requests/${request.id}/interests`, {
         headers: { 'X-Client-Request-Token': request.client_access_token },
       });
+      if (!isCurrent()) return;
       const nextInterests = response.data?.interests || [];
       const previousCount = previousInterestCountRef.current;
 
@@ -1127,16 +1139,18 @@ export default function Home() {
 
       previousInterestCountRef.current = nextInterests.length;
       if (response.data?.request) {
+        setAccountRequests((current) => current.map((item) => item.id === request.id ? { ...item, ...response.data.request } : item));
         setPublishedRequest((current) => {
-          const nextRequest = current ? { ...current, ...response.data.request } : current;
+          if (current?.id !== request.id || !isCurrent()) return current;
+          const nextRequest = { ...current, ...response.data.request };
           if (nextRequest) writePublishedClientRequest(nextRequest);
           return nextRequest;
         });
       }
     } catch (error) {
-      toast.error(error.response?.data?.error || 'Não foi possível carregar instaladores interessados.');
+      if (isCurrent()) toast.error(error.response?.data?.error || 'Não foi possível carregar instaladores interessados.');
     } finally {
-      setLoadingInterests(false);
+      if (isCurrent()) setLoadingInterests(false);
     }
   }, [publishedRequest]);
 
@@ -1145,17 +1159,25 @@ export default function Home() {
       setServiceProposal(null);
       return;
     }
+    const tracking = activeTrackingRef.current;
+    if (!tracking || tracking.id !== request.id || tracking.token !== request.client_access_token) return;
+    const version = ++tracking.proposal;
+    const isCurrent = () => activeTrackingRef.current === tracking && tracking.proposal === version;
     setLoadingProposal(true);
     try {
       const response = await api.get(`/public/service-requests/${request.id}/proposal`, {
         headers: { 'X-Client-Request-Token': request.client_access_token },
       });
-      setServiceProposal(response.data?.proposal || null);
+      if (isCurrent()) {
+        setServiceProposal(response.data?.proposal || null);
+        setProposalLoadFailed(false);
+      }
       // /interests owns request state; an in-flight proposal read must not overwrite it.
     } catch (_error) {
-      setServiceProposal(null);
+      // Preserve the last verified proposal during a transient connectivity failure.
+      if (isCurrent()) setProposalLoadFailed(true);
     } finally {
-      setLoadingProposal(false);
+      if (isCurrent()) setLoadingProposal(false);
     }
   }, [publishedRequest]);
 
@@ -1164,11 +1186,11 @@ export default function Home() {
       return false;
     }
 
+    resetTrackingDetails(request);
     writePublishedClientRequest(request);
     setPublishedRequest(request);
     setHasGuidedRequest(true);
     setShowPublishForm(false);
-    previousInterestCountRef.current = null;
 
     setServiceRequest((current) => ({
       ...current,
@@ -1179,10 +1201,9 @@ export default function Home() {
       zipCode: request.zip_code || current.zipCode,
     }));
 
-    await loadRequestInterests(request);
-    await loadServiceProposal(request);
+    await Promise.all([loadRequestInterests(request), loadServiceProposal(request)]);
     return true;
-  }, [loadRequestInterests, loadServiceProposal]);
+  }, [loadRequestInterests, loadServiceProposal, resetTrackingDetails]);
 
   const handleTrackingLookup = async (event) => {
     event.preventDefault();
@@ -1257,6 +1278,7 @@ export default function Home() {
     }
 
     claimedRequestRef.current = publishedRequest.id;
+    const tracking = activeTrackingRef.current;
     api.post(
       `/public/service-requests/${publishedRequest.id}/claim`,
       {},
@@ -1264,18 +1286,13 @@ export default function Home() {
     )
       .then((response) => {
         const claimedRequest = response.data?.service_request || response.data?.request;
-        if (claimedRequest) {
-          const nextRequest = {
-            ...publishedRequest,
-            ...claimedRequest,
-            client_access_token: publishedRequest.client_access_token,
-          };
-          writePublishedClientRequest(nextRequest);
-          setPublishedRequest(nextRequest);
-        }
+        if (!claimedRequest || activeTrackingRef.current !== tracking) return;
+        // Associating the request to the account must not replace fresher status/quote data.
+        setAccountRequests((current) => current.some((item) => item.id === claimedRequest.id)
+          ? current : [{ ...claimedRequest, client_access_token: publishedRequest.client_access_token }, ...current]);
       })
       .catch(() => {
-        claimedRequestRef.current = null;
+        if (activeTrackingRef.current === tracking) claimedRequestRef.current = null;
       });
   }, [publishedRequest, user?.account_type]);
 
@@ -1327,10 +1344,9 @@ export default function Home() {
   const clearTrackedRequest = () => {
     setWhatsAppContactConsent(false);
     clearPublishedClientRequest();
+    resetTrackingDetails(null);
     setPublishedRequest(null);
-    setRequestInterests([]);
     setHasGuidedRequest(false);
-    previousInterestCountRef.current = null;
     toast('Pedido removido deste aparelho. Ele continua salvo no sistema.');
   };
 
@@ -1374,9 +1390,9 @@ export default function Home() {
     navigate('/cliente');
   };
 
-  const openAccountRequest = async (request) => {
-    await restorePublishedRequest(request);
-    navigate('/cliente');
+  const openAccountRequest = (request) => {
+    void restorePublishedRequest(request);
+    navigate('/cliente/pedido');
   };
 
   const selectInterestedInstaller = async (interest) => {
@@ -1427,6 +1443,7 @@ export default function Home() {
 
   const respondToServiceProposal = async (decision) => {
     if (!publishedRequest?.id || !publishedRequest?.client_access_token || !serviceProposal || respondingProposal) return;
+    const tracking = activeTrackingRef.current;
     let message = '';
     if (decision === 'request_changes') {
       message = window.prompt('O que você gostaria de ajustar na proposta?') || '';
@@ -1434,6 +1451,7 @@ export default function Home() {
     }
     if (decision === 'reject' && !await confirm('Deseja recusar esta proposta?')) return;
     if (decision === 'accept' && !await confirm('Confirmar esta proposta e reservar o horário?')) return;
+    if (!tracking || activeTrackingRef.current !== tracking) return;
     setRespondingProposal(true);
     try {
       const response = await api.post(
@@ -1441,13 +1459,26 @@ export default function Home() {
         { decision, message },
         { headers: { 'X-Client-Request-Token': publishedRequest.client_access_token } }
       );
+      if (activeTrackingRef.current !== tracking) return;
+      tracking.proposal++;
+      tracking.interests++;
+      setLoadingInterests(false);
+      setLoadingProposal(false);
+      setProposalLoadFailed(false);
       setServiceProposal(response.data?.proposal || serviceProposal);
       const nextRequest = { ...publishedRequest, status: response.data?.request_status || publishedRequest.status };
       setPublishedRequest(nextRequest);
       writePublishedClientRequest(nextRequest);
+      setAccountRequests((current) => current.map((item) => item.id === nextRequest.id
+        ? { ...item, status: nextRequest.status, proposal_status: response.data?.proposal?.status } : item));
       toast.success(decision === 'accept' ? 'Proposta aceita. Seu horário está confirmado.' : decision === 'request_changes' ? 'Pedido de ajuste enviado.' : 'Proposta recusada.');
     } catch (error) {
+      if (activeTrackingRef.current !== tracking) return;
       toast.error(error.response?.data?.error || 'Não foi possível responder à proposta.');
+      if (error.response?.status === 409) {
+        void loadRequestInterests();
+        void loadServiceProposal();
+      }
     } finally {
       setRespondingProposal(false);
     }
@@ -1471,6 +1502,7 @@ export default function Home() {
   }, [loadRequestInterests, loadServiceProposal, publishedRequest]);
 
   const handlePublishServiceRequest = async () => {
+    if (publishingRequestRef.current) return;
     const phoneDigits = requestContact.phone.replace(/\D/g, '');
 
     if (!requestContact.name.trim()) {
@@ -1507,6 +1539,7 @@ export default function Home() {
       return;
     }
 
+    publishingRequestRef.current = true;
     setPublishingRequest(true);
 
     try {
@@ -1558,8 +1591,8 @@ export default function Home() {
       });
 
       const nextRequest = response.data?.service_request || null;
+      resetTrackingDetails(nextRequest);
       setPublishedRequest(nextRequest);
-      setRequestInterests([]);
       if (nextRequest) {
         writePublishedClientRequest(nextRequest);
         previousInterestCountRef.current = 0;
@@ -1571,6 +1604,7 @@ export default function Home() {
       setTurnstileResetKey((current) => current + 1);
       toast.error(error.response?.data?.error || 'Não foi possível publicar a solicitação.');
     } finally {
+      publishingRequestRef.current = false;
       setPublishingRequest(false);
     }
   };
@@ -1954,8 +1988,8 @@ export default function Home() {
     setInstallersPage(1);
     setHasGuidedRequest(true);
     setShowPublishForm(true);
+    resetTrackingDetails(null);
     setPublishedRequest(null);
-    setRequestInterests([]);
     writeStoredClientRequest(requestSnapshot);
 
     if (typeof document !== 'undefined') {
@@ -2085,17 +2119,20 @@ export default function Home() {
               </div>
             ) : null}
             <div className="client-app-account-request-list">
-              {accountRequests.map((request) => (
+              {accountRequests.map((request) => {
+                const progress = getClientRequestProgress(request);
+                return (
                 <article key={request.id}>
                   <div>
-                    <span className="status-pill" data-tone={request.status === 'closed' ? 'success' : request.status === 'canceled' || request.status === 'expired' ? 'canceled' : 'scheduled'}>
-                      {getClientRequestStatusLabel(request.status)}
+                    <span className="status-pill" data-tone={progress.tone}>
+                      {progress.label}
                     </span>
                     <strong>Pedido #{request.id} · {request.service_label || request.service}</strong>
                     <p>{[request.neighborhood, request.city, request.state].filter(Boolean).join(', ')}</p>
+                    <p>{progress.hint}</p>
                     <small>
-                      {formatClientRequestDate(request.created_at)} · {request.interests_count || 0}{' '}
-                      {Number(request.interests_count || 0) === 1 ? 'interessado' : 'interessados'}
+                      {formatClientRequestDate(request.created_at)} · {request.is_direct ? 'Pedido direto'
+                        : `${request.interests_count || 0} ${Number(request.interests_count || 0) === 1 ? 'interessado' : 'interessados'}`}
                     </small>
                   </div>
                   <div className="client-app-account-request-actions">
@@ -2107,19 +2144,14 @@ export default function Home() {
                         Cancelar
                       </button>
                     ) : null}
-                    {request.status === 'selected' ? (
-                      <button className="gold-button" disabled={updatingRequestStatus === request.id} onClick={() => updateClientRequestStatus(request, 'closed')} type="button">
-                        Marcar concluído
-                      </button>
-                    ) : null}
-                    {request.status === 'closed' && request.selected_installer_id ? (
+                    {['closed', 'completed'].includes(request.status) && request.selected_installer_id ? (
                       <Link className="gold-button" to={`/installers/${request.selected_installer_id}?pedido=${request.id}#avaliar-instalador`}>
                         Avaliar instalador
                       </Link>
                     ) : null}
                   </div>
                 </article>
-              ))}
+              ); })}
             </div>
           </main>
         ) : null}
@@ -2823,19 +2855,19 @@ export default function Home() {
           <section className="client-app-opportunity-publish fade-up" id="publicar-pedido">
             <div className="client-app-opportunity-copy">
               <p className="client-app-kicker">{publishedRequest?.is_direct ? 'Pedido direto' : publishedRequest ? 'Pedido publicado' : 'Último passo'}</p>
-              <h3>{publishedRequest?.is_direct ? 'Seu pedido foi enviado ao instalador' : publishedRequest ? 'Instaladores da região já podem responder' : 'Publique para os instaladores da região'}</h3>
+              <h3>{requestProgress?.label || 'Publique para os instaladores da região'}</h3>
               <span>
-                {publishedRequest?.is_direct ? 'Acompanhe aqui se o profissional aceitar preparar o orçamento.' : publishedRequest
-                  ? 'Quando alguém quiser atender, o perfil aparecerá logo abaixo para você comparar.'
-                  : 'Você decide se aceita mensagens de instaladores pelo WhatsApp. Seu endereço completo fica reservado para quem você escolher.'}
+                {requestProgress?.hint || 'Você decide se aceita mensagens de instaladores pelo WhatsApp. Seu endereço completo fica reservado para quem você escolher.'}
               </span>
             </div>
 
             {publishedRequest ? (
               <div className="client-app-opportunity-success">
-                <strong>{publishedRequest.is_direct ? `Pedido direto #${publishedRequest.id}` : `Pedido #${publishedRequest.id} publicado`}</strong>
-                <span>{publishedRequest.is_direct ? 'Somente o profissional do link recebeu esta solicitação.' : 'Vários profissionais podem demonstrar interesse. Você decide qual deles chamar no final.'}</span>
+                <strong>{publishedRequest.is_direct ? `Pedido direto #${publishedRequest.id}` : `Pedido #${publishedRequest.id}`}</strong>
                 <div className="client-app-tracking-actions">
+                  {user?.account_type === 'client' && ['closed', 'completed'].includes(publishedRequest.status) && publishedRequest.selected_installer_id ? (
+                    <Link className="gold-button" to={`/installers/${publishedRequest.selected_installer_id}?pedido=${publishedRequest.id}#avaliar-instalador`}>Avaliar instalador</Link>
+                  ) : null}
                   <button className="client-app-ghost-button" onClick={copyRequestTrackingLink} type="button">
                     Copiar link para acompanhar
                   </button>
@@ -2846,7 +2878,7 @@ export default function Home() {
                   ) : null}
                   {publishedRequest.status === 'selected' ? (
                     <button className="client-app-ghost-button" disabled={updatingRequestStatus === publishedRequest.id} onClick={() => updateClientRequestStatus(publishedRequest, 'closed')} type="button">
-                      Marcar serviço concluído
+                      Já fiz o serviço por fora
                     </button>
                   ) : null}
                   <button className="client-app-opportunity-cancel" onClick={startAnotherRequest} type="button">
@@ -2930,7 +2962,8 @@ export default function Home() {
 
             {selectedInterest ? (
               <section className="client-app-interest-empty mt-4 text-left">
-                <strong>{serviceProposal ? 'Proposta e agendamento' : loadingProposal ? 'Procurando proposta...' : 'Aguardando proposta do instalador'}</strong>
+                <strong>{serviceProposal ? 'Proposta e agendamento' : loadingProposal ? 'Procurando proposta...' : proposalLoadFailed ? 'Não foi possível carregar a proposta' : 'Aguardando proposta do instalador'}</strong>
+                {proposalLoadFailed ? <p role="status">Não foi possível confirmar as informações mais recentes. <button className="client-app-ghost-button" type="button" disabled={loadingProposal} onClick={() => loadServiceProposal()}>Atualizar proposta</button></p> : null}
                 {serviceProposal ? (
                   <div className="mt-3 grid gap-2 text-sm">
                     <span><b>Valor:</b> {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(Number(serviceProposal.amount || 0))}</span>
@@ -2938,15 +2971,15 @@ export default function Home() {
                     <span><b>Incluso:</b> {serviceProposal.scope}</span>
                     {serviceProposal.materials ? <span><b>Materiais:</b> {serviceProposal.materials}</span> : null}
                     {serviceProposal.notes ? <span><b>Observações:</b> {serviceProposal.notes}</span> : null}
-                    {serviceProposal.status === 'sent' ? (
+                    {serviceProposal.status === 'sent' && publishedRequest.status === 'proposal_sent' && !proposalLoadFailed ? (
                       <div className="mt-2 flex flex-wrap gap-2">
                         <button className="gold-button" disabled={respondingProposal} onClick={() => respondToServiceProposal('accept')} type="button">Aceitar e agendar</button>
                         <button className="client-app-ghost-button" disabled={respondingProposal} onClick={() => respondToServiceProposal('request_changes')} type="button">Pedir ajuste</button>
                         <button className="client-app-opportunity-cancel" disabled={respondingProposal} onClick={() => respondToServiceProposal('reject')} type="button">Recusar</button>
                       </div>
-                    ) : serviceProposal.status === 'accepted' ? <strong className="mt-2">Horário confirmado. Você receberá atualizações do serviço por aqui.</strong> : serviceProposal.status === 'change_requested' ? <strong className="mt-2">Seu pedido de ajuste foi enviado ao instalador.</strong> : <strong className="mt-2">Esta proposta foi recusada.</strong>}
+                    ) : serviceProposal.status === 'accepted' && ['scheduled', 'accepted'].includes(publishedRequest.status) ? <strong className="mt-2">Horário confirmado. Você receberá atualizações do serviço por aqui.</strong> : null}
                   </div>
-                ) : <span>O profissional foi avisado para enviar valor, itens inclusos e horário. Você não precisa aceitar nada pelo WhatsApp.</span>}
+                ) : !loadingProposal && !proposalLoadFailed ? <span>O profissional pode enviar a proposta por aqui, com valor, itens inclusos e horário.</span> : null}
               </section>
             ) : null}
           </section>
@@ -2964,15 +2997,15 @@ export default function Home() {
                     : publishedRequest.is_direct ? 'O pedido foi enviado somente ao profissional do link.' : 'Veja os perfis e chame somente um instalador quando estiver pronto.'}
                 </span>
               </div>
-              <button className="client-app-ghost-button" onClick={() => loadRequestInterests()} type="button">
-                {loadingInterests ? 'Atualizando...' : 'Atualizar'}
+              <button className="client-app-ghost-button" disabled={loadingInterests || loadingProposal} onClick={() => { void loadRequestInterests(); void loadServiceProposal(); }} type="button">
+                {loadingInterests || loadingProposal ? 'Atualizando...' : 'Atualizar'}
               </button>
             </div>
 
             {requestInterests.length === 0 ? (
               <div className="client-app-interest-empty">
-                <strong>{publishedRequest.is_direct ? (publishedRequest.status === 'open' ? 'Aguardando o instalador' : 'Este pedido foi encerrado') : 'Nenhum interessado ainda'}</strong>
-                <span>Volte mais tarde ou ative os avisos desta página.</span>
+                <strong>{loadingInterests ? 'Atualizando o pedido…' : requestProgress?.label}</strong>
+                <span>{requestProgress?.hint}</span>
               </div>
             ) : (
               <div className="client-app-interest-list">

@@ -28,7 +28,7 @@ const appointments = [
     route_links: { google_maps: 'https://www.google.com/maps/dir/?api=1&destination=teste', waze: 'https://waze.com/ul?q=teste' },
   }),
   makeItem(3, 'Instalação cancelada', new Date(2026, 10, 24, 9), { status: 'canceled' }),
-  makeItem(4, 'João de Teste', new Date(2026, 11, 1, 10), { source: 'marketplace' }),
+  makeItem(4, 'João de Teste', new Date(2026, 11, 1, 10), { source: 'marketplace', service_request_id: 42 }),
 ];
 
 const open = () => render(<MemoryRouter initialEntries={['/agenda']}><Agenda /></MemoryRouter>);
@@ -62,6 +62,10 @@ it('abre o próximo compromisso no mês correto e permite voltar a hoje', async 
   fireEvent.click(await screen.findByRole('button', { name: /Próximo compromisso.*10:00/ }));
   expect(screen.getByRole('heading', { name: 'Dezembro de 2026' })).toBeTruthy();
   expect(screen.getByRole('heading', { name: 'João de Teste' })).toBeTruthy();
+  fireEvent.click(day('Ver detalhes de João de Teste'));
+  const detail = within(screen.getByRole('dialog', { name: 'João de Teste' }));
+  expect(detail.getByRole('link', { name: 'Abrir pedido' }).getAttribute('href')).toBe('/opportunities?pedido=42');
+  fireEvent.click(detail.getByRole('button', { name: 'Fechar detalhes' }));
   fireEvent.click(day('Hoje'));
   fireEvent.click(day('Mês anterior'));
   expect(screen.getByRole('heading', { name: 'Outubro de 2026' })).toBeTruthy();

@@ -187,7 +187,10 @@ test('link Pro funciona com perfil oculto, limita o pedido a um instalador e res
     assert.equal(proposalBeforeAccept.body.request_status, 'open');
     assert.equal(proposalBeforeAccept.body.proposal, null);
     const notifications = await pool.query('SELECT user_id, action_path FROM notifications WHERE title = $1 AND user_id = ANY($2::int[]) ORDER BY id', ['Pedido direto recebido', ids]);
-    assert.deepEqual(notifications.rows, [{ user_id: installer, action_path: '/opportunities' }, { user_id: installer, action_path: '/opportunities' }]);
+    assert.deepEqual(notifications.rows, [
+      { user_id: installer, action_path: `/opportunities?pedido=${requestId}` },
+      { user_id: installer, action_path: `/opportunities?pedido=${alternate.id}` },
+    ]);
     assert.equal((await pool.query('SELECT id FROM budgets WHERE source_service_request_id = $1', [requestId])).rowCount, 0);
     assert.equal((await pool.query('SELECT id FROM clients WHERE user_id = $1', [installer])).rowCount, 0);
 
@@ -200,8 +203,12 @@ test('link Pro funciona com perfil oculto, limita o pedido a um instalador e res
     assert.deepEqual(draft.rows, [{ id: draftId, user_id: installer, client_id: null, status: 'draft' }]);
     const after = await api(tracking, { token });
     assert.equal(after.body.request.status, 'selected');
+    assert.equal(after.body.request.interests_count, 1);
     assert.equal(after.body.interests[0].installer_id, installer);
     assert.equal(after.body.interests[0].selected, true);
+    const acceptedFromNotice = await api(`/opportunities?status=all&request_id=${requestId}`, { user: installer });
+    assert.equal(acceptedFromNotice.body.opportunities[0].linked_budget_id, draftId);
+    assert.equal(acceptedFromNotice.body.opportunities[0].linked_budget_status, 'draft');
     const draftAsOwner = await api(`/budgets/${draftId}/draft`, { user: installer });
     assert.equal(draftAsOwner.status, 200);
     assert.equal(draftAsOwner.body.request.client_phone, '5548999990001');
@@ -221,6 +228,9 @@ test('link Pro funciona com perfil oculto, limita o pedido a um instalador e res
       body: { price_per_roll: 150, environments: [{ name: 'Sala', height: 2.4, width: 3.5, rolls_manual: 2 }] },
     });
     assert.equal(savedDraft.status, 200, JSON.stringify(savedDraft.body));
+    const savedFromNotice = await api(`/opportunities?status=all&request_id=${requestId}`, { user: installer });
+    assert.equal(savedFromNotice.body.opportunities[0].linked_budget_id, draftId);
+    assert.equal(savedFromNotice.body.opportunities[0].linked_budget_status, 'pending');
     const savedClient = await pool.query(
       'SELECT name, phone, whatsapp, email, street, house_number, neighborhood, zip_code, address_reference FROM clients WHERE id = $1',
       [savedDraft.body.client_id],

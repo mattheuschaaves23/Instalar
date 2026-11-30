@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatOpportunityDate, getOpportunityArea, getOpportunityState, getOpportunityTitle, mergeOpportunityPage } from './opportunityView';
+import { formatOpportunityDate, getLinkedBudgetAction, getOpportunityArea, getOpportunityState, getOpportunityTitle, mergeOpportunityPage } from './opportunityView';
 
 describe('organização das oportunidades', () => {
   it('mantém os estados reais de interesse, escolha e encerramento', () => {
@@ -22,6 +22,14 @@ describe('organização das oportunidades', () => {
     expect(getOpportunityTitle({ service_label: 'Remoção', rooms: ['Quarto'] })).toBe('Remoção · Quarto');
     expect(formatOpportunityDate('inválida')).toBe('Data não informada');
     expect(formatOpportunityDate('2026-11-17T12:00:00Z', Date.parse('2026-11-17T12:20:00Z'))).toBe('há 20 minutos');
+  });
+  it('prioriza o ajuste solicitado e não oferece editar um rascunho de serviço encerrado', () => {
+    const draft = { status: 'selected', selected_by_me: true, linked_budget_id: 8, linked_budget_status: 'draft' };
+    expect(getOpportunityState({ ...draft, proposal_status: 'change_requested' }).label).toBe('Ajuste solicitado');
+    expect(getLinkedBudgetAction({ ...draft, proposal_status: 'change_requested' }).primary).toBe(false);
+    expect(getLinkedBudgetAction({ ...draft, status: 'closed' })).toBeNull();
+    expect(getLinkedBudgetAction({ ...draft, linked_budget_status: 'pending' }).to).toBe('/budgets?orcamento=8');
+    expect(getLinkedBudgetAction({ ...draft, selected_by_me: false })).toBeNull();
   });
   it('a paginação não duplica pedidos nem restaura versões antigas dos dados', () => {
     expect(mergeOpportunityPage([{ id: 1, status: 'open' }, { id: 2 }], [{ id: 1, status: 'selected' }, { id: 3 }])).toEqual([
