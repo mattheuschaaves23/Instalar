@@ -31,7 +31,7 @@ describe('moderação no site e no aplicativo', () => {
     expect(api.post).toHaveBeenCalledWith('/moderation/reports', {
       targetType: 'review', targetId: 9, reason: 'spam', details: 'Comentário repetido',
     });
-    expect(trigger).toBe(document.activeElement);
+    await waitFor(() => expect(trigger).toBe(document.activeElement));
   });
 
   it('posiciona o foco no diálogo e permite sair com Esc sem enviar', () => {
