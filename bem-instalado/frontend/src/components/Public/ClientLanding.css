@@ -15,7 +15,7 @@
   background: var(--lp6-black);
   color: var(--lp6-text);
   color-scheme: dark;
-  font-family: 'Public Sans', 'Segoe UI', sans-serif;
+  font-family: var(--fonte-ui);
 }
 
 .lp6-page *,
@@ -366,7 +366,7 @@
   max-width: 13em;
   margin: 0;
   color: #fff;
-  font-family: 'Fraunces', Georgia, serif;
+  font-family: var(--fonte-titulo);
   font-size: clamp(3.65rem, 6.25vw, 6.75rem);
   font-weight: 600;
   letter-spacing: -0.045em;
@@ -522,7 +522,7 @@
 
 .lp6-assurances span {
   color: var(--lp6-gold-light);
-  font-family: 'Fraunces', Georgia, serif;
+  font-family: var(--fonte-titulo);
   font-size: 0.92rem;
 }
 
@@ -612,7 +612,7 @@
   grid-column: 1;
   margin: 0;
   color: var(--lp6-text);
-  font-family: 'Fraunces', Georgia, serif;
+  font-family: var(--fonte-titulo);
   font-size: clamp(3rem, 5vw, 5.8rem);
   font-weight: 500;
   letter-spacing: -0.06em;
@@ -738,7 +738,7 @@
 
 .lp6-store-monogram span {
   color: rgba(var(--lp6-gold-rgb), 0.56);
-  font-family: 'Fraunces', Georgia, serif;
+  font-family: var(--fonte-titulo);
   font-size: clamp(4rem, 7vw, 7rem);
   font-weight: 430;
   line-height: 1;
@@ -769,7 +769,7 @@
 .lp6-store-copy h3 {
   margin: 0;
   color: var(--lp6-text);
-  font-family: 'Fraunces', Georgia, serif;
+  font-family: var(--fonte-titulo);
   font-size: clamp(1.35rem, 1.6vw, 1.8rem);
   font-weight: 520;
   letter-spacing: -0.04em;
@@ -865,7 +865,7 @@
   display: block;
   margin-top: 0.12em;
   color: var(--lp6-gold-light);
-  font-family: 'Fraunces', Georgia, serif;
+  font-family: var(--fonte-titulo);
   font-weight: 470;
 }
 
@@ -913,7 +913,7 @@
 
 .lp6-process-list li > span {
   color: rgba(var(--lp6-gold-rgb), 0.38);
-  font-family: 'Fraunces', Georgia, serif;
+  font-family: var(--fonte-titulo);
   font-size: clamp(3.5rem, 5vw, 5.8rem);
   letter-spacing: -0.07em;
   line-height: 1;
@@ -922,7 +922,7 @@
 .lp6-process-list h3 {
   margin: 0;
   color: var(--lp6-text);
-  font-family: 'Fraunces', Georgia, serif;
+  font-family: var(--fonte-titulo);
   font-size: clamp(1.5rem, 2.2vw, 2.25rem);
   font-weight: 520;
   letter-spacing: -0.045em;
@@ -957,7 +957,7 @@
 .lp6-final-cta > p {
   margin: 0;
   color: var(--lp6-text);
-  font-family: 'Fraunces', Georgia, serif;
+  font-family: var(--fonte-titulo);
   font-size: clamp(1.8rem, 3vw, 3.2rem);
   font-weight: 500;
   letter-spacing: -0.045em;

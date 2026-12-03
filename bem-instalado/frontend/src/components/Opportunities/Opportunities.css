@@ -2,15 +2,15 @@
   --opp-canvas: #f6f8f9;
   --opp-surface: #fff;
   --opp-soft: #f8fafb;
-  --opp-ink: #25333c;
-  --opp-muted: #66757d;
-  --opp-line: #e0e8eb;
-  --opp-blue: #217c8d;
-  --opp-accent-text: #217c8d;
-  --opp-blue-hover: #186576;
-  --opp-blue-soft: #eaf7fa;
-  --opp-blue-line: #86c3ce;
-  --opp-focus: #166c81;
+  --opp-ink: #353028;
+  --opp-muted: #77726a;
+  --opp-line: #e9e6e2;
+  --opp-blue: #8f6b23;
+  --opp-accent-text: #8f6b23;
+  --opp-blue-hover: #775819;
+  --opp-blue-soft: #f8f5ee;
+  --opp-blue-line: #cfb787;
+  --opp-focus: #815d16;
   container-type: inline-size;
   width: 100%;
   min-width: 0;
@@ -19,17 +19,17 @@
 }
 html[data-site-theme='dark'] .opp-workspace {
   --opp-canvas: #0b0b0b;
-  --opp-surface: #15191d;
-  --opp-soft: #1a2229;
+  --opp-surface: #1a1815;
+  --opp-soft: #24211b;
   --opp-ink: #f4f7fa;
-  --opp-muted: #adbcc7;
-  --opp-line: #33414a;
-  --opp-blue: #287f97;
-  --opp-blue-hover: #226d83;
-  --opp-accent-text: #86d5e8;
-  --opp-blue-soft: #142e38;
-  --opp-blue-line: #4c9bb0;
-  --opp-focus: #83d6ed;
+  --opp-muted: #bebab1;
+  --opp-line: #433e36;
+  --opp-blue: #957026;
+  --opp-blue-hover: #805f1f;
+  --opp-accent-text: #e6c584;
+  --opp-blue-soft: #2f2a22;
+  --opp-blue-line: #ad8b49;
+  --opp-focus: #e9c57f;
 }
 .opp-workspace *, .opp-workspace *::before, .opp-workspace *::after { box-sizing: border-box; }
 .opp-workspace button, .opp-workspace input, .opp-workspace select { font: inherit; }
@@ -92,7 +92,7 @@ html[data-site-theme] .opp-workspace .opp-card.is-selected { border-color: var(-
 .opp-card-bottom { display: flex; flex-wrap: wrap; align-items: center; gap: 7px 12px; color: var(--opp-muted); font-size: 11px; line-height: 1.5; }
 .opp-card-bottom time { white-space: nowrap; }
 .opp-state { display: inline-flex; align-items: center; gap: 5px; color: var(--opp-muted); font-size: inherit; }
-.opp-state::before { width: 6px; height: 6px; flex: 0 0 6px; border-radius: 50%; background: #7c8d95; content: ''; }
+.opp-state::before { width: 6px; height: 6px; flex: 0 0 6px; border-radius: 50%; background: #8e8981; content: ''; }
 .opp-state--new::before { background: #198653; }
 .opp-state--waiting::before, .opp-state--selected::before { background: var(--opp-blue); }
 .opp-pagination { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding-block: 16px; }

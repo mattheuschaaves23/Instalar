@@ -126,7 +126,7 @@
 .subscription-v3-hero h1 span {
   display: block;
   margin-top: 0.2em;
-  background: linear-gradient(100deg, var(--site-accent) 0%, #9adce5 45%, var(--site-accent-deep) 100%);
+  background: linear-gradient(100deg, var(--site-accent) 0%, #e7ce9c 45%, var(--site-accent-deep) 100%);
   background-clip: text;
   -webkit-background-clip: text;
   color: transparent;
@@ -410,7 +410,7 @@
 
 .subscription-v3-primary {
   border: 0;
-  background: linear-gradient(110deg, var(--site-accent-deep) 0%, #75cbd7 50%, var(--site-accent) 100%);
+  background: linear-gradient(110deg, var(--site-accent-deep) 0%, #dbba79 50%, var(--site-accent) 100%);
   background-size: 180% 100%;
   color: #1a1105;
   box-shadow: 0 1rem 2.5rem rgba(var(--site-accent-rgb), 0.22);
@@ -576,7 +576,7 @@
   width: var(--subscription-progress);
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, var(--site-accent-deep), #78cad5);
+  background: linear-gradient(90deg, var(--site-accent-deep), #d8b97b);
   display: block;
   box-shadow: 0 0 1rem rgba(var(--site-accent-rgb), 0.28);
   transform-origin: left;
@@ -894,7 +894,7 @@ html[data-site-theme='light'] .subscription-v3-hero {
   background:
     radial-gradient(circle at 82% 18%, rgba(var(--site-accent-rgb), 0.16), transparent 29%),
     radial-gradient(circle at 18% 110%, rgba(var(--site-accent-rgb), 0.1), transparent 36%),
-    linear-gradient(135deg, #ffffff 0%, #f0eee9 100%);
+    linear-gradient(135deg, #ffffff 0%, #f2efe8 100%);
   box-shadow: 0 1.4rem 3.6rem rgba(57, 45, 25, 0.12);
 }
 
@@ -934,7 +934,7 @@ html[data-site-theme='light'] :is(
   .subscription-v3-store-note
 ) {
   border-color: #b9b5ad;
-  background: linear-gradient(180deg, #ffffff, #f0eee9);
+  background: linear-gradient(180deg, #ffffff, #f2efe8);
   box-shadow: 0 10px 24px rgba(57, 45, 25, 0.08);
 }
 
@@ -942,7 +942,7 @@ html[data-site-theme='light'] .subscription-v3-plan-pro {
   border-color: var(--site-accent);
   background:
     radial-gradient(circle at 90% 6%, rgba(var(--site-accent-rgb), 0.17), transparent 28%),
-    linear-gradient(150deg, #ffffff 0%, #f0eee9 100%);
+    linear-gradient(150deg, #ffffff 0%, #f2efe8 100%);
 }
 
 html[data-site-theme='light'] .subscription-v3-secondary {

@@ -1,11 +1,12 @@
-@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT@9..144,400..700,25&family=Public+Sans:wght@400;500;600;700;800&display=swap');
+/* Fontes da marca (brandbook InstalarPro v3.0, p. 14 e 15): Playfair Display nos titulos e Inter na interface. */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,400..800;1,400..600&display=swap');
 
 @import "tailwindcss" source("./");
 
 /* Keep the existing v3 defaults while using the maintained v4 compiler. */
 @theme {
   --default-ring-width: 3px;
-  --default-ring-color: #3b82f6;
+  --default-ring-color: #a97e29;
 }
 
 @layer base {
@@ -13,7 +14,7 @@
     border-color: #e5e7eb;
   }
   input::placeholder, textarea::placeholder {
-    color: #9ca3af;
+    color: #a6a29b;
   }
   button:not(:disabled), [role="button"]:not(:disabled) {
     cursor: pointer;
@@ -37,35 +38,46 @@
 }
 
 :root {
-  --bg: #e3e1dc;
+  /* Marca InstalarPro (brandbook v3.0, dez/2026). Componentes e contraste: src/styles/marca.css. */
+  --ip-preto: #141414;
+  --ip-preto-profundo: #101010;
+  --ip-ouro: #c9a254;
+  --ip-ouro-acao: #d4a125;
+  --ip-ouro-escuro: #7a5a16;
+  --ip-prata: #d9d9d9;
+  --ip-off-white: #f7f5f0;
+  --fonte-titulo: 'Playfair Display', Georgia, 'Times New Roman', serif;
+  --fonte-ui: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+  --bg: #f7f5f0;
   --bg-soft: var(--site-panel);
   --surface: rgba(var(--site-panel-rgb), 0.9);
   --surface-strong: rgba(var(--site-panel-soft-rgb), 0.98);
-  --surface-soft: #f0eee9;
-  --site-accent: #c48400;
-  --site-accent-strong: #e6b23d;
-  --site-accent-deep: #7a4b00;
-  --site-accent-contrast: #181613;
-  --site-accent-rgb: 196, 132, 0;
-  --site-accent-strong-rgb: 230, 178, 61;
-  --site-accent-deep-rgb: 122, 75, 0;
+  --surface-soft: #f2efe8;
+  --site-accent: #c9a254;
+  --site-accent-strong: #d4a125;
+  --site-accent-deep: #7a5a16;
+  --site-accent-contrast: #141414;
+  --site-accent-rgb: 201, 162, 84;
+  --site-accent-strong-rgb: 212, 161, 37;
+  --site-accent-deep-rgb: 122, 90, 22;
   --site-accent-soft: rgba(var(--site-accent-rgb), 0.16);
   --site-accent-line: rgba(var(--site-accent-rgb), 0.5);
   --site-accent-line-strong: rgba(var(--site-accent-rgb), 0.72);
-  --site-bg: #e3e1dc;
-  --site-bg-rgb: 227, 225, 220;
+  --site-bg: #f7f5f0;
+  --site-bg-rgb: 247, 245, 240;
   --site-panel: #ffffff;
-  --site-panel-soft: #f0eee9;
-  --site-panel-elevated: #d9d6cf;
+  --site-panel-soft: #f2efe8;
+  --site-panel-elevated: #e4e0d7;
   --site-panel-rgb: 255, 255, 255;
-  --site-panel-soft-rgb: 240, 238, 233;
-  --site-panel-elevated-rgb: 217, 214, 207;
+  --site-panel-soft-rgb: 242, 239, 232;
+  --site-panel-elevated-rgb: 228, 224, 215;
   --gold: var(--site-accent);
   --gold-strong: var(--site-accent-strong);
   --gold-soft: var(--site-accent-soft);
   --line: #b9b5ad;
-  --text: #181613;
-  --muted: #59554e;
+  --text: #141414;
+  --muted: #5a564f;
   --danger: #df6b6b;
   --success: #4fb88d;
   --shadow: 0 14px 32px rgba(57, 45, 25, 0.11);
@@ -77,23 +89,23 @@
 
 /* Shared dark palette. The light theme keeps its existing component colors. */
 html[data-site-theme='dark'] {
-  --dark-ui-surface: #11161d;
-  --dark-ui-subtle: #101a26;
-  --dark-ui-selected: #172c44;
-  --dark-ui-hover: #1e3956;
-  --dark-ui-line: #33465d;
-  --dark-ui-control: #637e9c;
-  --dark-ui-accent-line: #648cb7;
-  --dark-ui-fill: #165ca6;
-  --dark-ui-fill-deep: #103f74;
-  --dark-ui-fill-light: #b3d5ff;
-  --dark-ui-on-fill: #f4f8ff;
-  --dark-ui-on-light: #0b1728;
-  --dark-ui-accent: #75b4ff;
+  --dark-ui-surface: #181511;
+  --dark-ui-subtle: #1d1910;
+  --dark-ui-selected: #2f2a22;
+  --dark-ui-hover: #47350f;
+  --dark-ui-line: #49443c;
+  --dark-ui-control: #8d7a54;
+  --dark-ui-accent-line: #a1854e;
+  --dark-ui-fill: #7d5300;
+  --dark-ui-fill-deep: #563a00;
+  --dark-ui-fill-light: #e9cf9d;
+  --dark-ui-on-fill: #faf7f3;
+  --dark-ui-on-light: #1b160e;
+  --dark-ui-accent: #d5aa55;
   --dark-ui-accent-rgb: 117, 180, 255;
-  --dark-ui-accent-strong: #a4ceff;
-  --dark-ui-text: #edf3fb;
-  --dark-ui-muted: #b5c3d6;
+  --dark-ui-accent-strong: #e5c78a;
+  --dark-ui-text: #f5f3ed;
+  --dark-ui-muted: #c6c2b9;
   accent-color: var(--dark-ui-accent);
 }
 
@@ -107,7 +119,7 @@ body {
   min-height: 100vh;
   min-height: 100dvh;
   overflow-x: hidden;
-  font-family: 'Manrope', 'Segoe UI', sans-serif;
+  font-family: var(--fonte-ui);
   color: var(--text);
   background: var(--site-bg);
 }
@@ -307,7 +319,7 @@ textarea {
 .hero-title,
 .metric-value {
   margin: 0;
-  font-family: 'Cormorant Garamond', serif;
+  font-family: var(--fonte-titulo);
   letter-spacing: 0.02em;
   overflow-wrap: anywhere;
 }
@@ -478,10 +490,10 @@ textarea {
   display: inline-grid;
   place-content: center;
   vertical-align: middle;
-  border: 1.5px solid var(--panel-border, #aebfc6);
+  border: 1.5px solid var(--panel-border, #c0bcb3);
   border-radius: 0.32rem;
   background: var(--panel-surface, #ffffff);
-  box-shadow: inset 0 1px 1px rgba(16, 42, 51, 0.04);
+  box-shadow: inset 0 1px 1px rgba(43, 38, 30, 0.04);
   cursor: pointer;
   transition: border-color 160ms ease, background 160ms ease, box-shadow 160ms ease;
 }
@@ -500,8 +512,8 @@ textarea {
 
 .dashboard-reference-layout input[type='checkbox']:checked,
 .field-checkbox:checked {
-  border-color: var(--gold-strong, #188ca4);
-  background: var(--gold, #2aa9bf);
+  border-color: var(--gold-strong, #a47924);
+  background: var(--gold, #bf943f);
   box-shadow: 0 0 0 0.2rem rgba(var(--site-accent-rgb, 42, 169, 191), 0.14);
 }
 
@@ -571,7 +583,7 @@ textarea {
   word-break: normal;
   line-height: 1.05;
   font-size: clamp(1.55rem, 2.35vw, 2.25rem);
-  font-family: 'Public Sans', 'Segoe UI', sans-serif;
+  font-family: var(--fonte-ui);
   font-weight: 700;
   letter-spacing: 0;
   font-variant-numeric: tabular-nums;
@@ -589,14 +601,14 @@ textarea {
 }
 
 .admin-money-currency {
-  font-family: 'Public Sans', 'Segoe UI', sans-serif;
+  font-family: var(--fonte-ui);
   font-size: clamp(1rem, 1.4vw, 1.15rem);
   font-weight: 700;
   color: var(--text);
 }
 
 .admin-money-integer {
-  font-family: 'Fraunces', Georgia, serif;
+  font-family: var(--fonte-titulo);
   font-size: clamp(1.75rem, 2.25vw, 2.35rem);
   font-weight: 600;
   line-height: 1;
@@ -605,7 +617,7 @@ textarea {
 }
 
 .admin-money-fraction {
-  font-family: 'Public Sans', 'Segoe UI', sans-serif;
+  font-family: var(--fonte-ui);
   font-size: clamp(0.95rem, 1.2vw, 1.15rem);
   font-weight: 700;
   color: var(--gold-strong);
@@ -729,7 +741,7 @@ textarea {
 }
 
 .brand-wordmark-fallback {
-  font-family: 'Public Sans', 'Segoe UI', sans-serif;
+  font-family: var(--fonte-ui);
   font-size: clamp(1.1rem, 2vw, 1.5rem);
   font-weight: 700;
   text-transform: uppercase;
@@ -783,7 +795,7 @@ textarea {
 
 .sidebar-brand-title {
   margin: 0.75rem 0 0;
-  font-family: 'Cormorant Garamond', serif;
+  font-family: var(--fonte-titulo);
   font-size: clamp(1.65rem, 2.2vw, 2.1rem);
   line-height: 1.02;
   color: var(--text);
@@ -1002,7 +1014,7 @@ textarea {
   z-index: 1;
   margin: 0;
   max-width: 10ch;
-  font-family: 'Cormorant Garamond', serif;
+  font-family: var(--fonte-titulo);
   font-size: clamp(3.6rem, 5.9vw, 6.3rem);
   line-height: 0.88;
   color: var(--text);
@@ -1237,7 +1249,7 @@ textarea {
   border-radius: 999px;
   background: linear-gradient(135deg, var(--gold-strong), var(--gold));
   color: #150f07;
-  font-family: 'Cormorant Garamond', serif;
+  font-family: var(--fonte-titulo);
   font-size: 1.45rem;
   font-weight: 700;
 }
@@ -1494,7 +1506,7 @@ textarea {
 
 .entry-portal-title {
   margin: 0.9rem 0 0;
-  font-family: 'Cormorant Garamond', serif;
+  font-family: var(--fonte-titulo);
   font-size: clamp(3.3rem, 5.6vw, 5.7rem);
   line-height: 0.92;
   letter-spacing: 0.01em;
@@ -1607,7 +1619,7 @@ textarea {
   right: 1.9rem;
   top: 1.6rem;
   z-index: 0;
-  font-family: 'Cormorant Garamond', serif;
+  font-family: var(--fonte-titulo);
   font-size: 9rem;
   line-height: 1;
   color: rgba(255, 255, 255, 0.05);
@@ -1669,7 +1681,7 @@ textarea {
 
 .entry-panel-v2-title {
   margin: 0;
-  font-family: 'Cormorant Garamond', serif;
+  font-family: var(--fonte-titulo);
   font-size: clamp(3rem, 5vw, 4.9rem);
   line-height: 0.9;
   letter-spacing: 0.01em;
@@ -2402,7 +2414,7 @@ textarea {
 }
 
 body {
-  font-family: 'Public Sans', 'Segoe UI', sans-serif;
+  font-family: var(--fonte-ui);
   background:
     radial-gradient(1200px 700px at 12% -8%, rgba(var(--site-accent-rgb), 0.11), transparent 60%),
     radial-gradient(900px 520px at 100% 0%, rgba(var(--site-accent-rgb), 0.08), transparent 58%),
@@ -2417,7 +2429,7 @@ body {
 .entry-choice-title,
 .entry-portal-title,
 .auth-visual-title {
-  font-family: 'Fraunces', Georgia, serif;
+  font-family: var(--fonte-titulo);
   letter-spacing: 0.012em;
   font-variation-settings: 'SOFT' 25;
 }
@@ -2544,7 +2556,7 @@ body {
 
 /* -------- Direction Upgrade (visual identity + hierarchy + mobile) -------- */
 body {
-  font-family: 'Public Sans', 'Segoe UI', sans-serif;
+  font-family: var(--fonte-ui);
   letter-spacing: 0.005em;
 }
 
@@ -2656,7 +2668,7 @@ body {
 }
 
 .hero-kpi strong {
-  font-family: 'Fraunces', Georgia, serif;
+  font-family: var(--fonte-titulo);
   font-size: 1.3rem;
   line-height: 1;
   color: var(--gold-strong);
@@ -2853,20 +2865,20 @@ body {
 
 .admin-money-currency {
   color: var(--gold-strong);
-  font-family: 'Fraunces', Georgia, serif;
+  font-family: var(--fonte-titulo);
   font-size: 1.8rem;
 }
 
 .admin-money-integer {
   color: var(--text);
-  font-family: 'Fraunces', Georgia, serif;
+  font-family: var(--fonte-titulo);
   font-size: 2.7rem;
   letter-spacing: 0.02em;
 }
 
 .admin-money-fraction {
   color: var(--gold-strong);
-  font-family: 'Public Sans', 'Segoe UI', sans-serif;
+  font-family: var(--fonte-ui);
   font-size: 1.25rem;
   font-weight: 700;
 }
@@ -3104,7 +3116,7 @@ body {
 
 .site-confirm-title {
   margin: 0.55rem 0 0;
-  font-family: 'Fraunces', Georgia, serif;
+  font-family: var(--fonte-titulo);
   font-size: clamp(1.5rem, 2.3vw, 1.9rem);
   line-height: 1.05;
   color: var(--text);
@@ -3160,7 +3172,7 @@ body {
 
 .landing-client-aside-title {
   margin: 0.55rem 0 0;
-  font-family: 'Fraunces', Georgia, serif;
+  font-family: var(--fonte-titulo);
   font-size: 1.85rem;
   line-height: 1;
   color: var(--text);
@@ -3193,7 +3205,7 @@ body {
 
 .landing-hero-stat-value {
   margin: 0;
-  font-family: 'Fraunces', Georgia, serif;
+  font-family: var(--fonte-titulo);
   font-size: 1.18rem;
   color: var(--gold-strong);
   line-height: 1;
@@ -3219,7 +3231,7 @@ body {
 
 .landing-client-card-title {
   margin: 0.5rem 0 0;
-  font-family: 'Fraunces', Georgia, serif;
+  font-family: var(--fonte-titulo);
   font-size: 1.75rem;
   line-height: 1.03;
   color: var(--text);
@@ -3299,7 +3311,7 @@ body {
 
 .landing-process-title {
   margin: 0.45rem 0 0;
-  font-family: 'Fraunces', Georgia, serif;
+  font-family: var(--fonte-titulo);
   font-size: 1.35rem;
   line-height: 1.04;
   color: var(--text);
@@ -3449,7 +3461,7 @@ body {
 
 .pro-landing-side-title {
   margin: 0.45rem 0 0;
-  font-family: 'Fraunces', Georgia, serif;
+  font-family: var(--fonte-titulo);
   font-size: clamp(1.45rem, 2.3vw, 2rem);
   line-height: 1;
 }
@@ -3488,7 +3500,7 @@ body {
 
 .pro-landing-metric-value {
   margin: 0.55rem 0 0;
-  font-family: 'Fraunces', Georgia, serif;
+  font-family: var(--fonte-titulo);
   font-size: clamp(1.25rem, 1.9vw, 1.6rem);
   line-height: 1.04;
   color: var(--text);
@@ -3520,7 +3532,7 @@ body {
 
 .pro-landing-feature-card h3 {
   margin: 0;
-  font-family: 'Fraunces', Georgia, serif;
+  font-family: var(--fonte-titulo);
   font-size: 1.3rem;
   line-height: 1.05;
 }
@@ -3562,7 +3574,7 @@ body {
 
 .pro-landing-step-card h3 {
   margin: 0.65rem 0 0;
-  font-family: 'Fraunces', Georgia, serif;
+  font-family: var(--fonte-titulo);
   font-size: 1.4rem;
   line-height: 1.05;
 }
@@ -3845,7 +3857,7 @@ body {
 
 .quick-landing-title {
   margin: 0.55rem 0 0;
-  font-family: 'Cormorant Garamond', 'Times New Roman', serif;
+  font-family: var(--fonte-titulo);
   font-size: clamp(2.4rem, 5.2vw, 4.7rem);
   line-height: 0.9;
   color: #fff8e8;
@@ -3925,7 +3937,7 @@ body {
 }
 
 .quick-landing-proof-card strong {
-  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-family: var(--fonte-titulo);
   font-size: clamp(1.55rem, 2vw, 2rem);
   line-height: 1;
   color: var(--text);
@@ -3995,7 +4007,7 @@ body {
 
 .quick-landing-fast-card h3 {
   margin: 0;
-  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-family: var(--fonte-titulo);
   font-size: 1.2rem;
   line-height: 1.05;
 }
@@ -4029,7 +4041,7 @@ body {
 
 .quick-landing-assurance-head h2 {
   margin: 0.5rem 0 0;
-  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-family: var(--fonte-titulo);
   font-size: clamp(1.65rem, 2.9vw, 2.3rem);
   line-height: 1.04;
 }
@@ -4059,7 +4071,7 @@ body {
 
 .quick-landing-step-card h3 {
   margin: 0.45rem 0 0;
-  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-family: var(--fonte-titulo);
   font-size: 1.6rem;
   line-height: 1.05;
 }
@@ -4089,7 +4101,7 @@ body {
 
 .quick-landing-social-head h2 {
   margin: 0.4rem 0 0;
-  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-family: var(--fonte-titulo);
   font-size: clamp(1.8rem, 3vw, 2.5rem);
   line-height: 1.04;
 }
@@ -4111,7 +4123,7 @@ body {
 }
 
 .quick-landing-social-score strong {
-  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-family: var(--fonte-titulo);
   font-size: clamp(2rem, 2.8vw, 2.45rem);
   line-height: 1;
   color: var(--text);
@@ -4527,7 +4539,7 @@ body {
 }
 
 .quick-landing-title {
-  font-family: 'Fraunces', Georgia, serif;
+  font-family: var(--fonte-titulo);
   font-size: clamp(2.6rem, 6.2vw, 5.2rem);
   line-height: 0.92;
   max-width: 11.5ch;
@@ -4572,7 +4584,7 @@ body {
 }
 
 .quick-landing-inline-proof strong {
-  font-family: 'Fraunces', Georgia, serif;
+  font-family: var(--fonte-titulo);
   font-size: clamp(1.1rem, 2.3vw, 1.6rem);
   line-height: 1;
 }
@@ -4601,7 +4613,7 @@ body {
 
 .quick-landing-search-head h2 {
   margin: 0.45rem 0 0;
-  font-family: 'Fraunces', Georgia, serif;
+  font-family: var(--fonte-titulo);
   font-size: clamp(1.8rem, 3.4vw, 2.7rem);
   line-height: 1.05;
 }
@@ -4631,7 +4643,7 @@ body {
 
 .quick-landing-fast-card h3 {
   margin: 0;
-  font-family: 'Fraunces', Georgia, serif;
+  font-family: var(--fonte-titulo);
   font-size: 1.24rem;
   line-height: 1.08;
 }
@@ -4656,13 +4668,13 @@ body {
 }
 
 .quick-landing-step-card h3 {
-  font-family: 'Fraunces', Georgia, serif;
+  font-family: var(--fonte-titulo);
   font-size: 1.5rem;
 }
 
 .quick-landing-assurance-head h2,
 .quick-landing-social-head h2 {
-  font-family: 'Fraunces', Georgia, serif;
+  font-family: var(--fonte-titulo);
 }
 
 .quick-landing-proof-grid {
@@ -4676,7 +4688,7 @@ body {
 }
 
 .quick-landing-proof-card strong {
-  font-family: 'Fraunces', Georgia, serif;
+  font-family: var(--fonte-titulo);
   font-size: clamp(1.7rem, 2.3vw, 2.2rem);
 }
 
@@ -4950,7 +4962,7 @@ body {
 
 .clean-hero-content h1 {
   margin: 0.32rem 0 0;
-  font-family: 'Fraunces', Georgia, serif;
+  font-family: var(--fonte-titulo);
   font-size: clamp(2.3rem, 4.9vw, 4.35rem);
   line-height: 0.94;
   letter-spacing: 0.01em;
@@ -5079,7 +5091,7 @@ body {
 
   .clean-hero-title {
     margin-top: 0.35rem;
-    font-family: 'Poppins', 'Segoe UI', sans-serif;
+    font-family: var(--fonte-ui);
     font-size: clamp(3rem, 4.8vw, 5.1rem);
     font-weight: 700;
     line-height: 0.94;
@@ -5091,7 +5103,7 @@ body {
   .clean-hero-description {
     margin-top: 0.98rem;
     color: #fff6e8;
-    font-family: 'Poppins', 'Segoe UI', sans-serif;
+    font-family: var(--fonte-ui);
     font-size: clamp(1.1rem, 1.38vw, 1.26rem);
     font-weight: 500;
     line-height: 1.5;
@@ -5106,7 +5118,7 @@ body {
 
   .clean-hero-topics li {
     gap: 0.66rem;
-    font-family: 'Poppins', 'Segoe UI', sans-serif;
+    font-family: var(--fonte-ui);
     font-size: clamp(1.02rem, 1.08vw, 1.16rem);
     font-weight: 500;
     line-height: 1.3;
@@ -5135,7 +5147,7 @@ body {
   .clean-hero-actions .clean-cta-main {
     min-height: 3.72rem;
     padding-inline: 1.7rem;
-    font-family: 'Poppins', 'Segoe UI', sans-serif;
+    font-family: var(--fonte-ui);
     font-size: 0.95rem;
     font-weight: 700;
     letter-spacing: 0.045em;
@@ -5442,7 +5454,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-family: 'Fraunces', Georgia, serif;
+  font-family: var(--fonte-titulo);
   font-size: 1.4rem;
   color: var(--gold-strong);
   background:
@@ -5459,7 +5471,7 @@ body {
 
 .clean-store-title {
   margin: 0;
-  font-family: 'Fraunces', Georgia, serif;
+  font-family: var(--fonte-titulo);
   font-size: clamp(1.08rem, 1.8vw, 1.32rem);
   line-height: 1.18;
   letter-spacing: 0.02em;
@@ -5586,7 +5598,7 @@ body {
 
 .clean-story-text h2 {
   margin: 1.05rem 0 0;
-  font-family: 'Fraunces', Georgia, serif;
+  font-family: var(--fonte-titulo);
   font-size: clamp(2.7rem, 3.15vw, 2.86rem);
   font-weight: 650;
   line-height: 1.04;
@@ -5647,7 +5659,7 @@ body {
 }
 
 .clean-inline-metrics strong {
-  font-family: 'Fraunces', Georgia, serif;
+  font-family: var(--fonte-titulo);
   font-size: clamp(1.35rem, 2.4vw, 2rem);
   line-height: 1;
 }
@@ -5740,7 +5752,7 @@ body {
     margin: 17px 0 0;
     max-width: 511px;
     color: #fff7e9;
-    font-family: 'Fraunces', Georgia, serif;
+    font-family: var(--fonte-titulo);
     font-size: 45px;
     font-weight: 650;
     line-height: 1.04;
@@ -5821,7 +5833,7 @@ body {
 
 .clean-search h3 {
   margin: 0.45rem 0 0;
-  font-family: 'Fraunces', Georgia, serif;
+  font-family: var(--fonte-titulo);
   font-size: clamp(1.45rem, 3.2vw, 2.3rem);
   line-height: 1.08;
 }
@@ -5838,7 +5850,7 @@ body {
 
 .clean-section-head h2 {
   margin: 0.45rem 0 0;
-  font-family: 'Fraunces', Georgia, serif;
+  font-family: var(--fonte-titulo);
   font-size: clamp(1.85rem, 3.5vw, 2.8rem);
   line-height: 1.06;
 }
@@ -6180,7 +6192,7 @@ body {
 
 .clean-how h4 {
   margin: 0;
-  font-family: 'Fraunces', Georgia, serif;
+  font-family: var(--fonte-titulo);
   font-size: 1.3rem;
   line-height: 1.07;
 }
@@ -6268,7 +6280,7 @@ body {
 
 .clean-reference-brand strong {
   color: #fff6df;
-  font-family: 'Poppins', 'Segoe UI', sans-serif;
+  font-family: var(--fonte-ui);
   font-size: clamp(1.45rem, 1.65vw, 1.78rem);
   font-weight: 700;
   letter-spacing: -0.03em;
@@ -6286,7 +6298,7 @@ body {
   position: relative;
   padding-block: 0.55rem;
   color: var(--site-accent-strong);
-  font-family: 'Poppins', 'Segoe UI', sans-serif;
+  font-family: var(--fonte-ui);
   font-size: 0.97rem;
   font-weight: 500;
   letter-spacing: 0;
@@ -6331,7 +6343,7 @@ body {
   min-height: 3.5rem;
   padding: 0.85rem 1.6rem;
   border-radius: 16px;
-  font-family: 'Poppins', 'Segoe UI', sans-serif;
+  font-family: var(--fonte-ui);
   font-size: 0.98rem;
   font-weight: 600;
   letter-spacing: 0;
@@ -6433,7 +6445,7 @@ body {
   border-radius: 999px;
   background: rgba(12, 11, 10, 0.74);
   color: var(--gold-strong);
-  font-family: 'Poppins', 'Segoe UI', sans-serif;
+  font-family: var(--fonte-ui);
   font-size: 0.98rem;
   font-weight: 700;
   letter-spacing: 0.02em;
@@ -6449,7 +6461,7 @@ body {
 .clean-reference-title {
   margin: 1rem 0 0;
   color: #fff8e7;
-  font-family: 'Fraunces', Georgia, serif;
+  font-family: var(--fonte-titulo);
   font-size: clamp(3.55rem, 5.15vw, 5.28rem);
   font-weight: 700;
   line-height: 0.94;
@@ -6474,7 +6486,7 @@ body {
   margin: 1.25rem 0 0;
   max-width: 33rem;
   color: rgba(255, 245, 221, 0.92);
-  font-family: 'Poppins', 'Segoe UI', sans-serif;
+  font-family: var(--fonte-ui);
   font-size: 1.2rem;
   font-weight: 500;
   line-height: 1.55;
@@ -6499,7 +6511,7 @@ body {
   align-items: center;
   justify-content: center;
   gap: 0.75rem;
-  font-family: 'Poppins', 'Segoe UI', sans-serif;
+  font-family: var(--fonte-ui);
   font-size: 1.04rem;
   font-weight: 600;
   letter-spacing: 0;
@@ -6581,7 +6593,7 @@ body {
 .clean-reference-trust-item strong {
   display: block;
   color: #fff7e3;
-  font-family: 'Poppins', 'Segoe UI', sans-serif;
+  font-family: var(--fonte-ui);
   font-size: 1.1rem;
   font-weight: 600;
   line-height: 1.25;
@@ -6591,7 +6603,7 @@ body {
   display: block;
   margin-top: 0.26rem;
   color: rgba(248, 233, 195, 0.82);
-  font-family: 'Poppins', 'Segoe UI', sans-serif;
+  font-family: var(--fonte-ui);
   font-size: 0.96rem;
   line-height: 1.45;
 }
@@ -6673,7 +6685,7 @@ body {
 .clean-reference-metric-card strong {
   display: block;
   color: #fff8e9;
-  font-family: 'Poppins', 'Segoe UI', sans-serif;
+  font-family: var(--fonte-ui);
   font-size: clamp(1.7rem, 2.1vw, 2.3rem);
   font-weight: 700;
   line-height: 1.05;
@@ -6684,7 +6696,7 @@ body {
   display: block;
   margin-top: 0.34rem;
   color: rgba(244, 229, 191, 0.82);
-  font-family: 'Poppins', 'Segoe UI', sans-serif;
+  font-family: var(--fonte-ui);
   font-size: 1rem;
   line-height: 1.45;
 }
@@ -6778,7 +6790,7 @@ body {
 .clean-reference-store-title-only {
   margin: 0;
   color: #fff8ea;
-  font-family: 'Fraunces', Georgia, serif;
+  font-family: var(--fonte-titulo);
   font-size: clamp(2.45rem, 3.7vw, 4.4rem);
   font-weight: 650;
   line-height: 0.98;
@@ -6809,7 +6821,7 @@ body {
   gap: 0.12rem;
   margin: 0;
   color: #fff8ea;
-  font-family: 'Fraunces', Georgia, serif;
+  font-family: var(--fonte-titulo);
   font-size: clamp(2rem, 2.9vw, 3.15rem);
   font-weight: 600;
   line-height: 0.98;
@@ -6836,7 +6848,7 @@ body {
   max-width: 32rem;
   margin: 0;
   color: rgba(244, 229, 191, 0.78);
-  font-family: 'Poppins', 'Segoe UI', sans-serif;
+  font-family: var(--fonte-ui);
   font-size: 0.98rem;
   line-height: 1.6;
 }
@@ -6857,7 +6869,7 @@ body {
   justify-content: center;
   gap: 0.72rem;
   color: #fff5dd;
-  font-family: 'Poppins', 'Segoe UI', sans-serif;
+  font-family: var(--fonte-ui);
   font-size: 0.98rem;
   font-weight: 500;
   line-height: 1.45;
@@ -6928,7 +6940,7 @@ body {
   display: inline-block;
   text-align: center;
   color: #fff9e9;
-  font-family: 'Poppins', 'Segoe UI', sans-serif;
+  font-family: var(--fonte-ui);
   font-size: 0.86rem;
   font-weight: 700;
   line-height: 1.1;
@@ -6950,7 +6962,7 @@ body {
 }
 
 .clean-reference-brand-logo.is-papel-cia {
-  background: linear-gradient(135deg, #11284f, #1c3a73);
+  background: linear-gradient(135deg, #382600, #523700);
 }
 
 .clean-reference-brand-logo.is-casa-papel {
@@ -7035,7 +7047,7 @@ body {
   border-radius: 999px;
   background: rgba(var(--site-accent-rgb), 0.18);
   color: var(--gold-strong);
-  font-family: 'Poppins', 'Segoe UI', sans-serif;
+  font-family: var(--fonte-ui);
   font-size: 0.78rem;
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -7070,7 +7082,7 @@ body {
   border-radius: 999px;
   background: rgba(var(--site-accent-rgb), 0.12);
   color: var(--gold-strong);
-  font-family: 'Poppins', 'Segoe UI', sans-serif;
+  font-family: var(--fonte-ui);
   font-size: 1.25rem;
   font-weight: 700;
   letter-spacing: 0.04em;
@@ -7080,7 +7092,7 @@ body {
   margin: 0;
   min-height: 2.8rem;
   color: #fff8ea;
-  font-family: 'Poppins', 'Segoe UI', sans-serif;
+  font-family: var(--fonte-ui);
   font-size: clamp(1.22rem, 1.3vw, 1.45rem);
   font-weight: 600;
   line-height: 1.25;
@@ -7093,7 +7105,7 @@ body {
   justify-content: center;
   gap: 0.4rem;
   color: rgba(244, 229, 191, 0.86);
-  font-family: 'Poppins', 'Segoe UI', sans-serif;
+  font-family: var(--fonte-ui);
   font-size: 1rem;
 }
 
@@ -7114,7 +7126,7 @@ body {
   border-radius: 14px;
   background: linear-gradient(180deg, rgba(var(--site-accent-strong-rgb), 0.98), rgba(var(--site-accent-rgb), 0.96));
   color: #1a140b;
-  font-family: 'Poppins', 'Segoe UI', sans-serif;
+  font-family: var(--fonte-ui);
   font-size: 0.95rem;
   font-weight: 600;
   text-decoration: none;
@@ -7143,7 +7155,7 @@ body {
 
 .clean-reference-empty-state strong {
   color: #fff8ea;
-  font-family: 'Poppins', 'Segoe UI', sans-serif;
+  font-family: var(--fonte-ui);
   font-size: 1.15rem;
   font-weight: 600;
   line-height: 1.35;
@@ -7153,7 +7165,7 @@ body {
   max-width: 34rem;
   margin: 0;
   color: rgba(244, 229, 191, 0.76);
-  font-family: 'Poppins', 'Segoe UI', sans-serif;
+  font-family: var(--fonte-ui);
   font-size: 0.95rem;
   line-height: 1.6;
 }
@@ -7217,7 +7229,7 @@ body {
   align-items: center;
   gap: 0.85rem;
   color: #fff6e0;
-  font-family: 'Poppins', 'Segoe UI', sans-serif;
+  font-family: var(--fonte-ui);
   font-size: 1rem;
   line-height: 1.5;
 }
@@ -7334,7 +7346,7 @@ body {
   align-items: center;
   justify-content: center;
   color: var(--gold-strong);
-  font-family: 'Poppins', 'Segoe UI', sans-serif;
+  font-family: var(--fonte-ui);
   font-size: 1.8rem;
   font-weight: 700;
 }
@@ -7349,7 +7361,7 @@ body {
 .clean-reference-installer-title-row h3 {
   margin: 0;
   color: #fff8e6;
-  font-family: 'Fraunces', Georgia, serif;
+  font-family: var(--fonte-titulo);
   font-size: 1.62rem;
   line-height: 1;
   letter-spacing: -0.03em;
@@ -7372,7 +7384,7 @@ body {
 .clean-reference-installer-rating strong {
   margin: 0;
   color: rgba(244, 229, 191, 0.84);
-  font-family: 'Poppins', 'Segoe UI', sans-serif;
+  font-family: var(--fonte-ui);
   font-size: 0.98rem;
   line-height: 1.45;
 }
@@ -7413,7 +7425,7 @@ body {
 
 .clean-reference-installer-facts strong {
   color: #fff5d7;
-  font-family: 'Poppins', 'Segoe UI', sans-serif;
+  font-family: var(--fonte-ui);
   font-size: 0.9rem;
   font-weight: 600;
   line-height: 1.25;
@@ -7435,7 +7447,7 @@ body {
   border-radius: 16px;
   background: linear-gradient(135deg, var(--site-accent-strong), var(--site-accent));
   color: #1b1309;
-  font-family: 'Poppins', 'Segoe UI', sans-serif;
+  font-family: var(--fonte-ui);
   font-size: 1rem;
   font-weight: 700;
   text-decoration: none;
@@ -7466,7 +7478,7 @@ body {
 .clean-reference-stat-card strong {
   display: block;
   color: #fff8ea;
-  font-family: 'Fraunces', Georgia, serif;
+  font-family: var(--fonte-titulo);
   font-size: clamp(1.36rem, 1.6vw, 1.92rem);
   font-weight: 600;
   line-height: 1.06;
@@ -7477,7 +7489,7 @@ body {
   display: block;
   margin-top: 0.32rem;
   color: rgba(244, 229, 191, 0.82);
-  font-family: 'Poppins', 'Segoe UI', sans-serif;
+  font-family: var(--fonte-ui);
   font-size: 0.96rem;
   line-height: 1.52;
 }
@@ -7500,7 +7512,7 @@ body {
 .clean-desktop-why-eyebrow {
   margin: 0;
   color: var(--gold-strong);
-  font-family: 'Poppins', 'Segoe UI', sans-serif;
+  font-family: var(--fonte-ui);
   font-size: 0.78rem;
   font-weight: 700;
   letter-spacing: 0.18em;
@@ -7511,7 +7523,7 @@ body {
   margin: 0;
   max-width: 10.8ch;
   color: #fff8ec;
-  font-family: 'Fraunces', Georgia, serif;
+  font-family: var(--fonte-titulo);
   font-size: clamp(2.65rem, 3.28vw, 3.72rem);
   font-weight: 500;
   line-height: 1;
@@ -7531,7 +7543,7 @@ body {
   margin: 0;
   max-width: 32rem;
   color: rgba(243, 232, 207, 0.86);
-  font-family: 'Poppins', 'Segoe UI', sans-serif;
+  font-family: var(--fonte-ui);
   font-size: 0.84rem;
   line-height: 1.48;
 }
@@ -7583,7 +7595,7 @@ body {
 .clean-desktop-why-list-copy strong {
   display: block;
   color: #fff8ea;
-  font-family: 'Poppins', 'Segoe UI', sans-serif;
+  font-family: var(--fonte-ui);
   font-size: 0.82rem;
   font-weight: 600;
   line-height: 1.24;
@@ -7592,7 +7604,7 @@ body {
 .clean-desktop-why-list-copy p {
   margin: 0.15rem 0 0;
   color: rgba(243, 232, 207, 0.72);
-  font-family: 'Poppins', 'Segoe UI', sans-serif;
+  font-family: var(--fonte-ui);
   font-size: 0.74rem;
   line-height: 1.34;
 }
@@ -7609,7 +7621,7 @@ body {
   border-radius: 0.78rem;
   background: linear-gradient(135deg, var(--site-accent-strong) 0%, var(--site-accent) 100%);
   color: #171006;
-  font-family: 'Poppins', 'Segoe UI', sans-serif;
+  font-family: var(--fonte-ui);
   font-size: 0.86rem;
   font-weight: 700;
   letter-spacing: 0.02em;
@@ -7630,7 +7642,7 @@ body {
   align-items: center;
   gap: 0.5rem;
   color: var(--gold-strong);
-  font-family: 'Poppins', 'Segoe UI', sans-serif;
+  font-family: var(--fonte-ui);
   font-size: 0.74rem;
   line-height: 1.3;
 }
@@ -7740,7 +7752,7 @@ body {
 .clean-desktop-why-stat strong {
   display: block;
   color: #fff8ec;
-  font-family: 'Fraunces', Georgia, serif;
+  font-family: var(--fonte-titulo);
   font-size: clamp(1.42rem, 1.58vw, 1.85rem);
   font-weight: 600;
   line-height: 1;
@@ -7751,7 +7763,7 @@ body {
   margin: 0;
   max-width: 8rem;
   color: rgba(243, 232, 207, 0.88);
-  font-family: 'Poppins', 'Segoe UI', sans-serif;
+  font-family: var(--fonte-ui);
   font-size: 0.67rem;
   line-height: 1.25;
 }
@@ -8235,7 +8247,7 @@ body {
   .clean-hero-content h1 {
     max-width: 13.4ch;
     margin-inline: auto;
-    font-family: 'Poppins', 'Segoe UI', sans-serif;
+    font-family: var(--fonte-ui);
     font-size: clamp(2.5rem, 11vw, 4.25rem);
     font-weight: 700;
     line-height: 1.08;
@@ -8247,7 +8259,7 @@ body {
     max-width: 23rem;
     margin-inline: auto;
     color: #fff8ed;
-    font-family: 'Poppins', 'Segoe UI', sans-serif;
+    font-family: var(--fonte-ui);
     font-size: clamp(1rem, 4.4vw, 1.22rem);
     font-weight: 500;
     line-height: 1.42;
@@ -8273,7 +8285,7 @@ body {
   .clean-hero-topics li {
     gap: 0.7rem;
     color: #fffaf0;
-    font-family: 'Poppins', 'Segoe UI', sans-serif;
+    font-family: var(--fonte-ui);
     font-size: clamp(0.98rem, 4.1vw, 1.15rem);
     font-weight: 400;
     line-height: 1.28;
@@ -8310,7 +8322,7 @@ body {
     border-color: rgba(255, 231, 166, 0.66);
     background: linear-gradient(135deg, var(--site-accent-strong), var(--site-accent));
     color: #171108;
-    font-family: 'Poppins', 'Segoe UI', sans-serif;
+    font-family: var(--fonte-ui);
     font-size: clamp(0.92rem, 3.8vw, 1.05rem);
     font-weight: 700;
     letter-spacing: 0.09em;
@@ -8571,7 +8583,7 @@ body {
   .clean-mobile-ref-menu a {
     color: #fff7e6;
     text-decoration: none;
-    font-family: 'Poppins', 'Segoe UI', sans-serif;
+    font-family: var(--fonte-ui);
     font-size: 0.96rem;
     font-weight: 500;
     line-height: 1.4;
@@ -8644,7 +8656,7 @@ body {
     border-radius: 999px;
     background: rgba(12, 11, 10, 0.88);
     color: var(--site-accent);
-    font-family: 'Poppins', 'Segoe UI', sans-serif;
+    font-family: var(--fonte-ui);
     font-size: 0.92rem;
     font-weight: 700;
     letter-spacing: 0.06em;
@@ -8665,7 +8677,7 @@ body {
     max-width: 9.85ch;
     margin-inline: 0;
     color: #fff8ee;
-    font-family: 'Fraunces', Georgia, serif;
+    font-family: var(--fonte-titulo);
     font-size: clamp(3.04rem, 10.2vw, 4.42rem);
     font-weight: 600;
     line-height: 0.92;
@@ -8695,7 +8707,7 @@ body {
     max-width: 20.4rem;
     margin-inline: 0;
     color: #fff3dd;
-    font-family: 'Poppins', 'Segoe UI', sans-serif;
+    font-family: var(--fonte-ui);
     font-size: 1.04rem;
     font-weight: 500;
     line-height: 1.54;
@@ -8751,7 +8763,7 @@ body {
   .clean-mobile-ref-feature-item strong {
     display: block;
     color: #fff7ea;
-    font-family: 'Poppins', 'Segoe UI', sans-serif;
+    font-family: var(--fonte-ui);
     font-size: 1.06rem;
     font-weight: 500;
     line-height: 1.25;
@@ -8761,7 +8773,7 @@ body {
     display: block;
     margin-top: 0.12rem;
     color: rgba(242, 229, 197, 0.8);
-    font-family: 'Poppins', 'Segoe UI', sans-serif;
+    font-family: var(--fonte-ui);
     font-size: 0.95rem;
     line-height: 1.44;
   }
@@ -8811,7 +8823,7 @@ body {
   }
 
   .clean-mobile-ref-primary-cta span:last-child {
-    font-family: 'Poppins', 'Segoe UI', sans-serif;
+    font-family: var(--fonte-ui);
     font-size: 0.96rem;
     font-weight: 700;
     letter-spacing: 0;
@@ -8850,7 +8862,7 @@ body {
   }
 
   .clean-mobile-ref-secondary-cta span:nth-child(2) {
-    font-family: 'Poppins', 'Segoe UI', sans-serif;
+    font-family: var(--fonte-ui);
     font-size: 1.02rem;
     font-weight: 500;
     line-height: 1.3;
@@ -8907,7 +8919,7 @@ body {
 
   .clean-mobile-ref-metric strong {
     color: #fff7ea;
-    font-family: 'Poppins', 'Segoe UI', sans-serif;
+    font-family: var(--fonte-ui);
     font-size: 1.04rem;
     font-weight: 700;
     line-height: 1.14;
@@ -8915,7 +8927,7 @@ body {
 
   .clean-mobile-ref-metric span {
     color: rgba(242, 229, 197, 0.82);
-    font-family: 'Poppins', 'Segoe UI', sans-serif;
+    font-family: var(--fonte-ui);
     font-size: 0.74rem;
     line-height: 1.34;
   }
@@ -8928,7 +8940,7 @@ body {
     justify-content: center;
     gap: 0.65rem;
     color: var(--site-accent);
-    font-family: 'Poppins', 'Segoe UI', sans-serif;
+    font-family: var(--fonte-ui);
     font-size: 1.02rem;
     font-weight: 500;
     line-height: 1.45;
@@ -9480,7 +9492,7 @@ body {
 
 .directory-hero-stat strong {
   color: var(--text);
-  font-family: 'Fraunces', Georgia, serif;
+  font-family: var(--fonte-titulo);
   font-size: 1.35rem;
   line-height: 1;
 }
@@ -10006,7 +10018,7 @@ body {
 .dashboard-neo-heading h1 {
   margin: 0.45rem 0 0;
   color: var(--text);
-  font-family: 'Public Sans', 'Segoe UI', sans-serif;
+  font-family: var(--fonte-ui);
   font-size: clamp(2rem, 3vw, 3rem);
   font-weight: 800;
   line-height: 1.02;
@@ -10139,7 +10151,7 @@ body {
 .dashboard-neo-panel-head h3 {
   margin: 0;
   color: var(--text);
-  font-family: 'Public Sans', 'Segoe UI', sans-serif;
+  font-family: var(--fonte-ui);
   font-size: 1.35rem;
   font-weight: 800;
 }
@@ -11398,7 +11410,7 @@ body {
 
 .agenda-modern-hero-copy h1 {
   margin: 0.55rem 0 0;
-  font-family: 'Poppins', 'Segoe UI', sans-serif;
+  font-family: var(--fonte-ui);
   font-size: clamp(2rem, 3.1vw, 3.45rem);
   line-height: 1.02;
   letter-spacing: -0.04em;
@@ -11467,7 +11479,7 @@ body {
 .agenda-modern-panel-head h2,
 .agenda-modern-day-head h2 {
   margin: 0.45rem 0 0;
-  font-family: 'Poppins', 'Segoe UI', sans-serif;
+  font-family: var(--fonte-ui);
   font-size: clamp(1.5rem, 3vw, 2.35rem);
   line-height: 1.06;
   color: #fff8ee;
@@ -12190,7 +12202,7 @@ body {
 
 .budget-modern-topbar-copy h1 {
   margin: 0;
-  font-family: 'Poppins', 'Segoe UI', sans-serif;
+  font-family: var(--fonte-ui);
   font-size: clamp(1.4rem, 3vw, 2rem);
   color: #fff9ef;
 }
@@ -12353,7 +12365,7 @@ body {
 
 .budget-modern-card-head h2 {
   margin: 0.1rem 0 0;
-  font-family: 'Poppins', 'Segoe UI', sans-serif;
+  font-family: var(--fonte-ui);
   font-size: clamp(1.45rem, 3vw, 2rem);
   color: #fff9ef;
 }
@@ -12730,7 +12742,7 @@ body {
 
 .budget-modern-summary-head h3 {
   margin: 0.45rem 0 0;
-  font-family: 'Poppins', 'Segoe UI', sans-serif;
+  font-family: var(--fonte-ui);
   font-size: 1.4rem;
   color: #fff9ef;
 }
@@ -13010,7 +13022,7 @@ body {
 
 .client-intake-topbar-copy h1 {
   margin: 0;
-  font-family: 'Poppins', 'Segoe UI', sans-serif;
+  font-family: var(--fonte-ui);
   font-size: 1.9rem;
   color: #fff8ee;
 }
@@ -13083,7 +13095,7 @@ body {
 .client-intake-panel-head h3,
 .client-intake-section-title h3 {
   margin: 0;
-  font-family: 'Poppins', 'Segoe UI', sans-serif;
+  font-family: var(--fonte-ui);
   color: #fff8ef;
 }
 
@@ -13363,7 +13375,7 @@ body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-family: 'Poppins', 'Segoe UI', sans-serif;
+  font-family: var(--fonte-ui);
   font-weight: 700;
   font-size: 1rem;
   flex-shrink: 0;
@@ -13808,7 +13820,7 @@ body {
 .showcase-landing-section-head h2,
 .showcase-landing-cta h2 {
   margin: 0;
-  font-family: 'Poppins', 'Segoe UI', sans-serif;
+  font-family: var(--fonte-ui);
   line-height: 1.05;
 }
 
@@ -14005,7 +14017,7 @@ body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-family: 'Poppins', 'Segoe UI', sans-serif;
+  font-family: var(--fonte-ui);
   font-weight: 700;
 }
 
@@ -14074,7 +14086,7 @@ body {
 
 .showcase-landing-metrics strong {
   color: var(--gold);
-  font-family: 'Poppins', 'Segoe UI', sans-serif;
+  font-family: var(--fonte-ui);
   font-size: 1.5rem;
 }
 
@@ -14520,7 +14532,7 @@ body {
 }
 
 .showcase-landing-brand strong {
-  font-family: 'Public Sans', 'Segoe UI', sans-serif;
+  font-family: var(--fonte-ui);
   font-size: 2rem;
   line-height: 1;
   color: #fff8ef;
@@ -14626,7 +14638,7 @@ body {
 
 .showcase-landing-hero-copy h1 {
   max-width: 11.2ch;
-  font-family: 'Public Sans', 'Segoe UI', sans-serif;
+  font-family: var(--fonte-ui);
   font-size: clamp(3rem, 4.6vw, 4.5rem);
   font-weight: 800;
   letter-spacing: -0.05em;
@@ -14924,7 +14936,7 @@ body {
 
 .showcase-landing-inline-head h2 {
   margin: 0;
-  font-family: 'Public Sans', 'Segoe UI', sans-serif;
+  font-family: var(--fonte-ui);
   font-size: 2rem;
   color: #fff8ef;
 }
@@ -15072,8 +15084,8 @@ body {
 .showcase-landing-footer {
   padding: 1.4rem;
   background:
-    linear-gradient(180deg, rgba(18, 22, 34, 0.96), rgba(11, 16, 28, 0.98)),
-    rgba(11, 16, 28, 0.98);
+    linear-gradient(180deg, rgba(25, 22, 16, 0.96), rgba(19, 16, 9, 0.98)),
+    rgba(19, 16, 9, 0.98);
 }
 
 .showcase-landing-footer-top {
@@ -15089,7 +15101,7 @@ body {
 }
 
 .showcase-landing-footer-logo strong {
-  font-family: 'Public Sans', 'Segoe UI', sans-serif;
+  font-family: var(--fonte-ui);
   font-size: 1.5rem;
   color: #fff9ef;
 }
@@ -15750,7 +15762,7 @@ body {
     radial-gradient(38rem 26rem at 50% 20%, rgba(var(--site-accent-strong-rgb), 0.12), transparent 64%),
     linear-gradient(180deg, #050505 0%, #080807 52%, #040404 100%);
   color: #fff8ec;
-  font-family: 'Public Sans', 'Segoe UI', sans-serif;
+  font-family: var(--fonte-ui);
 }
 
 .oauth-callback-card {
@@ -15801,7 +15813,7 @@ body {
     radial-gradient(42rem 30rem at 72% 18%, rgba(var(--site-accent-strong-rgb), 0.08), transparent 58%),
     linear-gradient(180deg, #050505 0%, #080807 52%, #040404 100%);
   color: var(--dark-ui-text, #fff8ec);
-  font-family: 'Public Sans', 'Segoe UI', sans-serif;
+  font-family: var(--fonte-ui);
 }
 
 .installer-login-frame {
@@ -15896,21 +15908,21 @@ body {
   min-height: 44px;
   padding: 0.6rem 1rem;
   margin-bottom: 1rem;
-  border: 1px solid #b8c4cb;
+  border: 1px solid #c5c1ba;
   border-radius: 0.65rem;
   background: #ffffff;
-  color: #24343d !important;
+  color: #363129 !important;
   font-weight: 600;
   text-decoration: none;
 }
 
 html[data-site-theme] .auth-login-back span {
-  color: #24343d !important;
+  color: #363129 !important;
 }
 
 .auth-login-back:hover,
 .auth-login-back:focus-visible {
-  background: #edf3f6;
+  background: #f3f2ee;
   outline: 2px solid var(--dark-ui-accent-line, #947000);
   outline-offset: 2px;
 }
@@ -16311,7 +16323,7 @@ html[data-site-theme] .installer-login-left .installer-login-benefits p {
   font-size: 1.25rem;
   font-weight: 900;
   text-shadow:
-    0.08em 0 #4285f4,
+    0.08em 0 #ab802b,
     -0.08em 0 #34a853,
     0 0.08em #fbbc05,
     0 -0.08em #ea4335;
@@ -16567,7 +16579,7 @@ html[data-site-theme] .installer-login-left .installer-login-benefits p {
     radial-gradient(46rem 32rem at 76% 16%, rgba(var(--dark-ui-accent-rgb, 255, 214, 128), 0.08), transparent 58%),
     linear-gradient(180deg, #050505 0%, #070707 48%, #040404 100%);
   color: var(--dark-ui-text, #fff8ec);
-  font-family: 'Public Sans', 'Segoe UI', sans-serif;
+  font-family: var(--fonte-ui);
 }
 
 .client-login-frame {
@@ -17071,7 +17083,7 @@ html[data-site-theme] .client-login-installer-link svg {
   font-size: 1.25rem;
   font-weight: 900;
   text-shadow:
-    0.08em 0 #4285f4,
+    0.08em 0 #ab802b,
     -0.08em 0 #34a853,
     0 0.08em #fbbc05,
     0 -0.08em #ea4335;
@@ -17874,7 +17886,7 @@ body,
     radial-gradient(58rem 30rem at 100% 0%, rgba(var(--site-accent-strong-rgb), 0.045), transparent 58%),
     var(--site-bg);
   color: var(--ref-text);
-  font-family: 'Inter', 'Public Sans', 'Segoe UI', sans-serif;
+  font-family: var(--fonte-ui);
 }
 
 .ref-panel-shell,
@@ -23744,7 +23756,7 @@ html[data-installer-app='true'] body {
     radial-gradient(26rem 22rem at -12% 76%, rgba(var(--site-accent-deep-rgb), 0.12), transparent 68%),
     #080706;
   color: #fffaf0;
-  font-family: 'Public Sans', 'Segoe UI', sans-serif;
+  font-family: var(--fonte-ui);
 }
 
 .installer-onboarding-page::before {
@@ -23915,7 +23927,7 @@ html[data-installer-app='true'] body {
 .installer-onboarding-copy h1 {
   margin: 0.72rem 0 0;
   color: #fff;
-  font-family: 'Fraunces', Georgia, serif;
+  font-family: var(--fonte-titulo);
   font-size: clamp(2rem, 8.8vw, 3rem);
   font-weight: 580;
   line-height: 1.02;
@@ -24394,7 +24406,7 @@ html[data-installer-app='true'] body {
 
 .mobile-oauth-return-card h1 {
   margin: 2rem 0 0;
-  font-family: 'Fraunces', Georgia, serif;
+  font-family: var(--fonte-titulo);
   font-size: 2rem;
 }
 
@@ -24506,7 +24518,7 @@ html[data-installer-app='true'] body {
     0 1rem 2.6rem rgba(0, 0, 0, 0.22),
     0 0 0 1px rgba(255, 255, 255, 0.035) inset;
   color: var(--text);
-  font-family: 'Public Sans', 'Segoe UI', sans-serif;
+  font-family: var(--fonte-ui);
   backdrop-filter: blur(18px);
   transition:
     border-color 180ms ease,
@@ -24904,31 +24916,31 @@ html[data-site-theme='light'] .installer-onboarding-footer {
 
 /* -------- Tema claro principal: superfícies, bordas e contraste -------- */
 html[data-site-theme='light'] {
-  --bg: #e3e1dc;
-  --bg-soft: #f0eee9;
+  --bg: #f7f5f0;
+  --bg-soft: #f2efe8;
   --surface: rgba(255, 255, 255, 0.97);
   --surface-strong: #ffffff;
-  --surface-soft: #f0eee9;
-  --site-accent: #c48400;
-  --site-accent-strong: #e6b23d;
-  --site-accent-deep: #7a4b00;
-  --site-accent-contrast: #181613;
-  --site-accent-rgb: 196, 132, 0;
-  --site-accent-strong-rgb: 230, 178, 61;
-  --site-accent-deep-rgb: 122, 75, 0;
-  --site-accent-soft: rgba(196, 132, 0, 0.16);
-  --site-accent-line: rgba(196, 132, 0, 0.5);
-  --site-accent-line-strong: rgba(196, 132, 0, 0.72);
-  --site-bg: #e3e1dc;
-  --site-bg-rgb: 227, 225, 220;
+  --surface-soft: #f2efe8;
+  --site-accent: #c9a254;
+  --site-accent-strong: #d4a125;
+  --site-accent-deep: #7a5a16;
+  --site-accent-contrast: #141414;
+  --site-accent-rgb: 201, 162, 84;
+  --site-accent-strong-rgb: 212, 161, 37;
+  --site-accent-deep-rgb: 122, 90, 22;
+  --site-accent-soft: rgba(201, 162, 84, 0.16);
+  --site-accent-line: rgba(201, 162, 84, 0.5);
+  --site-accent-line-strong: rgba(201, 162, 84, 0.72);
+  --site-bg: #f7f5f0;
+  --site-bg-rgb: 247, 245, 240;
   --site-panel: #ffffff;
-  --site-panel-soft: #f0eee9;
-  --site-panel-elevated: #d9d6cf;
+  --site-panel-soft: #f2efe8;
+  --site-panel-elevated: #e4e0d7;
   --site-panel-rgb: 255, 255, 255;
-  --site-panel-soft-rgb: 240, 238, 233;
-  --site-panel-elevated-rgb: 217, 214, 207;
-  --text: #181613;
-  --muted: #59554e;
+  --site-panel-soft-rgb: 242, 239, 232;
+  --site-panel-elevated-rgb: 228, 224, 215;
+  --text: #141414;
+  --muted: #5a564f;
   --line: #b9b5ad;
   --shadow: 0 14px 32px rgba(57, 45, 25, 0.11);
 }
@@ -24938,7 +24950,7 @@ html[data-site-theme='light'] #root,
 html[data-site-theme='light'] .app-layout,
 html[data-site-theme='light'] .app-layout-shell,
 html[data-site-theme='light'] .auth-scene {
-  background: #e3e1dc !important;
+  background: #f7f5f0 !important;
   color: var(--text);
 }
 
@@ -25010,7 +25022,7 @@ html[data-site-theme='light'] :is(
   .ref-panel-account
 ) {
   border-color: #b9b5ad !important;
-  background: linear-gradient(180deg, #ffffff, #f0eee9) !important;
+  background: linear-gradient(180deg, #ffffff, #f2efe8) !important;
   color: var(--text);
   box-shadow: 0 10px 24px rgba(57, 45, 25, 0.08);
 }
@@ -25103,11 +25115,11 @@ html[data-site-theme='light'] :is(
   .admin-modern-shell,
   .reviews-dashboard
 ) {
-  background-color: #e3e1dc !important;
+  background-color: #f7f5f0 !important;
 }
 
 html[data-site-theme='light'] .ref-panel-sidebar {
-  background: #f0eee9 !important;
+  background: #f2efe8 !important;
 }
 
 html[data-site-theme='light'] :is(
@@ -25136,7 +25148,7 @@ html[data-site-theme='light'] :is(
   .client-intake-shell,
   .reviews-dashboard-shell
 ) {
-  background: #e3e1dc !important;
+  background: #f7f5f0 !important;
   color: var(--text);
 }
 
@@ -25322,7 +25334,7 @@ html[data-site-theme='light'] .client-intake-list-intro strong {
   min-height: 100vh;
   background: var(--panel-canvas) !important;
   color: var(--panel-ink);
-  font-family: 'Public Sans', 'Segoe UI', sans-serif;
+  font-family: var(--fonte-ui);
 }
 
 .panel-v3 :is(button, input, textarea, select) {
@@ -26119,10 +26131,10 @@ html[data-site-theme='light'] .client-intake-list-intro strong {
 html[data-site-theme='dark'] .panel-v3 {
   --panel-canvas: #101113;
   --panel-surface: #18191d;
-  --panel-surface-soft: #202126;
-  --panel-surface-muted: #2a2b31;
-  --panel-border: #35363d;
-  --panel-border-strong: #494a53;
+  --panel-surface-soft: #22211f;
+  --panel-surface-muted: #2d2b29;
+  --panel-border: #383633;
+  --panel-border-strong: #4c4a46;
   --panel-ink: var(--dark-ui-text);
   --panel-muted: var(--dark-ui-muted);
   --panel-subtle: var(--dark-ui-muted);
@@ -26167,7 +26179,7 @@ html[data-site-theme='dark'] .panel-v3 .agenda-modern-action.is-danger {
 
 html[data-site-theme='dark'] .panel-v3 .ref-panel-chart-gridline,
 html[data-site-theme='dark'] .panel-v3 .dashboard-neo-chart-gridline {
-  stroke: #35363d;
+  stroke: #383633;
 }
 
 html[data-site-theme='dark'] .panel-v3 .ref-panel-donut span {
@@ -26745,30 +26757,30 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
   --site-panel-rgb: 255, 255, 255;
   --site-panel-soft: #f8fafb;
   --site-panel-soft-rgb: 248, 250, 251;
-  --site-panel-elevated: #e9eef0;
+  --site-panel-elevated: #eeedea;
   --site-panel-elevated-rgb: 233, 238, 240;
   --site-accent: #bb8427;
   --site-accent-rgb: 187, 132, 39;
   --site-accent-strong: #d7a648;
   --site-accent-strong-rgb: 215, 166, 72;
-  --site-accent-deep: #815615;
+  --site-accent-deep: #7a5a16;
   --site-accent-deep-rgb: 129, 86, 21;
   --site-accent-contrast: #231a0d;
   --site-accent-soft: rgba(187, 132, 39, 0.12);
   --site-accent-line: rgba(187, 132, 39, 0.36);
   --site-accent-line-strong: rgba(187, 132, 39, 0.56);
-  --text: #1c272c;
-  --muted: #68767d;
-  --line: #dde4e7;
-  --route-line: #e2e8eb;
+  --text: #28251f;
+  --muted: #78746b;
+  --line: #e5e3df;
+  --route-line: #e8e7e3;
   --route-line-gold: rgba(187, 132, 39, 0.38);
   --route-panel: #ffffff;
-  --route-muted: #68767d;
-  --shadow: 0 14px 34px rgba(26, 38, 44, 0.07);
+  --route-muted: #78746b;
+  --shadow: 0 14px 34px rgba(39, 36, 29, 0.07);
   min-height: 100vh;
   background: #f4f6f7 !important;
-  color: #1c272c;
-  font-family: 'Public Sans', 'Inter', 'Segoe UI', sans-serif;
+  color: #28251f;
+  font-family: var(--fonte-ui);
 }
 
 .dashboard-reference-layout .ref-panel-shell,
@@ -26783,7 +26795,7 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
 .dashboard-reference-layout .budget-modern-shell,
 .dashboard-reference-layout .dashboard-neo-shell {
   background: #f4f6f7 !important;
-  color: #1c272c;
+  color: #28251f;
 }
 
 .dashboard-reference-layout .page-title,
@@ -26794,7 +26806,7 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
 .dashboard-reference-layout .reviews-dashboard-hero h1,
 .dashboard-reference-layout .dashboard-neo-heading h1,
 .dashboard-reference-layout .subscription-hero h1 {
-  font-family: 'Public Sans', 'Inter', 'Segoe UI', sans-serif;
+  font-family: var(--fonte-ui);
   font-weight: 750;
   letter-spacing: -0.045em;
 }
@@ -26814,8 +26826,8 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
 .dashboard-reference-layout .ref-panel-sidebar {
   width: 248px;
   border-right: 1px solid rgba(255, 255, 255, 0.08);
-  background: #172126 !important;
-  box-shadow: 12px 0 32px rgba(18, 28, 32, 0.08);
+  background: #23201a !important;
+  box-shadow: 12px 0 32px rgba(29, 26, 21, 0.08);
 }
 
 .dashboard-reference-layout .ref-panel-shell.is-collapsed .ref-panel-sidebar {
@@ -26851,7 +26863,7 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
 }
 
 .dashboard-reference-layout .ref-panel-user .ref-panel-avatar::after {
-  border-color: #172126;
+  border-color: #23201a;
 }
 
 .dashboard-reference-layout .ref-panel-nav {
@@ -26910,18 +26922,18 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
 .dashboard-reference-layout .ref-panel-topbar {
   height: 70px;
   padding-inline: 2rem;
-  border-color: #e1e7e9;
+  border-color: #e7e6e2;
   background: rgba(255, 255, 255, 0.92);
-  box-shadow: 0 1px 0 rgba(20, 34, 40, 0.02);
+  box-shadow: 0 1px 0 rgba(35, 31, 23, 0.02);
 }
 
 .dashboard-reference-layout .ref-panel-search,
 .dashboard-reference-layout .ref-panel-date,
 .dashboard-reference-layout .ref-panel-bell,
 .dashboard-reference-layout .ref-panel-account {
-  border-color: #e0e6e8;
+  border-color: #e6e5e1;
   background: #ffffff;
-  color: #627077;
+  color: #726e65;
   box-shadow: none;
 }
 
@@ -26931,7 +26943,7 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
 }
 
 .dashboard-reference-layout .ref-panel-search input {
-  color: #202b30;
+  color: #2c2923;
 }
 
 .dashboard-reference-layout .ref-panel-account {
@@ -26939,7 +26951,7 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
 }
 
 .dashboard-reference-layout .ref-panel-account strong {
-  color: #26343a;
+  color: #353129;
 }
 
 .dashboard-reference-layout .ref-panel-content {
@@ -26983,10 +26995,10 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
 .dashboard-reference-layout .client-intake-secondary,
 .dashboard-reference-layout .dashboard-neo-ghost {
   min-height: 2.65rem;
-  border: 1px solid #dce4e6;
+  border: 1px solid #e5e3df;
   border-radius: 0.62rem;
   background: #ffffff;
-  color: #33434a;
+  color: #454038;
   box-shadow: none;
   font-size: 0.85rem;
   font-weight: 700;
@@ -26998,16 +27010,16 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
 .dashboard-reference-layout .agenda-modern-icon-button:hover,
 .dashboard-reference-layout .client-intake-secondary:hover,
 .dashboard-reference-layout .dashboard-neo-ghost:hover {
-  border-color: #c6d0d4;
+  border-color: #d1cec9;
   background: #f8fafb;
-  color: #1d2b30;
+  color: #2c2921;
   transform: none;
 }
 
 .dashboard-reference-layout .field-label,
 .dashboard-reference-layout .budget-modern-field > span,
 .dashboard-reference-layout .client-intake-field > span {
-  color: #4e5d64;
+  color: #5f5a52;
   font-size: 0.72rem;
   font-weight: 750;
   letter-spacing: 0.02em;
@@ -27023,10 +27035,10 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
 .dashboard-reference-layout .client-intake-field select,
 .dashboard-reference-layout .client-intake-field textarea {
   min-height: 2.7rem;
-  border-color: #dbe3e6;
+  border-color: #e4e1dd;
   border-radius: 0.58rem;
   background: #ffffff;
-  color: #223037;
+  color: #322e25;
   box-shadow: none;
 }
 
@@ -27063,10 +27075,10 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
 .dashboard-reference-layout .opportunity-empty,
 .dashboard-reference-layout .agenda-modern-empty-state,
 .dashboard-reference-layout .reviews-dashboard-empty {
-  border: 1px dashed #ccd7da;
+  border: 1px dashed #d7d5cf;
   border-radius: 0.85rem;
   background: #fbfcfc;
-  color: #69777e;
+  color: #79756c;
 }
 
 /* Cabeçalhos e listas usadas por várias rotas ----------------------------- */
@@ -27095,14 +27107,14 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
 
 .dashboard-reference-layout.panel-flat-language .page-intro-main .page-title {
   margin-top: 0.45rem;
-  color: #1d2a30;
+  color: #2b2820;
   font-size: clamp(1.75rem, 2.8vw, 2.45rem);
   line-height: 1.08;
 }
 
 .dashboard-reference-layout.panel-flat-language .page-intro-main .page-copy {
   margin-top: 0.55rem;
-  color: #68767d;
+  color: #78746b;
   font-size: 0.94rem;
   line-height: 1.55;
 }
@@ -27121,14 +27133,14 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
 .dashboard-reference-layout.panel-flat-language .page-intro-stat {
   min-height: 0;
   padding: 1rem 1.1rem !important;
-  border: 1px solid #e0e7e9;
+  border: 1px solid #e7e5e2;
   border-radius: 0.85rem;
   background: #ffffff;
-  box-shadow: 0 5px 15px rgba(24, 37, 42, 0.035);
+  box-shadow: 0 5px 15px rgba(38, 34, 27, 0.035);
 }
 
 .dashboard-reference-layout.panel-flat-language .page-intro-stat .metric-value {
-  color: #26343a;
+  color: #353129;
   font-size: 1.65rem;
 }
 
@@ -27137,10 +27149,10 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
 .dashboard-reference-layout .list-surface,
 .dashboard-reference-layout .notification-surface {
   padding: 1.35rem !important;
-  border: 1px solid #e0e7e9;
+  border: 1px solid #e7e5e2;
   border-radius: 1rem !important;
   background: #ffffff;
-  box-shadow: 0 7px 18px rgba(24, 37, 42, 0.04);
+  box-shadow: 0 7px 18px rgba(38, 34, 27, 0.04);
   backdrop-filter: none;
 }
 
@@ -27182,10 +27194,10 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
 .dashboard-reference-layout .dashboard-neo-frame,
 .dashboard-reference-layout .dashboard-neo-card,
 .dashboard-reference-layout .dashboard-neo-panel {
-  border: 1px solid #e0e7e9;
+  border: 1px solid #e7e5e2;
   border-radius: 1rem;
   background: #ffffff;
-  box-shadow: 0 7px 18px rgba(24, 37, 42, 0.04);
+  box-shadow: 0 7px 18px rgba(38, 34, 27, 0.04);
 }
 
 .dashboard-reference-layout .dashboard-neo-toolbar {
@@ -27197,10 +27209,10 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
 .dashboard-reference-layout .dashboard-neo-range,
 .dashboard-reference-layout .dashboard-neo-select,
 .dashboard-reference-layout .dashboard-neo-nav {
-  border-color: #dce4e6;
+  border-color: #e5e3df;
   border-radius: 0.6rem;
   background: #ffffff;
-  color: #53636a;
+  color: #656058;
 }
 
 .dashboard-reference-layout .dashboard-neo-frame {
@@ -27208,7 +27220,7 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
 }
 
 .dashboard-reference-layout .dashboard-neo-heading h1 {
-  color: #1f2d33;
+  color: #2e2a22;
   font-size: clamp(1.65rem, 3vw, 2.3rem);
 }
 
@@ -27216,7 +27228,7 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
 .dashboard-reference-layout .dashboard-neo-card-label,
 .dashboard-reference-layout .dashboard-neo-panel-head p,
 .dashboard-reference-layout .dashboard-neo-mini-title {
-  color: #718087;
+  color: #827d75;
 }
 
 .dashboard-reference-layout .dashboard-neo-metrics {
@@ -27231,7 +27243,7 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
 .dashboard-reference-layout .dashboard-neo-card strong,
 .dashboard-reference-layout .dashboard-neo-panel h2,
 .dashboard-reference-layout .dashboard-neo-panel h3 {
-  color: #26343a;
+  color: #353129;
 }
 
 .dashboard-reference-layout .dashboard-neo-card-top > span,
@@ -27246,17 +27258,17 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
 }
 
 .dashboard-reference-layout .dashboard-neo-table th {
-  color: #718087;
+  color: #827d75;
   font-size: 0.72rem;
 }
 
 .dashboard-reference-layout .dashboard-neo-table td {
   border-color: #edf0f1;
-  color: #33434a;
+  color: #454038;
 }
 
 .dashboard-reference-layout .dashboard-neo-chart-gridline {
-  stroke: #e4eaec;
+  stroke: #eae9e5;
 }
 
 .dashboard-reference-layout .dashboard-neo-chart-line,
@@ -27286,11 +27298,11 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
   gap: 0.45rem;
   overflow: hidden;
   padding: 0.9rem;
-  border: 1px solid #dfe6e8;
+  border: 1px solid #e6e4e1;
   border-radius: 0.9rem;
   background: #fbfcfc;
-  color: #26343a;
-  box-shadow: 0 7px 18px rgba(24, 37, 42, 0.04);
+  color: #353129;
+  box-shadow: 0 7px 18px rgba(38, 34, 27, 0.04);
   text-decoration: none;
   transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
 }
@@ -27301,7 +27313,7 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
 
 .dashboard-reference-layout .dashboard-neo-sponsor:hover {
   border-color: #c89843;
-  box-shadow: 0 12px 24px rgba(24, 37, 42, 0.1);
+  box-shadow: 0 12px 24px rgba(38, 34, 27, 0.1);
   transform: translateY(-2px);
 }
 
@@ -27327,7 +27339,7 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
   display: grid;
   place-items: center;
   overflow: hidden;
-  border: 1px solid #e3e9eb;
+  border: 1px solid #e9e8e4;
   border-radius: 0.72rem;
   background: #fff4dd;
   color: #9b6816;
@@ -27336,7 +27348,7 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
 .dashboard-reference-layout .dashboard-neo-sponsor-media {
   position: absolute;
   inset: 0;
-  background: #172126;
+  background: #23201a;
 }
 
 .dashboard-reference-layout .dashboard-neo-sponsor-media :is(img, video) {
@@ -27364,7 +27376,7 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
 .dashboard-reference-layout .dashboard-neo-sponsor-content > strong {
   display: -webkit-box;
   overflow: hidden;
-  color: #26343a;
+  color: #353129;
   font-size: 0.92rem;
   font-weight: 800;
   line-height: 1.2;
@@ -27376,7 +27388,7 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
   display: -webkit-box;
   overflow: hidden;
   margin: 0;
-  color: #68767d;
+  color: #78746b;
   font-size: 0.74rem;
   line-height: 1.36;
   -webkit-box-orient: vertical;
@@ -27391,8 +27403,8 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
 }
 
 .dashboard-reference-layout .dashboard-neo-sponsor.has-media {
-  border-color: rgba(23, 33, 38, 0.26);
-  background: #172126;
+  border-color: rgba(35, 32, 26, 0.26);
+  background: #23201a;
   color: #ffffff;
 }
 
@@ -27400,7 +27412,7 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgba(11, 18, 21, 0.05) 20%, rgba(11, 18, 21, 0.9) 100%);
+  background: linear-gradient(180deg, rgba(18, 16, 12, 0.05) 20%, rgba(18, 16, 12, 0.9) 100%);
 }
 
 .dashboard-reference-layout .dashboard-neo-sponsor.has-media .dashboard-neo-sponsor-label,
@@ -27438,10 +27450,10 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
 .dashboard-reference-layout .marketplace-proposal,
 .dashboard-reference-layout .budget-modern-calculator-card,
 .dashboard-reference-layout .budget-modern-summary-panel {
-  border: 1px solid #e0e7e9;
+  border: 1px solid #e7e5e2;
   border-radius: 1rem;
   background: #ffffff;
-  box-shadow: 0 7px 18px rgba(24, 37, 42, 0.04);
+  box-shadow: 0 7px 18px rgba(38, 34, 27, 0.04);
 }
 
 .dashboard-reference-layout .agenda-modern-hero,
@@ -27453,14 +27465,14 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
 .dashboard-reference-layout .agenda-modern-hero h1,
 .dashboard-reference-layout .client-intake-form-head h2,
 .dashboard-reference-layout .budget-modern-topbar-copy h1 {
-  color: #1f2d33;
+  color: #2e2a22;
   font-size: clamp(1.55rem, 2.8vw, 2.2rem);
 }
 
 .dashboard-reference-layout .agenda-modern-hero-copy > p,
 .dashboard-reference-layout .client-intake-form-head span,
 .dashboard-reference-layout .budget-modern-topbar-copy p {
-  color: #68767d;
+  color: #78746b;
 }
 
 .dashboard-reference-layout .agenda-modern-hero-metrics,
@@ -27472,7 +27484,7 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
 .dashboard-reference-layout .client-intake-stat-grid article {
   min-height: 0;
   padding: 0.9rem;
-  border: 1px solid #e4eaec;
+  border: 1px solid #eae9e5;
   border-radius: 0.75rem;
   background: #fbfcfc;
 }
@@ -27488,7 +27500,7 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
 .dashboard-reference-layout .agenda-modern-day,
 .dashboard-reference-layout .agenda-modern-appointment,
 .dashboard-reference-layout .client-intake-client-card {
-  border-color: #e1e8ea;
+  border-color: #e8e6e3;
   background: #ffffff;
 }
 
@@ -27511,7 +27523,7 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
 .dashboard-reference-layout .opportunity-filter-tabs {
   gap: 0.35rem;
   padding: 0.3rem;
-  border: 1px solid #dfe6e8;
+  border: 1px solid #e6e4e1;
   border-radius: 0.72rem;
   background: #ffffff;
 }
@@ -27521,7 +27533,7 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
   padding-inline: 0.85rem;
   border: 0;
   border-radius: 0.5rem;
-  color: #65757c;
+  color: #76726a;
   font-size: 0.8rem;
 }
 
@@ -27540,8 +27552,8 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
 }
 
 .dashboard-reference-layout .opportunity-row:hover {
-  border-color: #cbd6d9;
-  box-shadow: 0 10px 22px rgba(24, 37, 42, 0.06);
+  border-color: #d6d4ce;
+  box-shadow: 0 10px 22px rgba(38, 34, 27, 0.06);
 }
 
 .dashboard-reference-layout .opportunity-icon {
@@ -27552,10 +27564,10 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
 
 .dashboard-reference-layout .opportunity-meta span,
 .dashboard-reference-layout .opportunity-tags span {
-  border: 1px solid #e3e9eb;
+  border: 1px solid #e9e8e4;
   border-radius: 999px;
   background: #f8fafb;
-  color: #63737a;
+  color: #747068;
 }
 
 /* Orçamentos --------------------------------------------------------------- */
@@ -27565,15 +27577,15 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
 
 .dashboard-reference-layout .budget-modern-topbar {
   padding: 0 0 1.1rem;
-  border-bottom: 1px solid #dfe6e8;
+  border-bottom: 1px solid #e6e4e1;
   background: transparent;
 }
 
 .dashboard-reference-layout .budget-modern-back-button {
-  border: 1px solid #dce4e6;
+  border: 1px solid #e5e3df;
   border-radius: 0.58rem;
   background: #ffffff;
-  color: #43535a;
+  color: #555048;
 }
 
 .dashboard-reference-layout .budget-modern-stepper,
@@ -27581,7 +27593,7 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
 .dashboard-reference-layout .budget-modern-environment,
 .dashboard-reference-layout .budget-modern-payment-box,
 .dashboard-reference-layout .budget-modern-client-box {
-  border-color: #e3e9eb;
+  border-color: #e9e8e4;
   background: #fbfcfc;
 }
 
@@ -27603,7 +27615,7 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
 
 .dashboard-reference-layout .budget-modern-mode-switch,
 .dashboard-reference-layout .budget-modern-client-choice {
-  border-color: #dde5e7;
+  border-color: #e6e4e0;
   background: #ffffff;
 }
 
@@ -27623,10 +27635,10 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
 .dashboard-reference-layout .support-shell,
 .dashboard-reference-layout .support-message,
 .dashboard-reference-layout .installer-app-download {
-  border: 1px solid #e0e7e9;
+  border: 1px solid #e7e5e2;
   border-radius: 1rem;
   background: #ffffff;
-  box-shadow: 0 7px 18px rgba(24, 37, 42, 0.04);
+  box-shadow: 0 7px 18px rgba(38, 34, 27, 0.04);
 }
 
 .dashboard-reference-layout .reviews-dashboard-hero,
@@ -27636,14 +27648,14 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
 
 .dashboard-reference-layout .reviews-dashboard-hero h1,
 .dashboard-reference-layout .subscription-hero h1 {
-  color: #1f2d33;
+  color: #2e2a22;
   font-size: clamp(1.65rem, 2.8vw, 2.35rem);
 }
 
 .dashboard-reference-layout .reviews-dashboard-hero-copy > span,
 .dashboard-reference-layout .subscription-hero p,
 .dashboard-reference-layout .reviews-dashboard-panel-head p {
-  color: #68767d;
+  color: #78746b;
 }
 
 .dashboard-reference-layout .reviews-dashboard-score-card {
@@ -27676,9 +27688,9 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
 
 .dashboard-reference-layout .reviews-filter-tabs button,
 .dashboard-reference-layout .settings-segment button {
-  border-color: #dce4e6;
+  border-color: #e5e3df;
   background: #ffffff;
-  color: #64747b;
+  color: #757169;
 }
 
 .dashboard-reference-layout .reviews-filter-tabs button.is-active,
@@ -27692,12 +27704,12 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
 .dashboard-reference-layout .settings-control-block,
 .dashboard-reference-layout .plan-usage,
 .dashboard-reference-layout .pro-feature-notice {
-  border-color: #e1e8ea;
+  border-color: #e8e6e3;
   background: #f8fafb;
 }
 
 .dashboard-reference-layout .installer-app-download {
-  color: #26343a;
+  color: #353129;
 }
 
 .dashboard-reference-layout .installer-app-download-copy h2,
@@ -27706,7 +27718,7 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
 }
 
 .dashboard-reference-layout .installer-app-download-copy p {
-  color: #68767d;
+  color: #78746b;
 }
 
 /* Ajustes de leitura e telas pequenas ------------------------------------- */
@@ -27735,7 +27747,7 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
 
   .dashboard-reference-layout .ref-panel-mobile-header {
     min-height: 4rem;
-    border-color: #e1e7e9;
+    border-color: #e7e6e2;
     background: rgba(255, 255, 255, 0.95);
   }
 
@@ -27810,10 +27822,10 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
 .dashboard-reference-layout .installer-app-page-header,
 .dashboard-reference-layout .installer-app-download--page,
 .dashboard-reference-layout .installer-app-page-notes article {
-  border: 1px solid #dde4e7 !important;
+  border: 1px solid #e5e3df !important;
   border-radius: 0.9rem;
   background: #ffffff !important;
-  box-shadow: 0 10px 26px rgba(26, 38, 44, 0.055) !important;
+  box-shadow: 0 10px 26px rgba(39, 36, 29, 0.055) !important;
 }
 
 .dashboard-reference-layout .subscription-v3-hero {
@@ -27843,7 +27855,7 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
   border: 1px solid rgba(187, 132, 39, 0.3);
   border-radius: 999px;
   background: rgba(187, 132, 39, 0.1);
-  color: #815615 !important;
+  color: #7a5a16 !important;
   font-size: 0.68rem;
   font-weight: 800;
   letter-spacing: 0.06em;
@@ -27853,7 +27865,7 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
 .dashboard-reference-layout .installer-app-page-header h1,
 .dashboard-reference-layout .installer-app-download-copy h2 {
   margin: 0.55rem 0;
-  color: #1c272c !important;
+  color: #28251f !important;
   font-size: clamp(1.55rem, 2.5vw, 2.2rem);
   font-weight: 780;
   letter-spacing: -0.045em;
@@ -27864,7 +27876,7 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
 .dashboard-reference-layout .subscription-v3-plan-description,
 .dashboard-reference-layout .installer-app-page-header p,
 .dashboard-reference-layout .installer-app-download-copy p {
-  color: #68767d !important;
+  color: #78746b !important;
   line-height: 1.58;
 }
 
@@ -27874,7 +27886,7 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
 }
 
 .dashboard-reference-layout .subscription-v3-hero-points span {
-  color: #405058 !important;
+  color: #524d45 !important;
   font-size: 0.82rem;
 }
 
@@ -27918,11 +27930,11 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
 .dashboard-reference-layout .subscription-v3-usage h2,
 .dashboard-reference-layout .subscription-v3-pro-active h2,
 .dashboard-reference-layout .subscription-v3-pending h2 {
-  color: #1c272c !important;
+  color: #28251f !important;
 }
 
 .dashboard-reference-layout .subscription-v3-price {
-  color: #1c272c !important;
+  color: #28251f !important;
 }
 
 .dashboard-reference-layout .subscription-v3-features {
@@ -27932,7 +27944,7 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
 }
 
 .dashboard-reference-layout .subscription-v3-features li {
-  color: #4b5b62 !important;
+  color: #5d5850 !important;
   font-size: 0.86rem;
 }
 
@@ -27940,7 +27952,7 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
 .dashboard-reference-layout .subscription-v3-pro-badge {
   border-color: #e1c076 !important;
   background: #fff4d8 !important;
-  color: #815615 !important;
+  color: #7a5a16 !important;
 }
 
 .dashboard-reference-layout .subscription-v3-primary,
@@ -27958,10 +27970,10 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
 .dashboard-reference-layout .subscription-v3-profile-link,
 .dashboard-reference-layout .installer-app-download-button--ios {
   min-height: 2.7rem;
-  border: 1px solid #dce4e6 !important;
+  border: 1px solid #e5e3df !important;
   border-radius: 0.62rem !important;
   background: #ffffff !important;
-  color: #33434a !important;
+  color: #454038 !important;
   box-shadow: none !important;
   font-weight: 700;
 }
@@ -27975,12 +27987,12 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
 .dashboard-reference-layout .subscription-v3-usage-item,
 .dashboard-reference-layout .subscription-v3-payment-methods,
 .dashboard-reference-layout .subscription-v3-pending-body {
-  border-color: #e1e7e9 !important;
+  border-color: #e7e6e2 !important;
   background: #f8fafb !important;
 }
 
 .dashboard-reference-layout .subscription-v3-usage-track {
-  background: #e7edef !important;
+  background: #edece8 !important;
 }
 
 .dashboard-reference-layout .subscription-v3-usage-track span {
@@ -27988,7 +28000,7 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
 }
 
 .dashboard-reference-layout .subscription-v3-footer {
-  color: #77858b !important;
+  color: #87837b !important;
   text-align: left;
 }
 
@@ -28007,9 +28019,9 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
 
 .dashboard-reference-layout .installer-app-page-status {
   flex: 0 0 auto;
-  border-color: #d8e2e4 !important;
+  border-color: #e2e0db !important;
   background: #f8fafb !important;
-  color: #4b5b62 !important;
+  color: #5d5850 !important;
 }
 
 .dashboard-reference-layout .installer-app-page-status i {
@@ -28026,19 +28038,19 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
 
 .dashboard-reference-layout .installer-app-download-visual {
   min-height: 178px;
-  border: 1px solid #e2e8eb;
+  border: 1px solid #e8e7e3;
   border-radius: 0.72rem;
   background: #f5f8f9 !important;
 }
 
 .dashboard-reference-layout .installer-app-download-phone {
-  border-color: #243238 !important;
-  background: #172126 !important;
-  box-shadow: 0 12px 24px rgba(23, 33, 38, 0.18) !important;
+  border-color: #332f27 !important;
+  background: #23201a !important;
+  box-shadow: 0 12px 24px rgba(35, 32, 26, 0.18) !important;
 }
 
 .dashboard-reference-layout .installer-app-download-meta {
-  color: #68767d !important;
+  color: #78746b !important;
 }
 
 .dashboard-reference-layout .installer-app-download-actions {
@@ -28057,11 +28069,11 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
 }
 
 .dashboard-reference-layout .installer-app-page-notes :is(strong, p) {
-  color: #26353b !important;
+  color: #37332a !important;
 }
 
 .dashboard-reference-layout .installer-app-page-notes p {
-  color: #68767d !important;
+  color: #78746b !important;
 }
 
 .dashboard-reference-layout .settings-layout,
@@ -28077,18 +28089,18 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
 .dashboard-reference-layout .settings-control-block,
 .dashboard-reference-layout .settings-save-state,
 .dashboard-reference-layout .settings-shortcuts a {
-  border-color: #e0e7e9 !important;
+  border-color: #e7e5e2 !important;
   background: #f8fafb !important;
-  color: #314149 !important;
+  color: #433e36 !important;
 }
 
 .dashboard-reference-layout .settings-segment {
-  border-color: #dfe6e8 !important;
+  border-color: #e6e4e1 !important;
   background: #ffffff !important;
 }
 
 .dashboard-reference-layout .settings-segment button.is-active {
-  background: #223137 !important;
+  background: #332f26 !important;
   color: #ffffff !important;
 }
 
@@ -28099,14 +28111,14 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
 
 .dashboard-reference-layout .support-message-list,
 .dashboard-reference-layout .support-conversation-list {
-  border-color: #e1e7e9 !important;
+  border-color: #e7e6e2 !important;
   background: #f8fafb !important;
 }
 
 .dashboard-reference-layout .support-conversation-item,
 .dashboard-reference-layout .support-idea-card,
 .dashboard-reference-layout .support-message {
-  border-color: #e1e7e9 !important;
+  border-color: #e7e6e2 !important;
   background: #ffffff !important;
   box-shadow: none !important;
 }
@@ -28119,13 +28131,13 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
 
 .dashboard-reference-layout .support-message :is(p, strong),
 .dashboard-reference-layout .support-idea-card :is(p, strong) {
-  color: #33434a !important;
+  color: #454038 !important;
 }
 
 .dashboard-reference-layout .support-message-time,
 .dashboard-reference-layout .support-conversation-last,
 .dashboard-reference-layout .support-idea-meta {
-  color: #77858b !important;
+  color: #87837b !important;
 }
 
 @media (max-width: 860px) {
@@ -28177,10 +28189,10 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
   gap: 1rem;
   min-height: 0;
   padding: 1.15rem 1.25rem;
-  border: 1px solid #e0e7e9;
+  border: 1px solid #e7e5e2;
   border-radius: 0.9rem;
   background: #ffffff;
-  box-shadow: 0 7px 18px rgba(24, 37, 42, 0.04);
+  box-shadow: 0 7px 18px rgba(38, 34, 27, 0.04);
 }
 
 .dashboard-reference-layout.installer-workspace .client-intake-topbar-copy {
@@ -28189,7 +28201,7 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
 
 .dashboard-reference-layout.installer-workspace .client-intake-topbar-copy h1 {
   margin: 0;
-  color: #1f2d33;
+  color: #2e2a22;
   font-size: clamp(1.4rem, 2.2vw, 1.85rem);
   font-weight: 750;
   letter-spacing: -0.035em;
@@ -28197,7 +28209,7 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
 
 .dashboard-reference-layout.installer-workspace .client-intake-topbar-copy p {
   margin: 0.28rem 0 0;
-  color: #68767d;
+  color: #78746b;
   font-size: 0.88rem;
 }
 
@@ -28244,19 +28256,19 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
 
 /* Dashboard: acabamento claro, discreto e azul-turquesa. */
 .dashboard-reference-layout .ref-panel-shell.is-dashboard-aqua {
-  --dashboard-aqua: #3197aa;
-  --dashboard-aqua-deep: #217c8d;
-  --dashboard-aqua-soft: #e8f7f9;
-  --dashboard-aqua-line: #b9e1e7;
-  --dashboard-aqua-ink: #25333c;
-  --dashboard-aqua-muted: #66757d;
+  --dashboard-aqua: #ad8534;
+  --dashboard-aqua-deep: #7a5a16;
+  --dashboard-aqua-soft: #f7f3ed;
+  --dashboard-aqua-line: #e8d8ba;
+  --dashboard-aqua-ink: #353028;
+  --dashboard-aqua-muted: #77726a;
   background: #f6f8f9 !important;
 }
 
 .dashboard-reference-layout .ref-panel-shell.is-dashboard-aqua .ref-panel-sidebar {
-  border-right-color: #e8edef;
+  border-right-color: #edece9;
   background: #ffffff !important;
-  box-shadow: 10px 0 26px rgba(35, 55, 62, 0.035);
+  box-shadow: 10px 0 26px rgba(56, 51, 43, 0.035);
 }
 
 .dashboard-reference-layout .ref-panel-shell.is-dashboard-aqua .ref-panel-brand {
@@ -28266,11 +28278,11 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
 .dashboard-reference-layout .ref-panel-shell.is-dashboard-aqua .ref-panel-brand button,
 .dashboard-reference-layout .ref-panel-shell.is-dashboard-aqua .ref-panel-nav-link,
 .dashboard-reference-layout .ref-panel-shell.is-dashboard-aqua .ref-panel-logout {
-  color: #607078;
+  color: #716d65;
 }
 
 .dashboard-reference-layout .ref-panel-shell.is-dashboard-aqua .ref-panel-user {
-  border-color: #e8eef0;
+  border-color: #eeede9;
   background: #fbfcfc;
 }
 
@@ -28281,7 +28293,7 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
 
 .dashboard-reference-layout .ref-panel-shell.is-dashboard-aqua .ref-panel-user small,
 .dashboard-reference-layout .ref-panel-shell.is-dashboard-aqua .ref-panel-nav-block p {
-  color: #8a989f;
+  color: #9a958d;
 }
 
 .dashboard-reference-layout .ref-panel-shell.is-dashboard-aqua .ref-panel-user .ref-panel-avatar::after {
@@ -28291,12 +28303,12 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
 .dashboard-reference-layout .ref-panel-shell.is-dashboard-aqua .ref-panel-nav-link:hover,
 .dashboard-reference-layout .ref-panel-shell.is-dashboard-aqua .ref-panel-logout:hover {
   color: var(--dashboard-aqua-deep);
-  background: #f0fafb;
+  background: #faf7f3;
 }
 
 .dashboard-reference-layout .ref-panel-shell.is-dashboard-aqua .ref-panel-nav-link.is-active {
   color: var(--dashboard-aqua-deep);
-  background: linear-gradient(90deg, #e3f6f8, #f3fbfc);
+  background: linear-gradient(90deg, #f6f2e9, #fbf9f6);
 }
 
 .dashboard-reference-layout .ref-panel-shell.is-dashboard-aqua .ref-panel-nav-link.is-active::before {
@@ -28315,7 +28327,7 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
 .dashboard-reference-layout .ref-panel-shell.is-dashboard-aqua .ref-panel-topbar,
 .dashboard-reference-layout .ref-panel-shell.is-dashboard-aqua .ref-panel-mobile-header,
 .dashboard-reference-layout .ref-panel-shell.is-dashboard-aqua .ref-panel-bottom-nav {
-  border-color: #e8edef;
+  border-color: #edece9;
   background: rgba(255, 255, 255, 0.95);
 }
 
@@ -28325,15 +28337,15 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
   .ref-panel-bell,
   .ref-panel-account
 ) {
-  border-color: #e4ecee;
+  border-color: #edebe7;
   background: #ffffff;
-  color: #607078;
+  color: #716d65;
 }
 
 .dashboard-reference-layout .dashboard-aqua-theme {
   --site-accent: var(--dashboard-aqua);
   --site-accent-rgb: 49, 151, 170;
-  --site-accent-strong: #55b5c4;
+  --site-accent-strong: #c7a258;
   --site-accent-deep: var(--dashboard-aqua-deep);
   --site-accent-soft: var(--dashboard-aqua-soft);
   background: #f6f8f9 !important;
@@ -28341,10 +28353,10 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
 }
 
 .dashboard-reference-layout .dashboard-aqua-theme .dashboard-neo-frame {
-  border-color: #e9eff0;
+  border-color: #efedeb;
   border-radius: 1.25rem;
   background: #ffffff;
-  box-shadow: 0 10px 28px rgba(35, 55, 62, 0.055);
+  box-shadow: 0 10px 28px rgba(56, 51, 43, 0.055);
 }
 
 .dashboard-reference-layout .dashboard-aqua-theme .dashboard-neo-heading h1,
@@ -28369,9 +28381,9 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
 
 .dashboard-reference-layout .dashboard-aqua-theme .dashboard-neo-card,
 .dashboard-reference-layout .dashboard-aqua-theme .dashboard-neo-panel {
-  border-color: #e8eff1;
+  border-color: #efedea;
   border-radius: 1rem;
-  box-shadow: 0 4px 14px rgba(35, 55, 62, 0.045);
+  box-shadow: 0 4px 14px rgba(56, 51, 43, 0.045);
 }
 
 .dashboard-reference-layout .dashboard-aqua-theme .dashboard-neo-card {
@@ -28381,9 +28393,9 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
 .dashboard-reference-layout .dashboard-aqua-theme .dashboard-neo-card-top > span,
 .dashboard-reference-layout .dashboard-aqua-theme .dashboard-neo-metric-icon,
 .dashboard-reference-layout .dashboard-aqua-theme .dashboard-neo-icon {
-  border: 1px solid #d5eff2;
+  border: 1px solid #eeeae1;
   border-radius: 50%;
-  background: #eaf8fa;
+  background: #f9f5ef;
   color: var(--dashboard-aqua);
   box-shadow: none;
 }
@@ -28395,7 +28407,7 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
 
 .dashboard-reference-layout .dashboard-aqua-theme .plan-usage,
 .dashboard-reference-layout .dashboard-aqua-theme .pro-feature-notice {
-  border-color: #e6edef !important;
+  border-color: #edebe8 !important;
   background: #fbfcfc !important;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8);
 }
@@ -28406,15 +28418,15 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
 }
 
 .dashboard-reference-layout .dashboard-aqua-theme .plan-usage-track {
-  background: #e7f1f3 !important;
+  background: #f1efea !important;
 }
 
 .dashboard-reference-layout .dashboard-aqua-theme .plan-usage-progress {
-  background: linear-gradient(90deg, var(--dashboard-aqua), #6bc4d0) !important;
+  background: linear-gradient(90deg, var(--dashboard-aqua), #d4b26f) !important;
 }
 
 .dashboard-reference-layout .dashboard-aqua-theme .dashboard-neo-chart-gridline {
-  stroke: #e3ecee;
+  stroke: #eceae6;
 }
 
 .dashboard-reference-layout .dashboard-aqua-theme .dashboard-neo-chart-line,
@@ -28423,7 +28435,7 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
 }
 
 .dashboard-reference-layout .dashboard-aqua-theme .dashboard-neo-chart-area {
-  fill: rgba(49, 151, 170, 0.13);
+  fill: rgba(173, 133, 52, 0.13);
 }
 
 .dashboard-reference-layout .dashboard-aqua-theme .dashboard-neo-view-tab.is-active,
@@ -28431,18 +28443,18 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
   border-color: var(--dashboard-aqua-deep);
   background: var(--dashboard-aqua);
   color: #ffffff;
-  box-shadow: 0 7px 16px rgba(49, 151, 170, 0.16);
+  box-shadow: 0 7px 16px rgba(173, 133, 52, 0.16);
 }
 
 .dashboard-reference-layout .dashboard-aqua-theme .dashboard-neo-sponsor {
-  border-color: #dcecef;
+  border-color: #ece8e1;
   background: #fbfefe;
-  box-shadow: 0 4px 14px rgba(35, 55, 62, 0.045);
+  box-shadow: 0 4px 14px rgba(56, 51, 43, 0.045);
 }
 
 .dashboard-reference-layout .dashboard-aqua-theme .dashboard-neo-sponsor:hover {
   border-color: var(--dashboard-aqua-line);
-  box-shadow: 0 10px 22px rgba(35, 55, 62, 0.09);
+  box-shadow: 0 10px 22px rgba(56, 51, 43, 0.09);
 }
 
 .dashboard-reference-layout .dashboard-aqua-theme .dashboard-neo-sponsor-label,
@@ -28451,14 +28463,14 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
 }
 
 .dashboard-reference-layout .dashboard-aqua-theme .dashboard-neo-sponsor-brand {
-  border-color: #d5eff2;
-  background: #eaf8fa;
+  border-color: #eeeae1;
+  background: #f9f5ef;
   color: var(--dashboard-aqua);
 }
 
 .dashboard-reference-layout .dashboard-aqua-theme .dashboard-neo-sponsor.has-media .dashboard-neo-sponsor-label,
 .dashboard-reference-layout .dashboard-aqua-theme .dashboard-neo-sponsor.has-media .dashboard-neo-sponsor-cta {
-  color: #b9f0f5;
+  color: #f9e5bd;
 }
 
 @media (max-width: 860px) {
@@ -28486,50 +28498,50 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
   --surface: rgba(255, 255, 255, 0.96);
   --surface-strong: #ffffff;
   --surface-soft: #f8fafb;
-  --site-accent: #3197aa;
+  --site-accent: #ad8534;
   --site-accent-rgb: 49, 151, 170;
-  --site-accent-strong: #55b5c4;
-  --site-accent-deep: #217c8d;
+  --site-accent-strong: #c7a258;
+  --site-accent-deep: #7a5a16;
   --site-accent-contrast: #ffffff;
-  --site-accent-soft: #e8f7f9;
-  --site-accent-line: rgba(49, 151, 170, 0.5);
-  --site-accent-line-strong: rgba(49, 151, 170, 0.72);
-  --gold: #3197aa;
-  --gold-strong: #217c8d;
-  --gold-soft: #e8f7f9;
-  --ref-gold: #3197aa;
-  --ref-gold-strong: #217c8d;
-  --ref-text: #25333c;
-  --ref-muted: #66757d;
-  --ref-line: #e4ecee;
+  --site-accent-soft: #f7f3ed;
+  --site-accent-line: rgba(173, 133, 52, 0.5);
+  --site-accent-line-strong: rgba(173, 133, 52, 0.72);
+  --gold: #ad8534;
+  --gold-strong: #7a5a16;
+  --gold-soft: #f7f3ed;
+  --ref-gold: #ad8534;
+  --ref-gold-strong: #7a5a16;
+  --ref-text: #353028;
+  --ref-muted: #77726a;
+  --ref-line: #edebe7;
   --route-panel: #ffffff;
   --route-panel-soft: #f8fafb;
-  --route-line: #e4ecee;
-  --route-line-gold: rgba(49, 151, 170, 0.42);
-  --route-muted: #66757d;
-  --panel-gold: #3197aa;
-  --panel-gold-strong: #217c8d;
-  --panel-gold-soft: #e8f7f9;
+  --route-line: #edebe7;
+  --route-line-gold: rgba(173, 133, 52, 0.42);
+  --route-muted: #77726a;
+  --panel-gold: #ad8534;
+  --panel-gold-strong: #7a5a16;
+  --panel-gold-soft: #f7f3ed;
   --panel-canvas: #f6f8f9;
   --panel-surface: #ffffff;
   --panel-surface-soft: #f8fafb;
   --panel-surface-muted: #f4f7f8;
-  --panel-border: #e4ecee;
-  --panel-shadow: 0 7px 20px rgba(35, 55, 62, 0.045);
-  --panel-ink: #25333c;
-  --panel-muted: #66757d;
-  --dashboard-aqua: #3197aa;
-  --dashboard-aqua-deep: #217c8d;
-  --dashboard-aqua-soft: #e8f7f9;
-  --dashboard-aqua-line: #b9e1e7;
-  --dashboard-aqua-ink: #25333c;
-  --dashboard-aqua-muted: #66757d;
-  --line: #e4ecee;
-  --text: #25333c;
-  --muted: #66757d;
-  --shadow: 0 10px 28px rgba(35, 55, 62, 0.055);
+  --panel-border: #edebe7;
+  --panel-shadow: 0 7px 20px rgba(56, 51, 43, 0.045);
+  --panel-ink: #353028;
+  --panel-muted: #77726a;
+  --dashboard-aqua: #ad8534;
+  --dashboard-aqua-deep: #7a5a16;
+  --dashboard-aqua-soft: #f7f3ed;
+  --dashboard-aqua-line: #e8d8ba;
+  --dashboard-aqua-ink: #353028;
+  --dashboard-aqua-muted: #77726a;
+  --line: #edebe7;
+  --text: #353028;
+  --muted: #77726a;
+  --shadow: 0 10px 28px rgba(56, 51, 43, 0.055);
   background: #f6f8f9 !important;
-  color: #25333c;
+  color: #353028;
 }
 
 .dashboard-reference-layout.aqua-panel-theme :is(
@@ -28549,7 +28561,7 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
   .installer-app-page
 ) {
   background: #f6f8f9 !important;
-  color: #25333c;
+  color: #353028;
 }
 
 /* Cada rota começa na mesma base clara usada pelo Dashboard. */
@@ -28572,9 +28584,9 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
 
 /* Navegação, cabeçalho e controles compartilhados. */
 .dashboard-reference-layout.aqua-panel-theme .ref-panel-sidebar {
-  border-right-color: #e7edef;
+  border-right-color: #edece8;
   background: #ffffff !important;
-  box-shadow: 10px 0 26px rgba(35, 55, 62, 0.035);
+  box-shadow: 10px 0 26px rgba(56, 51, 43, 0.035);
 }
 
 .dashboard-reference-layout.aqua-panel-theme .ref-panel-brand {
@@ -28586,11 +28598,11 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
   .ref-panel-nav-link,
   .ref-panel-logout
 ) {
-  color: #607078;
+  color: #716d65;
 }
 
 .dashboard-reference-layout.aqua-panel-theme .ref-panel-user {
-  border-color: #e8eef0;
+  border-color: #eeede9;
   background: #fbfcfc;
 }
 
@@ -28598,14 +28610,14 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
   .ref-panel-user strong,
   .ref-panel-account strong
 ) {
-  color: #25333c;
+  color: #353028;
 }
 
 .dashboard-reference-layout.aqua-panel-theme :is(
   .ref-panel-user small,
   .ref-panel-nav-block p
 ) {
-  color: #8a989f;
+  color: #9a958d;
 }
 
 .dashboard-reference-layout.aqua-panel-theme .ref-panel-user .ref-panel-avatar::after {
@@ -28616,21 +28628,21 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
   .ref-panel-nav-link:hover,
   .ref-panel-logout:hover
 ) {
-  color: #217c8d;
-  background: #f0fafb;
+  color: #7a5a16;
+  background: #faf7f3;
 }
 
 .dashboard-reference-layout.aqua-panel-theme .ref-panel-nav-link.is-active {
-  color: #217c8d;
-  background: linear-gradient(90deg, #e3f6f8, #f3fbfc);
+  color: #7a5a16;
+  background: linear-gradient(90deg, #f6f2e9, #fbf9f6);
 }
 
 .dashboard-reference-layout.aqua-panel-theme .ref-panel-nav-link.is-active::before {
-  background: #3197aa;
+  background: #ad8534;
 }
 
 .dashboard-reference-layout.aqua-panel-theme .ref-panel-nav-link em {
-  background: #3197aa;
+  background: #ad8534;
   color: #ffffff;
 }
 
@@ -28639,7 +28651,7 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
   .ref-panel-mobile-header,
   .ref-panel-bottom-nav
 ) {
-  border-color: #e8edef;
+  border-color: #edece9;
   background: rgba(255, 255, 255, 0.96);
 }
 
@@ -28649,9 +28661,9 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
   .ref-panel-bell,
   .ref-panel-account
 ) {
-  border-color: #e4ecee;
+  border-color: #edebe7;
   background: #ffffff;
-  color: #607078;
+  color: #716d65;
 }
 
 /* Títulos, cartões, campos e ações reutilizados nas rotas. */
@@ -28665,7 +28677,7 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
   .subscription-v3-kicker,
   .installer-app-download-kicker
 ) {
-  color: #217c8d !important;
+  color: #7a5a16 !important;
 }
 
 .dashboard-reference-layout.aqua-panel-theme :is(
@@ -28680,7 +28692,7 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
   .installer-app-page-header h1,
   .installer-app-download-copy h2
 ) {
-  color: #25333c !important;
+  color: #353028 !important;
 }
 
 .dashboard-reference-layout.aqua-panel-theme :is(
@@ -28718,9 +28730,9 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
   .installer-app-download--page,
   .installer-app-page-notes article
 ) {
-  border-color: #e6edef !important;
+  border-color: #edebe8 !important;
   background: #ffffff !important;
-  box-shadow: 0 7px 20px rgba(35, 55, 62, 0.045) !important;
+  box-shadow: 0 7px 20px rgba(56, 51, 43, 0.045) !important;
 }
 
 .dashboard-reference-layout.aqua-panel-theme :is(
@@ -28734,9 +28746,9 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
   .client-intake-field select,
   .client-intake-field textarea
 ) {
-  border-color: #dce7e9;
+  border-color: #e7e4df;
   background: #ffffff;
-  color: #25333c;
+  color: #353028;
 }
 
 .dashboard-reference-layout.aqua-panel-theme :is(
@@ -28750,8 +28762,8 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
   .client-intake-field select,
   .client-intake-field textarea
 ):focus {
-  border-color: #3197aa;
-  box-shadow: 0 0 0 3px rgba(49, 151, 170, 0.12);
+  border-color: #ad8534;
+  box-shadow: 0 0 0 3px rgba(173, 133, 52, 0.12);
 }
 
 .dashboard-reference-layout.aqua-panel-theme :is(
@@ -28765,12 +28777,12 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
   .installer-app-download-button,
   .client-intake-save
 ) {
-  border-color: #176b7a !important;
-  background: linear-gradient(135deg, #176b7a 0%, #217c8d 52%, #3197aa 100%) !important;
+  border-color: #7e5d1b !important;
+  background: linear-gradient(135deg, #7e5d1b 0%, #7a5a16 52%, #ad8534 100%) !important;
   color: #ffffff !important;
   font-weight: 800 !important;
   letter-spacing: 0.01em;
-  box-shadow: 0 12px 24px rgba(33, 124, 141, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.18) !important;
+  box-shadow: 0 12px 24px rgba(143, 107, 35, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.18) !important;
   transition: transform 160ms ease, box-shadow 160ms ease, filter 160ms ease, border-color 160ms ease !important;
 }
 
@@ -28785,9 +28797,9 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
   .installer-app-download-button:hover,
   .client-intake-save:hover
 ) {
-  border-color: #105d6c !important;
-  background: linear-gradient(135deg, #105d6c 0%, #1a8193 55%, #3197aa 100%) !important;
-  box-shadow: 0 16px 30px rgba(33, 124, 141, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.2) !important;
+  border-color: #6e5012 !important;
+  background: linear-gradient(135deg, #6e5012 0%, #976f1e 55%, #ad8534 100%) !important;
+  box-shadow: 0 16px 30px rgba(143, 107, 35, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.2) !important;
   filter: saturate(1.06);
   transform: translateY(-1px);
 }
@@ -28800,9 +28812,9 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
   .support-conversation-item-active,
   .support-message-admin
 ) {
-  border-color: #b9e1e7 !important;
-  background: #effbfc !important;
-  color: #25333c !important;
+  border-color: #e8d8ba !important;
+  background: #fbf8f3 !important;
+  color: #353028 !important;
 }
 
 .dashboard-reference-layout.aqua-panel-theme :is(
@@ -28810,7 +28822,7 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
   .agenda-modern-legend .has-events,
   .subscription-v3-usage-track span
 ) {
-  background: #3197aa !important;
+  background: #ad8534 !important;
 }
 
 .dashboard-reference-layout.aqua-panel-theme :is(
@@ -28819,7 +28831,7 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
   .reviews-dashboard-score-card strong,
   .subscription-v3-current :is(span, strong, small)
 ) {
-  color: #217c8d !important;
+  color: #7a5a16 !important;
 }
 
 /* Ícones e estados de seleção: a mesma cor, sem blocos pesados. */
@@ -28833,9 +28845,9 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
   .reviews-list-avatar,
   .reviews-dashboard-metric > span
 ) {
-  border-color: #d5eff2 !important;
-  background: #eaf8fa !important;
-  color: #3197aa !important;
+  border-color: #eeeae1 !important;
+  background: #f9f5ef !important;
+  color: #ad8534 !important;
 }
 
 .dashboard-reference-layout.aqua-panel-theme :is(
@@ -28846,18 +28858,18 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
   .settings-segment button.is-selected,
   .settings-segment button.is-active
 ) {
-  border-color: #b9e1e7 !important;
-  background: #e8f7f9 !important;
-  color: #217c8d !important;
+  border-color: #e8d8ba !important;
+  background: #f7f3ed !important;
+  color: #7a5a16 !important;
 }
 
 .dashboard-reference-layout.aqua-panel-theme .settings-segment button.is-active {
-  background: #3197aa !important;
+  background: #ad8534 !important;
   color: #ffffff !important;
 }
 
 html[data-site-theme='light'] .dashboard-reference-layout.aqua-panel-theme .budget-modern-mode-switch button.is-active {
-  color: #145465 !important;
+  color: #644913 !important;
 }
 
 .dashboard-reference-layout.aqua-panel-theme :is(
@@ -28876,7 +28888,7 @@ html[data-site-theme='light'] .dashboard-reference-layout.aqua-panel-theme .budg
   .subscription-v3-payment-methods,
   .subscription-v3-pending-body
 ) {
-  border-color: #e5edef !important;
+  border-color: #eeece8 !important;
   background: #f9fbfb !important;
 }
 
@@ -28886,14 +28898,14 @@ html[data-site-theme='light'] .dashboard-reference-layout.aqua-panel-theme .budg
   .subscription-v3-current-badge,
   .subscription-v3-pro-badge
 ) {
-  border-color: #b9e1e7 !important;
-  background: #e8f7f9 !important;
-  color: #217c8d !important;
+  border-color: #e8d8ba !important;
+  background: #f7f3ed !important;
+  color: #7a5a16 !important;
 }
 
 .dashboard-reference-layout.aqua-panel-theme .subscription-v3-plan.is-current {
-  border-color: #8cced8 !important;
-  box-shadow: 0 12px 28px rgba(49, 151, 170, 0.12) !important;
+  border-color: #dac08e !important;
+  box-shadow: 0 12px 28px rgba(173, 133, 52, 0.12) !important;
 }
 
 /* Área administrativa e gestão de propagandas seguem a mesma superfície. */
@@ -28903,28 +28915,28 @@ html[data-site-theme='light'] .dashboard-reference-layout.aqua-panel-theme .budg
 .dashboard-reference-layout.aqua-panel-theme .admin-modern-shell .admin-activity-column,
 .dashboard-reference-layout.aqua-panel-theme .admin-modern-shell .summary-strip-item,
 .dashboard-reference-layout.aqua-panel-theme .admin-modern-shell .admin-content-panel {
-  border-color: #e6edef !important;
+  border-color: #edebe8 !important;
   background: #ffffff !important;
 }
 
 .dashboard-reference-layout.aqua-panel-theme .admin-modern-shell .admin-section-tab.is-active {
-  border-color: #3197aa;
-  background: linear-gradient(180deg, transparent 10%, rgba(49, 151, 170, 0.1));
-  color: #217c8d;
+  border-color: #ad8534;
+  background: linear-gradient(180deg, transparent 10%, rgba(173, 133, 52, 0.1));
+  color: #7a5a16;
 }
 
 .dashboard-reference-layout.aqua-panel-theme .admin-modern-shell .admin-section-tab:hover,
 .dashboard-reference-layout.aqua-panel-theme .admin-modern-shell .list-row:hover {
-  background: rgba(49, 151, 170, 0.055);
+  background: rgba(173, 133, 52, 0.055);
 }
 
 .dashboard-reference-layout.aqua-panel-theme .admin-modern-shell .admin-form-surface {
-  border-left-color: #3197aa;
-  background: linear-gradient(90deg, rgba(49, 151, 170, 0.07), transparent 85%);
+  border-left-color: #ad8534;
+  background: linear-gradient(90deg, rgba(173, 133, 52, 0.07), transparent 85%);
 }
 
 .dashboard-reference-layout.aqua-panel-theme .admin-row-actions > summary::after {
-  color: #3197aa;
+  color: #ad8534;
 }
 
 @media (max-width: 860px) {
@@ -28935,46 +28947,46 @@ html[data-site-theme='light'] .dashboard-reference-layout.aqua-panel-theme .budg
 
 /* Exceções antigas que ainda usavam amarelo no aplicativo e na assinatura. */
 .dashboard-reference-layout.aqua-panel-theme .ref-panel-mobile-header nav a.ref-panel-avatar {
-  border-color: #b9e1e7;
-  background: #e8f7f9;
-  color: #217c8d;
+  border-color: #e8d8ba;
+  background: #f7f3ed;
+  color: #7a5a16;
 }
 
 .dashboard-reference-layout.aqua-panel-theme .ref-panel-mobile-header nav em {
-  background: #3197aa;
+  background: #ad8534;
   color: #ffffff;
 }
 
 .dashboard-reference-layout.aqua-panel-theme .subscription-v3-hero::after {
-  background: linear-gradient(112deg, transparent 25%, rgba(49, 151, 170, 0.08) 47%, transparent 68%);
+  background: linear-gradient(112deg, transparent 25%, rgba(173, 133, 52, 0.08) 47%, transparent 68%);
 }
 
 .dashboard-reference-layout.aqua-panel-theme .subscription-v3-kicker i,
 .dashboard-reference-layout.aqua-panel-theme .subscription-v3-hero-points span::before,
 .dashboard-reference-layout.aqua-panel-theme .subscription-v3-pending-toggle i,
 .dashboard-reference-layout.aqua-panel-theme .subscription-v3-footer span::before {
-  background: #3197aa;
+  background: #ad8534;
   box-shadow: none;
 }
 
 .dashboard-reference-layout.aqua-panel-theme .subscription-v3-hero h1 span {
   background: none;
-  color: #217c8d;
+  color: #7a5a16;
   -webkit-text-fill-color: currentColor;
 }
 
 .dashboard-reference-layout.aqua-panel-theme .subscription-v3-current > i {
-  background: rgba(49, 151, 170, 0.14);
-  box-shadow: 0 0 4rem rgba(49, 151, 170, 0.18);
+  background: rgba(173, 133, 52, 0.14);
+  box-shadow: 0 0 4rem rgba(173, 133, 52, 0.18);
 }
 
 .dashboard-reference-layout.aqua-panel-theme .subscription-v3-usage-track i {
-  background: linear-gradient(90deg, #217c8d, #78cad5);
+  background: linear-gradient(90deg, #7a5a16, #d8b97b);
 }
 
 .dashboard-reference-layout.aqua-panel-theme .native-update-progress span,
 .dashboard-reference-layout.aqua-panel-theme .native-update-primary {
-  background: linear-gradient(90deg, #217c8d, #78cad5);
+  background: linear-gradient(90deg, #7a5a16, #d8b97b);
   color: #ffffff;
 }
 
@@ -28987,11 +28999,11 @@ html[data-site-theme='light'] .dashboard-reference-layout.aqua-panel-theme .budg
   gap: 1rem;
   margin: 1rem auto -0.7rem;
   padding: 0.85rem 1rem;
-  border: 1px solid #b9e1e7;
+  border: 1px solid #e8d8ba;
   border-radius: 0.9rem;
-  background: #effbfc;
-  color: #29434b;
-  box-shadow: 0 4px 14px rgba(35, 55, 62, 0.035);
+  background: #fbf8f3;
+  color: #433e36;
+  box-shadow: 0 4px 14px rgba(56, 51, 43, 0.035);
   font-size: 0.84rem;
   line-height: 1.45;
 }
@@ -29001,20 +29013,20 @@ html[data-site-theme='light'] .dashboard-reference-layout.aqua-panel-theme .budg
 }
 
 .dashboard-reference-layout.aqua-panel-theme .email-verification-notice strong {
-  color: #217c8d;
+  color: #7a5a16;
 }
 
 .dashboard-reference-layout.aqua-panel-theme .email-verification-notice .ghost-button {
   flex: 0 0 auto;
   min-height: 2.4rem;
-  border-color: #8bcbd5;
+  border-color: #d6bd8c;
   background: #ffffff;
-  color: #217c8d;
+  color: #7a5a16;
 }
 
 .dashboard-reference-layout.aqua-panel-theme .agenda-modern-legend .today-day {
-  border: 1px solid #b9e1e7;
-  background: #e8f7f9;
+  border: 1px solid #e8d8ba;
+  background: #f7f3ed;
 }
 
 @media (max-width: 860px) {
@@ -29042,10 +29054,10 @@ html[data-site-theme='light'] .dashboard-reference-layout.aqua-panel-theme .budg
   .admin-modern-hero
 ) {
   padding: 1.35rem !important;
-  border: 1px solid #e6edef !important;
+  border: 1px solid #edebe8 !important;
   border-radius: 1rem !important;
   background: #ffffff !important;
-  box-shadow: 0 7px 20px rgba(35, 55, 62, 0.045) !important;
+  box-shadow: 0 7px 20px rgba(56, 51, 43, 0.045) !important;
 }
 
 .dashboard-reference-layout.aqua-panel-theme :is(
@@ -29081,20 +29093,20 @@ html[data-site-theme='light'] .dashboard-reference-layout.aqua-panel-theme .budg
   .admin-modern-shell .admin-activity-column,
   .admin-modern-shell .summary-strip-item
 ) {
-  border: 1px solid #e6edef !important;
+  border: 1px solid #edebe8 !important;
   border-radius: 1rem !important;
   background: #ffffff !important;
-  box-shadow: 0 7px 20px rgba(35, 55, 62, 0.045) !important;
+  box-shadow: 0 7px 20px rgba(56, 51, 43, 0.045) !important;
 }
 
 .dashboard-reference-layout.aqua-panel-theme .admin-modern-shell .admin-section-nav {
   gap: 0.3rem;
   margin: 0;
   padding: 0.35rem;
-  border: 1px solid #e6edef;
+  border: 1px solid #edebe8;
   border-radius: 0.9rem;
   background: #ffffff;
-  box-shadow: 0 4px 14px rgba(35, 55, 62, 0.035);
+  box-shadow: 0 4px 14px rgba(56, 51, 43, 0.035);
 }
 
 .dashboard-reference-layout.aqua-panel-theme .admin-modern-shell .admin-section-tab {
@@ -29181,7 +29193,7 @@ html[data-site-theme='light'] .dashboard-reference-layout.aqua-panel-theme .budg
   .client-intake-save,
   .native-update-primary
 ):focus-visible {
-  outline: 3px solid rgba(49, 151, 170, 0.42);
+  outline: 3px solid rgba(173, 133, 52, 0.42);
   outline-offset: 3px;
 }
 
@@ -30068,12 +30080,12 @@ html[data-site-theme='dark'] .dashboard-reference-layout.aqua-panel-theme :is(
 
 /* Avisos do orçamento: leitura direta no painel claro e no escuro. */
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-note {
-  background: #e8f7f9;
-  color: #17242a;
+  background: #f7f3ed;
+  color: #25221a;
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-note svg {
-  color: #217c8d;
+  color: #8f6b23;
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-currency-input {
@@ -30082,7 +30094,7 @@ html[data-site-theme='dark'] .dashboard-reference-layout.aqua-panel-theme :is(
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-currency-input i,
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-currency-input input {
-  color: #17242a;
+  color: #25221a;
 }
 
 html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-note {
@@ -30134,7 +30146,7 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-upfront-payment-head span {
-  color: #678087;
+  color: #807b73;
   font-size: 0.7rem;
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -30142,12 +30154,12 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-upfront-payment-head strong {
-  color: #1f2d33;
+  color: #2e2a22;
   font-size: 0.93rem;
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-upfront-payment-head small {
-  color: #6c7c82;
+  color: #7d7971;
   font-size: 0.72rem;
 }
 
@@ -30164,14 +30176,14 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
   align-items: center;
   min-height: 3.3rem;
   padding: 0.55rem 0.65rem;
-  border: 1px solid #e0e8ea;
+  border: 1px solid #e9e7e3;
   border-radius: 0.7rem;
   background: #ffffff;
   cursor: pointer;
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-upfront-payment-method:hover {
-  border-color: #9fcfd8;
+  border-color: #d7c49e;
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-upfront-payment-method-name {
@@ -30185,13 +30197,13 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
   width: 0.95rem;
   height: 0.95rem;
   margin: 0;
-  accent-color: #25879a;
+  accent-color: #9d7628;
   flex: 0 0 auto;
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-upfront-payment-method-name strong {
   overflow: hidden;
-  color: #26353a;
+  color: #36322a;
   font-size: 0.82rem;
   line-height: 1.15;
   text-overflow: ellipsis;
@@ -30204,7 +30216,7 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
   align-items: center;
   min-height: 2rem;
   overflow: hidden;
-  border: 1px solid #d7e1e4;
+  border: 1px solid #e1dfda;
   border-radius: 0.48rem;
   background: #f8fbfb;
 }
@@ -30216,27 +30228,27 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
   border: 0;
   outline: 0;
   background: transparent;
-  color: #1f2d33;
+  color: #2e2a22;
   font: inherit;
   font-size: 0.8rem;
   text-align: right;
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-upfront-payment-discount input:disabled {
-  color: #a4afb2;
+  color: #afada7;
   cursor: not-allowed;
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-upfront-payment-discount i {
   padding-right: 0.45rem;
-  color: #607177;
+  color: #726d65;
   font-size: 0.76rem;
   font-style: normal;
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-upfront-payment-method > small {
   grid-column: 1 / -1;
-  color: #3b808e;
+  color: #8e723b;
   font-size: 0.7rem;
 }
 
@@ -30308,7 +30320,7 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
   gap: 0.24rem;
   min-width: 0;
   padding: 0.9rem;
-  border: 1px solid #dce9ec;
+  border: 1px solid #eae7e0;
   border-radius: 0.85rem;
   background: #f8fcfc;
 }
@@ -30317,7 +30329,7 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-review-card-head span,
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-review-ready-card span,
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-review-side-note span {
-  color: #60787f;
+  color: #78736b;
   font-size: 0.68rem;
   font-weight: 700;
   letter-spacing: 0.1em;
@@ -30326,13 +30338,13 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-review-overview strong {
   overflow-wrap: anywhere;
-  color: #26353a;
+  color: #36322a;
   font-size: 1.1rem;
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-review-overview small {
   overflow-wrap: anywhere;
-  color: #687a80;
+  color: #7b766e;
   font-size: 0.76rem;
   line-height: 1.4;
 }
@@ -30348,7 +30360,7 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
   gap: 0.95rem;
   min-width: 0;
   padding: 1rem;
-  border: 1px solid #e0e9eb;
+  border: 1px solid #e9e7e3;
   border-radius: 0.9rem;
   background: #ffffff;
 }
@@ -30379,8 +30391,8 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
   flex: 0 0 auto;
   padding: 0.48rem;
   border-radius: 0.55rem;
-  background: #e9f8fa;
-  color: #25879a;
+  background: #f8f4ee;
+  color: #9d7628;
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-review-card-head > div > div {
@@ -30390,17 +30402,17 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-review-card-head h3 {
   margin: 0;
-  color: #243238;
+  color: #332f27;
   font-size: 0.98rem;
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-review-edit {
   min-height: 2rem;
   padding: 0.35rem 0.62rem;
-  border: 1px solid #d6e3e6;
+  border: 1px solid #e4e1da;
   border-radius: 0.48rem;
   background: #ffffff;
-  color: #247f90;
+  color: #926e26;
   font: inherit;
   font-size: 0.76rem;
   font-weight: 700;
@@ -30408,8 +30420,8 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-review-edit:hover {
-  border-color: #8ecbd5;
-  background: #edf9fa;
+  border-color: #d6bf8f;
+  background: #f9f6f1;
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-review-data {
@@ -30429,14 +30441,14 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-review-data dt {
   margin-bottom: 0.16rem;
-  color: #708288;
+  color: #837e76;
   font-size: 0.71rem;
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-review-data dd {
   overflow-wrap: anywhere;
   margin: 0;
-  color: #2c3b40;
+  color: #3c3830;
   font-size: 0.84rem;
   font-weight: 600;
   line-height: 1.4;
@@ -30445,7 +30457,7 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-review-environment-list {
   display: grid;
   overflow: hidden;
-  border: 1px solid #e3ebed;
+  border: 1px solid #eceae6;
   border-radius: 0.7rem;
 }
 
@@ -30455,7 +30467,7 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
   justify-content: space-between;
   gap: 1rem;
   padding: 0.72rem 0.8rem;
-  border-bottom: 1px solid #e8eff0;
+  border-bottom: 1px solid #efeeea;
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-review-environment:last-child {
@@ -30471,13 +30483,13 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-review-environment > div:first-child strong,
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-review-environment-value strong {
-  color: #2a393f;
+  color: #3b372e;
   font-size: 0.86rem;
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-review-environment > div:first-child small,
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-review-environment-value span {
-  color: #6a7c81;
+  color: #7d7870;
   font-size: 0.74rem;
   line-height: 1.35;
 }
@@ -30498,19 +30510,19 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
   gap: 0.22rem;
   padding: 0.75rem 0.8rem;
   border-radius: 0.7rem;
-  background: #f4fafb;
+  background: #faf8f6;
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-review-payment-card span,
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-review-payment-card small {
-  color: #63767b;
+  color: #77726a;
   font-size: 0.72rem;
   line-height: 1.4;
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-review-payment-card strong {
   overflow-wrap: anywhere;
-  color: #26373d;
+  color: #39342c;
   font-size: 0.92rem;
 }
 
@@ -30525,20 +30537,20 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 0.08rem 0.5rem;
   padding: 0.62rem 0.68rem;
-  border: 1px solid #d9eaed;
+  border: 1px solid #ebe7df;
   border-radius: 0.65rem;
   background: #fbfefe;
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-review-discount-list span,
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-review-discount-list small {
-  color: #61757a;
+  color: #757169;
   font-size: 0.72rem;
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-review-discount-list strong {
   grid-column: 1 / -1;
-  color: #237b8d;
+  color: #8e6b24;
   font-size: 0.9rem;
 }
 
@@ -30548,10 +30560,10 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
   justify-content: space-between;
   gap: 1.25rem;
   padding: 1rem;
-  border: 1px solid #b7e0e6;
+  border: 1px solid #e7d8b8;
   border-radius: 0.9rem;
-  border-color: #b7e0e6;
-  background: #eefafc;
+  border-color: #e7d8b8;
+  background: #faf8f2;
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-review-ready-card > div {
@@ -30560,14 +30572,14 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-review-ready-card strong {
-  color: #1e4149;
+  color: #403b33;
   font-size: 0.98rem;
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-review-ready-card p {
   max-width: 33rem;
   margin: 0;
-  color: #557077;
+  color: #6f6b63;
   font-size: 0.8rem;
   line-height: 1.45;
 }
@@ -30578,7 +30590,7 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
   flex: 0 0 auto;
   margin: 0;
   padding: 0;
-  color: #28515a;
+  color: #594927;
   font-size: 0.76rem;
   list-style: none;
 }
@@ -30587,7 +30599,7 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
   content: '✓';
   display: inline-block;
   margin-right: 0.42rem;
-  color: #208096;
+  color: #966e20;
   font-weight: 800;
 }
 
@@ -30595,18 +30607,18 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
   display: grid;
   gap: 0.22rem;
   padding: 0.85rem;
-  border: 1px solid #dcebed;
+  border: 1px solid #ebe7e1;
   border-radius: 0.75rem;
   background: #f7fbfc;
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-review-side-note strong {
-  color: #2a393f;
+  color: #3b372e;
   font-size: 0.84rem;
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-review-side-note small {
-  color: #65777c;
+  color: #78736b;
   font-size: 0.74rem;
   line-height: 1.45;
 }
@@ -30732,7 +30744,7 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
   width: 14rem;
   gap: 0.25rem;
   padding: 0.2rem;
-  border: 1px solid #dbe7e9;
+  border: 1px solid #e7e5df;
   border-radius: 0.58rem;
   background: #f7fbfb;
 }
@@ -30742,13 +30754,13 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
   border: 0;
   border-radius: 0.42rem;
   background: transparent;
-  color: #587077;
+  color: #706b63;
   font-size: 0.78rem;
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-calculation-toolbar .budget-modern-mode-switch button.is-active {
-  background: #e8f7f9;
-  color: #217c8d;
+  background: #f7f3ed;
+  color: #8f6b23;
   box-shadow: none;
 }
 
@@ -30770,7 +30782,7 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-calculation-section .budget-modern-field > span,
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-removal-summary > span {
-  color: #5d737a;
+  color: #736f67;
   font-size: 0.68rem;
   font-weight: 700;
   letter-spacing: 0.055em;
@@ -30800,7 +30812,7 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-environment-head strong {
-  color: #27373d;
+  color: #39342c;
   font-size: 0.84rem;
 }
 
@@ -30827,13 +30839,13 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
   gap: 0.2rem;
   min-height: 2.65rem;
   padding: 0.46rem 0.6rem;
-  border: 1px solid #dbe8ea;
+  border: 1px solid #e8e5df;
   border-radius: 0.55rem;
-  background: #f4fafb;
+  background: #faf8f6;
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-environment-area span {
-  color: #60757b;
+  color: #757169;
   font-size: 0.66rem;
   font-weight: 700;
   letter-spacing: 0.05em;
@@ -30841,7 +30853,7 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-environment-area strong {
-  color: #27373d;
+  color: #39342c;
   font-size: 0.8rem;
 }
 
@@ -30849,10 +30861,10 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
   justify-content: center;
   min-height: 2.65rem;
   padding: 0.42rem 0.56rem;
-  border: 1px solid #dbe8ea;
+  border: 1px solid #e8e5df;
   border-radius: 0.55rem;
   background: #f9fcfc;
-  color: #3b555c;
+  color: #555048;
   font-size: 0.75rem;
   line-height: 1.2;
 }
@@ -30877,7 +30889,7 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-removal-summary strong {
-  color: #2a3d43;
+  color: #3e3931;
   font-size: 0.82rem;
 }
 
@@ -30885,7 +30897,7 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
   display: grid;
   gap: 0.65rem;
   padding-top: 0.8rem;
-  border-top: 1px solid #deeaec;
+  border-top: 1px solid #eae8e2;
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-payment-conditions-head {
@@ -30901,7 +30913,7 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-payment-conditions-head span {
-  color: #5d737a;
+  color: #736f67;
   font-size: 0.68rem;
   font-weight: 700;
   letter-spacing: 0.09em;
@@ -30909,12 +30921,12 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-payment-conditions-head strong {
-  color: #26373d;
+  color: #39342c;
   font-size: 0.93rem;
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-payment-conditions-head small {
-  color: #718388;
+  color: #847f77;
   font-size: 0.72rem;
 }
 
@@ -31064,7 +31076,7 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
   display: grid;
   gap: 0.8rem;
   padding: 0.85rem;
-  border: 1px solid #dce9eb;
+  border: 1px solid #e9e6e0;
   border-radius: 0.9rem;
   background: #fbfdfd;
 }
@@ -31082,7 +31094,7 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-calculation-base-head span {
-  color: #668087;
+  color: #807b73;
   font-size: 0.66rem;
   font-weight: 700;
   letter-spacing: 0.1em;
@@ -31090,7 +31102,7 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-calculation-base-head strong {
-  color: #27383e;
+  color: #3a352d;
   font-size: 0.9rem;
 }
 
@@ -31098,9 +31110,9 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
   width: 13.5rem;
   gap: 0.22rem;
   padding: 0.2rem;
-  border: 1px solid #d9e7e9;
+  border: 1px solid #e8e4de;
   border-radius: 0.58rem;
-  background: #f1f8f9;
+  background: #f8f7f3;
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-calculation-base-head .budget-modern-mode-switch button {
@@ -31108,14 +31120,14 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
   border: 0;
   border-radius: 0.42rem;
   background: transparent;
-  color: #64797e;
+  color: #79756d;
   font-size: 0.76rem;
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-calculation-base-head .budget-modern-mode-switch button.is-active {
   background: #ffffff;
-  color: #237f91;
-  box-shadow: 0 1px 3px rgba(31, 89, 101, 0.12);
+  color: #936f25;
+  box-shadow: 0 1px 3px rgba(101, 78, 31, 0.12);
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-material-grid--compact {
@@ -31130,7 +31142,7 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-environment {
   gap: 0.7rem;
   padding: 0.85rem;
-  border-color: #dce9eb;
+  border-color: #e9e6e0;
   border-radius: 0.9rem;
   background: #ffffff;
 }
@@ -31141,7 +31153,7 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-environment-head strong {
-  color: #24363c;
+  color: #37322a;
   font-size: 0.88rem;
 }
 
@@ -31165,7 +31177,7 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-environment-removal {
   gap: 0.4rem;
-  color: #38545b;
+  color: #544f47;
   font-weight: 600;
 }
 
@@ -31173,19 +31185,19 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
   width: min(100%, 36rem);
   gap: 0.85rem;
   padding: 0.8rem 0.85rem;
-  border-color: #dce9eb;
+  border-color: #e9e6e0;
   border-radius: 0.9rem;
   background: #fbfdfd;
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-removal-summary {
   padding-left: 0.8rem;
-  border-left: 1px solid #dfeaec;
+  border-left: 1px solid #eae7e2;
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-payment-conditions {
   padding-top: 0.85rem;
-  border-top: 1px solid #dce9eb;
+  border-top: 1px solid #e9e6e0;
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-payment-conditions-head {
@@ -31200,7 +31212,7 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-payment-conditions-body .budget-modern-upfront-payment-control {
   gap: 0.65rem;
   padding: 0.75rem 0.8rem;
-  border-color: #deeaec;
+  border-color: #eae8e2;
   border-radius: 0.75rem;
   background: #f8fbfc;
 }
@@ -31278,64 +31290,64 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
 
 /* Hierarquia visual da calculadora: superfícies em camadas, sem excesso de branco. */
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-calculator-card {
-  border-color: #dce8eb !important;
+  border-color: #e8e5df !important;
   background:
-    radial-gradient(38rem 18rem at 100% 0%, rgba(154, 218, 229, 0.18), transparent 58%),
+    radial-gradient(38rem 18rem at 100% 0%, rgba(229, 204, 154, 0.18), transparent 58%),
     #f4f8f9 !important;
-  box-shadow: 0 14px 30px rgba(30, 65, 72, 0.07) !important;
+  box-shadow: 0 14px 30px rgba(64, 59, 51, 0.07) !important;
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-card-head {
   padding: 0.85rem 0.9rem;
-  border: 1px solid #e0ebed;
+  border: 1px solid #ebe8e3;
   border-radius: 0.9rem;
   background: rgba(255, 255, 255, 0.86);
-  box-shadow: 0 4px 12px rgba(31, 74, 83, 0.035);
+  box-shadow: 0 4px 12px rgba(83, 66, 31, 0.035);
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-calculation-toolbar {
   padding: 0.1rem 0.1rem 0.7rem;
-  border-bottom: 1px solid #dbe8ea;
+  border-bottom: 1px solid #e8e5df;
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-calculation-toolbar .budget-modern-section-title > div:first-child {
-  color: #20363d;
+  color: #37322a;
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-calculation-toolbar .budget-modern-section-title svg {
   padding: 0.4rem;
   border-radius: 0.52rem;
-  background: #dff4f7;
-  color: #25869a;
+  background: #f4f0e7;
+  color: #9c7527;
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-calculation-toolbar .budget-modern-inline-button {
-  border-color: #91cdd7;
+  border-color: #d8c092;
   background: #ffffff;
-  color: #21798b;
-  box-shadow: 0 3px 8px rgba(32, 110, 126, 0.06);
+  color: #8c6922;
+  box-shadow: 0 3px 8px rgba(127, 96, 33, 0.06);
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-calculation-base {
-  border-color: #cfe4e8;
-  background: linear-gradient(135deg, #edf9fb, #fafeff 72%);
-  box-shadow: 0 6px 16px rgba(32, 103, 118, 0.04);
+  border-color: #e4e0d7;
+  background: linear-gradient(135deg, #f9f7f1, #fafeff 72%);
+  box-shadow: 0 6px 16px rgba(118, 90, 32, 0.04);
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-calculation-base-head {
   padding-bottom: 0.65rem;
-  border-bottom: 1px solid #d7e9ec;
+  border-bottom: 1px solid #eae5dd;
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-calculation-base .budget-modern-field {
   padding: 0.58rem 0.65rem;
-  border: 1px solid #d8e8eb;
+  border: 1px solid #e8e4dd;
   border-radius: 0.68rem;
   background: #ffffff;
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-calculation-base .budget-modern-currency-input {
-  border-color: #dbe8eb;
+  border-color: #e9e6df;
   background: #fbfefe;
 }
 
@@ -31353,7 +31365,7 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-calculation-group-head span {
-  color: #527982;
+  color: #817151;
   font-size: 0.68rem;
   font-weight: 700;
   letter-spacing: 0.1em;
@@ -31361,17 +31373,17 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-calculation-group-head strong {
-  color: #26393f;
+  color: #3a352d;
   font-size: 0.9rem;
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-calculation-group-head small {
   flex: 0 0 auto;
   padding: 0.32rem 0.5rem;
-  border: 1px solid #cbe5e9;
+  border: 1px solid #e4e0d7;
   border-radius: 999px;
-  background: #e9f8fa;
-  color: #277d8f;
+  background: #f8f4ee;
+  color: #906e28;
   font-size: 0.7rem;
   font-weight: 700;
 }
@@ -31379,8 +31391,8 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-environment {
   position: relative;
   overflow: hidden;
-  border-left: 3px solid #51afbe;
-  box-shadow: 0 5px 13px rgba(31, 77, 87, 0.035);
+  border-left: 3px solid #c19d54;
+  box-shadow: 0 5px 13px rgba(87, 69, 31, 0.035);
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-environment-head {
@@ -31389,7 +31401,7 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-environment-compact-grid > .budget-modern-field {
   padding: 0.45rem 0.5rem;
-  border: 1px solid #e0eaec;
+  border: 1px solid #eae8e3;
   border-radius: 0.62rem;
   background: #fbfdfd;
 }
@@ -31401,41 +31413,41 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-environment-area {
-  border-color: #d3e7ea;
-  background: #eef9fa;
+  border-color: #e7e3da;
+  background: #f9f7f2;
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-environment-removal {
-  border-color: #d9e7e9;
+  border-color: #e8e4de;
   background: #f6fafb;
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-removal-rate {
-  border-color: #d6e6e9;
-  background: #eef6f7;
-  box-shadow: 0 4px 12px rgba(31, 77, 87, 0.03);
+  border-color: #e6e2db;
+  background: #f6f4f1;
+  box-shadow: 0 4px 12px rgba(87, 69, 31, 0.03);
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-payment-conditions {
-  border-color: #d3e6e9;
-  background: linear-gradient(135deg, #f8fcfc, #edf7f8);
-  box-shadow: 0 6px 15px rgba(31, 77, 87, 0.035);
+  border-color: #e7e2da;
+  background: linear-gradient(135deg, #f8fcfc, #f7f4f0);
+  box-shadow: 0 6px 15px rgba(87, 69, 31, 0.035);
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-payment-conditions-head {
   padding-bottom: 0.65rem;
-  border-bottom: 1px solid #d8e8ea;
+  border-bottom: 1px solid #e8e5dd;
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-payment-conditions-body .budget-modern-installment-control,
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-payment-conditions-body .budget-modern-upfront-payment-control {
   background: rgba(255, 255, 255, 0.82);
-  box-shadow: 0 3px 10px rgba(31, 77, 87, 0.025);
+  box-shadow: 0 3px 10px rgba(87, 69, 31, 0.025);
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-stage-actions {
   padding-top: 0.85rem;
-  border-top: 1px solid #d9e7e9;
+  border-top: 1px solid #e8e4de;
 }
 
 html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-calculator-card {
@@ -31499,10 +31511,10 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
 
 /* Blocos retangulares explícitos para separar cada assunto do cálculo. */
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-calculation-block {
-  border: 1.5px solid #b9dce2;
+  border: 1.5px solid #dad6cd;
   border-radius: 0.75rem;
   background: #ffffff;
-  box-shadow: 0 3px 10px rgba(36, 91, 103, 0.04);
+  box-shadow: 0 3px 10px rgba(103, 80, 36, 0.04);
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-calculation-base,
@@ -31521,9 +31533,9 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-calculation-base-head,
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-payment-conditions-head {
   padding: 0.62rem 0.7rem;
-  border: 1px solid #d3e9ed;
+  border: 1px solid #e9e5dc;
   border-radius: 0.52rem;
-  background: #e9f7f9;
+  background: #f8f4ee;
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-calculation-base-head,
@@ -31534,17 +31546,17 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-calculation-group-head strong,
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-calculation-base-head strong,
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-payment-conditions-head strong {
-  color: #1e414a;
+  color: #403b33;
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-calculation-group-head small {
-  border-color: #9ccfd8;
+  border-color: #d9c59d;
   background: #ffffff;
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-environments-block .budget-modern-environment {
-  border: 1px solid #cfe3e7;
-  border-left: 3px solid #3d9fb1;
+  border: 1px solid #e3dfd6;
+  border-left: 3px solid #b38d3f;
   border-radius: 0.65rem;
   background: #ffffff;
   box-shadow: none;
@@ -31552,8 +31564,8 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-removal-rate {
   padding: 0.75rem;
-  border-color: #b9dce2;
-  background: #f5fbfc;
+  border-color: #dad6cd;
+  background: #fbf9f7;
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-payment-conditions {
@@ -31562,7 +31574,7 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-payment-conditions-body .budget-modern-installment-control,
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-payment-conditions-body .budget-modern-upfront-payment-control {
-  border: 1px solid #cfe3e7;
+  border: 1px solid #e3dfd6;
   border-radius: 0.62rem;
   background: #ffffff;
 }
@@ -31604,7 +31616,7 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
 
 /* Hierarquia visual: superfícies em camadas para cada elemento não se perder no fundo. */
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-calculator-card {
-  background: #e8f2f4 !important;
+  background: #f2f0eb !important;
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-calculation-section {
@@ -31612,25 +31624,25 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-calculation-block {
-  border-color: #9fcbd4 !important;
+  border-color: #d3c29e !important;
   border-radius: 0.62rem;
   background: #f7fbfc !important;
-  box-shadow: 0 4px 12px rgba(36, 91, 103, 0.055);
+  box-shadow: 0 4px 12px rgba(103, 80, 36, 0.055);
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-calculation-base,
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-payment-conditions,
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-environments-block,
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-removal-rate {
-  background: #f3f9fa !important;
+  background: #f9f7f5 !important;
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-calculation-group-head,
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-calculation-base-head,
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-payment-conditions-head {
-  border-color: #b9dce2 !important;
+  border-color: #dad6cd !important;
   border-radius: 0.45rem;
-  background: #dff1f4 !important;
+  background: #f2ede5 !important;
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-calculation-base .budget-modern-field,
@@ -31641,23 +31653,23 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-payment-conditions-body .budget-modern-installment-control,
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-payment-conditions-body .budget-modern-upfront-payment-control,
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-payment-conditions-body .budget-modern-upfront-payment-method {
-  border: 1px solid #bfdce2 !important;
+  border: 1px solid #dbd7ce !important;
   border-radius: 0.48rem;
   background: #ffffff !important;
-  box-shadow: 0 1px 3px rgba(36, 91, 103, 0.045);
+  box-shadow: 0 1px 3px rgba(103, 80, 36, 0.045);
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-environments-block .budget-modern-environment {
-  border-color: #afd2da !important;
-  border-left-color: #2e91a4 !important;
+  border-color: #d0ccc3 !important;
+  border-left-color: #a67f30 !important;
   border-radius: 0.55rem;
-  background: #edf7f8 !important;
+  background: #f7f4f0 !important;
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-environment-head {
   margin: -0.1rem -0.1rem 0.5rem;
   padding: 0.48rem 0.55rem;
-  border: 1px solid #c5e0e5;
+  border: 1px solid #dfdbd2;
   border-radius: 0.42rem;
   background: #ffffff;
 }
@@ -31739,7 +31751,7 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
   .budget-modern-calculation-group-head,
   .budget-modern-payment-conditions-head
 ) > div:first-child > span {
-  color: #397a89;
+  color: #886e38;
   font-size: 0.66rem;
   font-weight: 800;
   letter-spacing: 0.09em;
@@ -31752,7 +31764,7 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
   .budget-modern-calculation-group-head,
   .budget-modern-payment-conditions-head
 ) > div:first-child > strong {
-  color: #183a43;
+  color: #3a352d;
   font-size: 0.92rem;
   line-height: 1.28;
 }
@@ -31798,7 +31810,7 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-calculation-section .budget-modern-field > span,
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-removal-summary > span {
-  color: #426a74;
+  color: #726240;
   font-size: 0.65rem;
   font-weight: 800;
   letter-spacing: 0.065em;
@@ -31881,52 +31893,52 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
 
 /* Navegação do orçamento: contraste suficiente para ler cada etapa de primeira. */
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-stepper {
-  border: 1px solid #afd8df !important;
+  border: 1px solid #e0d0b0 !important;
   border-radius: 0.7rem;
-  background: #eef8fa !important;
-  box-shadow: 0 3px 10px rgba(36, 91, 103, 0.035);
+  background: #f8f6f1 !important;
+  box-shadow: 0 3px 10px rgba(103, 80, 36, 0.035);
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-step-bubble {
-  border: 1.5px solid #72bcc9 !important;
+  border: 1.5px solid #caad73 !important;
   background: #ffffff !important;
-  color: #216f80 !important;
+  color: #816122 !important;
   font-weight: 800;
-  box-shadow: 0 1px 2px rgba(36, 91, 103, 0.07);
+  box-shadow: 0 1px 2px rgba(103, 80, 36, 0.07);
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-step-bubble[data-state='done'] {
-  border-color: #3e9daf !important;
-  background: #d8eff3 !important;
-  color: #185f70 !important;
+  border-color: #b18b40 !important;
+  background: #efebe2 !important;
+  color: #705318 !important;
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-step-bubble[data-state='active'] {
-  border-color: #1f7d8f !important;
-  background: #247f91 !important;
+  border-color: #916c21 !important;
+  background: #936f26 !important;
   color: #ffffff !important;
-  box-shadow: 0 3px 8px rgba(31, 125, 143, 0.22);
+  box-shadow: 0 3px 8px rgba(145, 108, 33, 0.22);
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-step-label {
-  color: #31545d !important;
+  color: #534e46 !important;
   font-size: 0.77rem;
   font-weight: 700;
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-step-label[data-state='done'] {
-  color: #216f80 !important;
+  color: #816122 !important;
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-step-label[data-state='active'] {
-  color: #174e5b !important;
+  color: #5a4416 !important;
   font-weight: 800;
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-step-line {
   height: 2px;
   border-radius: 999px;
-  background: #94cfd9 !important;
+  background: #d9c294 !important;
 }
 
 html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-stepper {
@@ -31979,9 +31991,9 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-calculation-base,
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-removal-rate,
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-payment-conditions {
-  border-color: #b7d7de !important;
+  border-color: #d5d1c8 !important;
   background: #ffffff !important;
-  box-shadow: 0 2px 7px rgba(36, 91, 103, 0.035);
+  box-shadow: 0 2px 7px rgba(103, 80, 36, 0.035);
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme :is(
@@ -31991,7 +32003,7 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
   margin: 0 !important;
   padding: 0 0 0.6rem !important;
   border: 0 !important;
-  border-bottom: 1px solid #d5e6e9 !important;
+  border-bottom: 1px solid #e7e3db !important;
   border-radius: 0 !important;
   background: transparent !important;
 }
@@ -32009,24 +32021,24 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-calculation-group-head {
   padding: 0 0 0.55rem !important;
   border: 0 !important;
-  border-bottom: 1px solid #cddfe3 !important;
+  border-bottom: 1px solid #e0dcd3 !important;
   border-radius: 0 !important;
   background: transparent !important;
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-environments-block .budget-modern-environment {
-  border: 1px solid #b9d9df !important;
-  border-left: 3px solid #2e91a4 !important;
+  border: 1px solid #d7d3ca !important;
+  border-left: 3px solid #a67f30 !important;
   border-radius: 0.58rem;
   background: #ffffff !important;
-  box-shadow: 0 2px 7px rgba(36, 91, 103, 0.035);
+  box-shadow: 0 2px 7px rgba(103, 80, 36, 0.035);
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-environment-head {
   margin: 0 0 0.55rem !important;
   padding: 0 0 0.5rem !important;
   border: 0 !important;
-  border-bottom: 1px solid #d9e7e9 !important;
+  border-bottom: 1px solid #e8e4de !important;
   border-radius: 0 !important;
   background: transparent !important;
 }
@@ -32050,7 +32062,7 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
   min-height: 2.65rem;
   padding: 0 0 0 0.62rem;
   border: 0 !important;
-  border-left: 2px solid #b8dce2 !important;
+  border-left: 2px solid #d9d5cd !important;
   border-radius: 0 !important;
   background: transparent !important;
   box-shadow: none !important;
@@ -32074,7 +32086,7 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
   min-height: 3.45rem;
   padding: 0 0 0 0.85rem;
   border: 0 !important;
-  border-left: 2px solid #b8dce2 !important;
+  border-left: 2px solid #d9d5cd !important;
   border-radius: 0 !important;
   background: transparent !important;
   box-shadow: none !important;
@@ -32091,7 +32103,7 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-payment-conditions-body .budget-modern-installment-control {
   padding-right: 0.8rem !important;
-  border-right: 1px solid #d8e7e9 !important;
+  border-right: 1px solid #e7e3dd !important;
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-payment-conditions-body .budget-modern-upfront-payment-method {
@@ -32140,7 +32152,7 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
   .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-payment-conditions-body .budget-modern-installment-control {
     padding: 0 0 0.7rem !important;
     border-right: 0 !important;
-    border-bottom: 1px solid #d8e7e9 !important;
+    border-bottom: 1px solid #e7e3dd !important;
   }
 }
 
@@ -32148,38 +32160,38 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-environment-compact-grid > .budget-modern-field input {
   min-height: 2.55rem !important;
   padding-inline: 0.65rem;
-  border: 1.5px solid #8fc7d2 !important;
+  border: 1.5px solid #d2bc8f !important;
   border-radius: 0.45rem !important;
-  background: #f5fbfc !important;
-  color: #1d343b !important;
+  background: #fbf9f7 !important;
+  color: #353028 !important;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
   cursor: text;
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-environment-compact-grid > .budget-modern-field input:hover {
-  border-color: #4a9eaf !important;
+  border-color: #b08e4b !important;
   background: #ffffff !important;
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-environment-compact-grid > .budget-modern-field:focus-within input {
-  border-color: #247f91 !important;
+  border-color: #936f26 !important;
   background: #ffffff !important;
-  box-shadow: 0 0 0 3px rgba(36, 127, 145, 0.13) !important;
+  box-shadow: 0 0 0 3px rgba(147, 111, 38, 0.13) !important;
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-environment-area {
   min-height: 2.55rem;
   padding: 0.38rem 0.65rem !important;
-  border: 1.5px solid #8fc7d2 !important;
-  border-left: 1.5px solid #8fc7d2 !important;
+  border: 1.5px solid #d2bc8f !important;
+  border-left: 1.5px solid #d2bc8f !important;
   border-radius: 0.45rem !important;
-  background: #f5fbfc !important;
+  background: #fbf9f7 !important;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-environment-area span::after {
   content: ' · automático';
-  color: #5b7b83;
+  color: #7a756d;
   font-size: 0.61rem;
   font-weight: 700;
   letter-spacing: 0;
@@ -32232,10 +32244,10 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
   align-items: center;
   min-height: 2.55rem;
   padding-inline: 0.65rem;
-  border: 1.5px solid #8fc7d2;
+  border: 1.5px solid #d2bc8f;
   border-radius: 0.45rem;
-  background: #f5fbfc;
-  color: #1d343b;
+  background: #fbf9f7;
+  color: #353028;
   font-size: 0.86rem;
   font-weight: 700;
   line-height: 1;
@@ -32260,16 +32272,16 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
   display: grid;
   gap: 0.7rem;
   padding: 0.8rem !important;
-  border: 1px solid #b9dbe1 !important;
+  border: 1px solid #d9d5cc !important;
   border-radius: 0.72rem !important;
   background: #fafdfe !important;
-  box-shadow: 0 4px 12px rgba(31, 79, 88, 0.045) !important;
+  box-shadow: 0 4px 12px rgba(89, 70, 32, 0.045) !important;
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-installment-switch {
   min-height: 2.15rem !important;
   gap: 0.62rem;
-  color: #203840 !important;
+  color: #39342c !important;
   font-size: 0.84rem;
   font-weight: 700;
 }
@@ -32281,9 +32293,9 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
   width: 2.45rem;
   height: 1.42rem;
   margin: 0;
-  border: 1px solid #91b9c1;
+  border: 1px solid #c1b191;
   border-radius: 999px;
-  background: #c9dce0;
+  background: #dcd8d0;
   cursor: pointer;
   transition: background-color 160ms ease, border-color 160ms ease;
 }
@@ -32298,14 +32310,14 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
   border: 0 !important;
   border-radius: 999px;
   background: #ffffff !important;
-  box-shadow: 0 1px 3px rgba(16, 49, 56, 0.2);
+  box-shadow: 0 1px 3px rgba(49, 44, 36, 0.2);
   transform: none !important;
   transition: transform 160ms ease;
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-installment-switch input:checked {
-  border-color: #197f90;
-  background: #218b9c;
+  border-color: #956d1e;
+  background: #a27927;
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-installment-switch input:checked::after {
@@ -32316,7 +32328,7 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
   display: grid;
   gap: 0.62rem;
   padding: 0.72rem;
-  border: 1px solid #d2e6e9;
+  border: 1px solid #e6e2d9;
   border-radius: 0.6rem;
   background: #ffffff;
 }
@@ -32325,14 +32337,14 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
   display: flex;
   align-items: center;
   gap: 0.48rem;
-  color: #1f343b;
+  color: #353028;
   font-size: 0.83rem;
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-credit-card-head svg {
   width: 1.14rem;
   height: 1.14rem;
-  color: #287e8f;
+  color: #916f2a;
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-installment-fields {
@@ -32347,7 +32359,7 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-installment-fields .budget-modern-field span {
   min-height: 0;
-  color: #557078;
+  color: #706b63;
   font-size: 0.64rem;
   font-weight: 700;
   letter-spacing: 0;
@@ -32357,17 +32369,17 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-installment-fields select {
   min-height: 2.35rem;
   padding: 0 0.7rem;
-  border: 1px solid #c4dde2;
+  border: 1px solid #dcd8d0;
   border-radius: 0.48rem;
   background: #fbfdfe;
-  color: #203840;
+  color: #39342c;
   font-size: 0.82rem;
   font-weight: 700;
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-installment-fields select:focus {
-  border-color: #218b9c;
-  box-shadow: 0 0 0 3px rgba(33, 139, 156, 0.13);
+  border-color: #a27927;
+  box-shadow: 0 0 0 3px rgba(162, 121, 39, 0.13);
   outline: 0;
 }
 
@@ -32375,10 +32387,10 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
   display: grid;
   gap: 0.23rem;
   padding: 0.65rem 0.72rem;
-  border: 1px solid #d3e9ec;
+  border: 1px solid #e9e5dc;
   border-radius: 0.6rem;
-  background: #edf8f9;
-  color: #34525a;
+  background: #f8f6f1;
+  color: #524d45;
   font-size: 0.76rem;
   line-height: 1.35;
 }
@@ -32388,7 +32400,7 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
   align-items: center;
   gap: 0.42rem;
   margin-bottom: 0.06rem;
-  color: #246f7d;
+  color: #7f6126;
   font-size: 0.76rem;
 }
 
@@ -32399,7 +32411,7 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-installment-preview span,
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-installment-preview small {
-  color: #34525a;
+  color: #524d45;
   font-size: 0.75rem;
 }
 
@@ -32481,11 +32493,11 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
   gap: 0.44rem;
   min-height: 2.35rem;
   padding: 0.34rem 0.4rem 0.34rem 0.62rem;
-  border: 1px solid #8cc7d2 !important;
+  border: 1px solid #d2ba8c !important;
   border-radius: 0.5rem !important;
   background: #ffffff !important;
-  color: #1d7181 !important;
-  box-shadow: 0 2px 7px rgba(33, 105, 120, 0.06) !important;
+  color: #83621f !important;
+  box-shadow: 0 2px 7px rgba(121, 92, 34, 0.06) !important;
   font-size: 0.76rem;
   font-weight: 700;
   white-space: nowrap;
@@ -32508,17 +32520,17 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
   min-height: 1.45rem;
   padding: 0.08rem 0.36rem;
   border-radius: 999px;
-  background: #e5f5f7;
-  color: #216f80;
+  background: #f5f2ea;
+  color: #816122;
   font-size: 0.64rem;
   font-weight: 800;
   line-height: 1;
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-environment-add:hover:not(:disabled) {
-  border-color: #29899a !important;
-  background: #effafb !important;
-  color: #185f70 !important;
+  border-color: #9d772c !important;
+  background: #faf8f3 !important;
+  color: #705318 !important;
 }
 
 @media (max-width: 680px) {
@@ -32563,7 +32575,7 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
   place-items: center;
   padding: clamp(0.55rem, 1.8vw, 1.5rem);
   overflow-y: auto;
-  background: rgba(17, 31, 35, 0.5);
+  background: rgba(32, 28, 21, 0.5);
   backdrop-filter: blur(5px);
 }
 
@@ -32571,11 +32583,11 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
   width: min(100%, 84rem);
   max-height: calc(100dvh - 1.1rem);
   overflow: auto;
-  border: 1px solid #c9dfe3;
+  border: 1px solid #dfdbd2;
   border-radius: 0.9rem;
   background: #ffffff;
-  color: #20333a;
-  box-shadow: 0 24px 70px rgba(17, 46, 54, 0.26);
+  color: #342f27;
+  box-shadow: 0 24px 70px rgba(46, 41, 33, 0.26);
 }
 
 .client-form-modal--quick {
@@ -32587,7 +32599,7 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 1rem;
   padding: 1.05rem 1.35rem 0.85rem;
-  border-bottom: 1px solid #e0edef;
+  border-bottom: 1px solid #edeae4;
 }
 
 .client-form-header p,
@@ -32597,7 +32609,7 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
 }
 
 .client-form-header p {
-  color: #298c9b;
+  color: #a07a2e;
   font-size: 0.65rem;
   font-weight: 800;
   letter-spacing: 0.11em;
@@ -32606,8 +32618,8 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
 
 .client-form-header h2 {
   margin-top: 0.18rem;
-  color: #21343c;
-  font-family: 'Poppins', 'Segoe UI', sans-serif;
+  color: #353028;
+  font-family: var(--fonte-ui);
   font-size: clamp(1.25rem, 2vw, 1.55rem);
   line-height: 1.18;
 }
@@ -32616,7 +32628,7 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
   display: block;
   max-width: 56rem;
   margin-top: 0.28rem;
-  color: #61767c;
+  color: #76726a;
   font-size: 0.75rem;
   line-height: 1.45;
 }
@@ -32627,15 +32639,15 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
   height: 2.2rem;
   place-items: center;
   padding: 0;
-  border: 1px solid #d7e6e8;
+  border: 1px solid #e6e2dc;
   border-radius: 0.5rem;
   background: #ffffff;
-  color: #547077;
+  color: #6f6b63;
   cursor: pointer;
 }
 
 .client-form-close svg { width: 1.05rem; height: 1.05rem; }
-.client-form-close:hover { border-color: #91c9d2; background: #f1fbfc; color: #1d7282; }
+.client-form-close:hover { border-color: #d3be92; background: #fbf8f4; color: #84621f; }
 
 .client-form-type-row {
   display: grid;
@@ -32643,7 +32655,7 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
   gap: 1.25rem;
   align-items: center;
   padding: 0.8rem 1.35rem;
-  border-bottom: 1px solid #e0edef;
+  border-bottom: 1px solid #edeae4;
   background: #fbfdfe;
 }
 
@@ -32651,7 +32663,7 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   padding: 0.18rem;
-  border: 1px solid #cfe4e7;
+  border: 1px solid #e4e0d7;
   border-radius: 0.6rem;
   background: #ffffff;
 }
@@ -32666,7 +32678,7 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
   border: 0;
   border-radius: 0.42rem;
   background: transparent;
-  color: #52686e;
+  color: #68645c;
   cursor: pointer;
   font-size: 0.75rem;
   font-weight: 700;
@@ -32675,9 +32687,9 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
 .client-form-type-switch button svg { width: 1rem; height: 1rem; }
 
 .client-form-type-switch button.is-active {
-  background: #188a9a;
+  background: #a17621;
   color: #ffffff;
-  box-shadow: 0 3px 8px rgba(16, 106, 120, 0.2);
+  box-shadow: 0 3px 8px rgba(125, 91, 21, 0.2);
 }
 
 .client-form-tip {
@@ -32687,15 +32699,15 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
   min-height: 2.35rem;
   margin: 0;
   padding: 0.48rem 0.68rem;
-  border: 1px solid #cfe9ec;
+  border: 1px solid #e8e4db;
   border-radius: 0.5rem;
-  background: #eef9fa;
-  color: #527077;
+  background: #f9f7f2;
+  color: #6f6a62;
   font-size: 0.69rem;
   line-height: 1.35;
 }
 
-.client-form-tip svg { width: 1rem; height: 1rem; flex: 0 0 auto; color: #1d8797; }
+.client-form-tip svg { width: 1rem; height: 1rem; flex: 0 0 auto; color: #9d7523; }
 
 .client-form-body { display: grid; }
 
@@ -32703,7 +32715,7 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
   display: grid;
   gap: 0.65rem;
   padding: 0.8rem 1.35rem;
-  border-bottom: 1px solid #e4eef0;
+  border-bottom: 1px solid #eeece7;
 }
 
 .client-form-section--reference { padding-bottom: 0.9rem; }
@@ -32712,14 +32724,14 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  color: #29414a;
+  color: #423d35;
   font-size: 0.86rem;
 }
 
 .client-form-section-heading svg {
   width: 1.18rem;
   height: 1.18rem;
-  color: #258798;
+  color: #9c7629;
 }
 
 .client-form-grid {
@@ -32738,13 +32750,13 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
 }
 
 .client-form-field > span {
-  color: #4a656d;
+  color: #656058;
   font-size: 0.63rem;
   font-weight: 800;
   letter-spacing: 0.025em;
 }
 
-.client-form-field > span b { color: #1b8b9c; }
+.client-form-field > span b { color: #a27722; }
 
 .client-form-field > input,
 .client-form-field > select,
@@ -32753,10 +32765,10 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
 .client-form-zip-control {
   width: 100%;
   min-height: 2.35rem;
-  border: 1px solid #cfdee1;
+  border: 1px solid #dedbd4;
   border-radius: 0.45rem;
   background: #ffffff;
-  color: #263c43;
+  color: #3d3830;
   font-family: inherit;
   font-size: 0.77rem;
 }
@@ -32777,15 +32789,15 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
 .client-form-field > input::placeholder,
 .client-form-field > textarea::placeholder,
 .client-form-input-icon input::placeholder,
-.client-form-zip-control input::placeholder { color: #9babb0; }
+.client-form-zip-control input::placeholder { color: #aca79f; }
 
 .client-form-field > input:focus,
 .client-form-field > select:focus,
 .client-form-field > textarea:focus,
 .client-form-input-icon:focus-within,
 .client-form-zip-control:focus-within {
-  border-color: #2a91a1;
-  box-shadow: 0 0 0 3px rgba(42, 145, 161, 0.12);
+  border-color: #a67e2f;
+  box-shadow: 0 0 0 3px rgba(166, 126, 47, 0.12);
 }
 
 .client-form-input-icon {
@@ -32799,7 +32811,7 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
   height: 1rem;
   flex: 0 0 auto;
   margin-left: 0.65rem;
-  color: #5f7b82;
+  color: #7a766e;
 }
 
 .client-form-input-icon input {
@@ -32810,11 +32822,11 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
   border: 0;
   outline: 0;
   background: transparent;
-  color: #263c43;
+  color: #3d3830;
   font: inherit;
 }
 
-.client-form-input-icon input:disabled { background: #f1f6f7; color: #71858a; cursor: not-allowed; }
+.client-form-input-icon input:disabled { background: #f6f5f3; color: #858179; cursor: not-allowed; }
 
 .client-form-same-phone { align-content: end; }
 
@@ -32825,10 +32837,10 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
   justify-content: center;
   gap: 0.44rem;
   padding: 0.3rem 0.55rem;
-  border: 1px solid #cfdee1;
+  border: 1px solid #dedbd4;
   border-radius: 0.45rem;
   background: #ffffff;
-  color: #48636a;
+  color: #635e56;
   cursor: pointer;
   font-size: 0.68rem;
   font-weight: 700;
@@ -32841,7 +32853,7 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
   height: 1rem;
   flex: 0 0 auto;
   border-radius: 999px;
-  background: #b8cbcf;
+  background: #cbc7bf;
 }
 
 .client-form-same-phone button i::after {
@@ -32856,8 +32868,8 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
   transition: transform 160ms ease;
 }
 
-.client-form-same-phone button.is-active { border-color: #9ad0d7; background: #f0fbfc; color: #1c7584; }
-.client-form-same-phone button.is-active i { background: #218d9d; }
+.client-form-same-phone button.is-active { border-color: #d9c59c; background: #fbf9f4; color: #87651f; }
+.client-form-same-phone button.is-active i { background: #a37927; }
 .client-form-same-phone button.is-active i::after { transform: translateX(0.7rem); }
 
 .client-form-zip-control {
@@ -32872,7 +32884,7 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
   border: 0;
   outline: 0;
   background: transparent;
-  color: #263c43;
+  color: #3d3830;
   font: inherit;
 }
 
@@ -32882,9 +32894,9 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
   gap: 0.28rem;
   padding: 0 0.65rem;
   border: 0;
-  border-left: 1px solid #d9e6e8;
+  border-left: 1px solid #e6e3dd;
   background: #f7fbfc;
-  color: #218496;
+  color: #9a7325;
   cursor: pointer;
   font: inherit;
   font-size: 0.67rem;
@@ -32894,7 +32906,7 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
 .client-form-zip-control button:disabled { cursor: wait; opacity: 0.7; }
 .client-form-zip-control button svg { width: 0.9rem; height: 0.9rem; }
 
-.client-form-field small { color: #84979c; font-size: 0.61rem; line-height: 1.25; }
+.client-form-field small { color: #98938b; font-size: 0.61rem; line-height: 1.25; }
 
 .client-form-footer {
   position: sticky;
@@ -32903,7 +32915,7 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
   justify-content: flex-end;
   gap: 0.65rem;
   padding: 0.7rem 1.35rem;
-  border-top: 1px solid #dcebed;
+  border-top: 1px solid #ebe7e1;
   background: rgba(255, 255, 255, 0.96);
   backdrop-filter: blur(7px);
 }
@@ -32923,11 +32935,11 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
   font-weight: 800;
 }
 
-.client-form-cancel { border: 1px solid #cbdde0; background: #ffffff; color: #4b6268; }
-.client-form-submit { border: 1px solid #147e8e; background: #168899; color: #ffffff; box-shadow: 0 6px 12px rgba(20, 126, 142, 0.2); }
+.client-form-cancel { border: 1px solid #ded9d1; background: #ffffff; color: #625d55; }
+.client-form-submit { border: 1px solid #946c1a; background: #9f741f; color: #ffffff; box-shadow: 0 6px 12px rgba(148, 108, 26, 0.2); }
 .client-form-submit svg { width: 0.98rem; height: 0.98rem; }
-.client-form-cancel:hover { background: #f3f8f9; border-color: #9dbfc6; }
-.client-form-submit:hover:not(:disabled) { background: #0e7787; transform: translateY(-1px); }
+.client-form-cancel:hover { background: #f8f7f5; border-color: #bdb9b0; }
+.client-form-submit:hover:not(:disabled) { background: #8e6515; transform: translateY(-1px); }
 .client-form-submit:disabled { cursor: wait; opacity: 0.7; }
 
 @media (max-width: 760px) {
@@ -32997,53 +33009,53 @@ html[data-site-theme='dark'] .client-form-submit:hover:not(:disabled) { backgrou
 /* Editor de identidade do PDF */
 .pdf-branding-page { max-width: 1420px; }
 .pdf-branding-layout { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(330px, .7fr); gap: 1.25rem; align-items: start; }
-.pdf-branding-form { min-width: 0; padding: clamp(1rem, 2vw, 1.65rem); border: 1px solid #d8e9ec; background: #fff; box-shadow: 0 16px 35px rgba(16, 61, 69, .07); }
-.pdf-branding-form-heading { display: flex; gap: .9rem; align-items: flex-start; padding-bottom: 1.2rem; border-bottom: 1px solid #e4eef0; }
-.pdf-branding-icon { display: grid; flex: 0 0 auto; width: 2.65rem; height: 2.65rem; place-items: center; border-radius: .85rem; color: #0b8393; background: #e5f6f8; }
-.pdf-branding-form-heading .eyebrow { margin: .05rem 0 .35rem; color: #13808d; }
-.pdf-branding-form-heading h2 { margin: 0; color: #1f3139; font-size: clamp(1.05rem, 1.8vw, 1.38rem); letter-spacing: -.03em; }
-.pdf-branding-form-heading p:not(.eyebrow) { max-width: 620px; margin: .4rem 0 0; color: #607780; font-size: .83rem; line-height: 1.55; }
+.pdf-branding-form { min-width: 0; padding: clamp(1rem, 2vw, 1.65rem); border: 1px solid #eae6de; background: #fff; box-shadow: 0 16px 35px rgba(70, 52, 17, .07); }
+.pdf-branding-form-heading { display: flex; gap: .9rem; align-items: flex-start; padding-bottom: 1.2rem; border-bottom: 1px solid #eeece7; }
+.pdf-branding-icon { display: grid; flex: 0 0 auto; width: 2.65rem; height: 2.65rem; place-items: center; border-radius: .85rem; color: #9a6f1a; background: #f6f2eb; }
+.pdf-branding-form-heading .eyebrow { margin: .05rem 0 .35rem; color: #956d1b; }
+.pdf-branding-form-heading h2 { margin: 0; color: #332e26; font-size: clamp(1.05rem, 1.8vw, 1.38rem); letter-spacing: -.03em; }
+.pdf-branding-form-heading p:not(.eyebrow) { max-width: 620px; margin: .4rem 0 0; color: #77736b; font-size: .83rem; line-height: 1.55; }
 .pdf-branding-form fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
-.pdf-branding-section { padding: 1.15rem 0; border-bottom: 1px solid #e4eef0; }
+.pdf-branding-section { padding: 1.15rem 0; border-bottom: 1px solid #eeece7; }
 .pdf-branding-section--last { border-bottom: 0; }
 .pdf-branding-section-title { display: flex; gap: .68rem; align-items: flex-start; margin-bottom: .9rem; }
-.pdf-branding-section-title > span { display: grid; flex: 0 0 auto; width: 1.55rem; height: 1.55rem; place-items: center; border-radius: 50%; color: #087a89; background: #e9f7f9; border: 1px solid #c9edf1; font-size: .71rem; font-weight: 800; }
-.pdf-branding-section-title strong { display: block; color: #243640; font-size: .91rem; }
-.pdf-branding-section-title small { display: block; margin-top: .12rem; color: #71878e; font-size: .72rem; line-height: 1.35; }
+.pdf-branding-section-title > span { display: grid; flex: 0 0 auto; width: 1.55rem; height: 1.55rem; place-items: center; border-radius: 50%; color: #926712; background: #f8f4ee; border: 1px solid #eae6dd; font-size: .71rem; font-weight: 800; }
+.pdf-branding-section-title strong { display: block; color: #38332b; font-size: .91rem; }
+.pdf-branding-section-title small { display: block; margin-top: .12rem; color: #87837b; font-size: .72rem; line-height: 1.35; }
 .pdf-branding-fields { display: grid; gap: .75rem; }
 .pdf-branding-fields--split { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.pdf-branding-fields label { display: grid; gap: .34rem; color: #354a53; font-size: .71rem; font-weight: 800; }
+.pdf-branding-fields label { display: grid; gap: .34rem; color: #4b463e; font-size: .71rem; font-weight: 800; }
 .pdf-branding-fields label > span { display: flex; justify-content: space-between; gap: .5rem; }
 .pdf-branding-fields input,
-.pdf-branding-fields textarea { width: 100%; border: 1px solid #cfe1e5; border-radius: .62rem; outline: 0; background: #fbfdfd; color: #243640; font: inherit; font-size: .85rem; font-weight: 500; transition: border-color .18s ease, box-shadow .18s ease, background .18s ease; }
+.pdf-branding-fields textarea { width: 100%; border: 1px solid #e2ded5; border-radius: .62rem; outline: 0; background: #fbfdfd; color: #38332b; font: inherit; font-size: .85rem; font-weight: 500; transition: border-color .18s ease, box-shadow .18s ease, background .18s ease; }
 .pdf-branding-fields input { min-height: 2.65rem; padding: 0 .78rem; }
 .pdf-branding-fields textarea { min-height: 5.2rem; padding: .68rem .78rem; resize: vertical; line-height: 1.45; }
 .pdf-branding-fields input:focus,
-.pdf-branding-fields textarea:focus { border-color: #0d8999; background: #fff; box-shadow: 0 0 0 3px rgba(13, 137, 153, .12); }
-.pdf-branding-counter { color: #789198; font-size: .65rem; font-weight: 700; }
+.pdf-branding-fields textarea:focus { border-color: #a07520; background: #fff; box-shadow: 0 0 0 3px rgba(160, 117, 32, .12); }
+.pdf-branding-counter { color: #918c84; font-size: .65rem; font-weight: 700; }
 .pdf-branding-swatches { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .55rem; }
-.pdf-branding-swatches label { display: flex; min-width: 0; gap: .48rem; align-items: center; padding: .6rem; border: 1px solid #d9e6e8; border-radius: .68rem; cursor: pointer; background: #fbfdfd; transition: .18s ease; }
-.pdf-branding-swatches label:hover { border-color: #91cbd2; background: #f4fbfb; }
-.pdf-branding-swatches label.is-selected { border-color: #158695; background: #ebf8fa; box-shadow: inset 0 0 0 1px rgba(21, 134, 149, .08); }
+.pdf-branding-swatches label { display: flex; min-width: 0; gap: .48rem; align-items: center; padding: .6rem; border: 1px solid #e6e3dd; border-radius: .68rem; cursor: pointer; background: #fbfdfd; transition: .18s ease; }
+.pdf-branding-swatches label:hover { border-color: #d4bf93; background: #fbf9f7; }
+.pdf-branding-swatches label.is-selected { border-color: #9d721d; background: #f8f5ef; box-shadow: inset 0 0 0 1px rgba(157, 114, 29, .08); }
 .pdf-branding-swatches input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
-.pdf-branding-swatches i { display: block; flex: 0 0 auto; width: 1.1rem; height: 1.1rem; border-radius: 50%; box-shadow: inset 0 0 0 2px rgba(255,255,255,.8), 0 0 0 1px rgba(27,47,53,.16); }
+.pdf-branding-swatches i { display: block; flex: 0 0 auto; width: 1.1rem; height: 1.1rem; border-radius: 50%; box-shadow: inset 0 0 0 2px rgba(255,255,255,.8), 0 0 0 1px rgba(48, 43, 35,.16); }
 .pdf-branding-swatches span { display: grid; min-width: 0; gap: .09rem; }
-.pdf-branding-swatches strong { overflow: hidden; color: #2a3c45; font-size: .69rem; line-height: 1.15; text-overflow: ellipsis; white-space: nowrap; }
-.pdf-branding-swatches small { overflow: hidden; color: #758a91; font-size: .61rem; line-height: 1.15; text-overflow: ellipsis; white-space: nowrap; }
+.pdf-branding-swatches strong { overflow: hidden; color: #3e3931; font-size: .69rem; line-height: 1.15; text-overflow: ellipsis; white-space: nowrap; }
+.pdf-branding-swatches small { overflow: hidden; color: #8a867e; font-size: .61rem; line-height: 1.15; text-overflow: ellipsis; white-space: nowrap; }
 .pdf-branding-toggle-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .55rem; }
 .pdf-branding-toggle-grid > label { position: relative; min-width: 0; cursor: pointer; }
 .pdf-branding-toggle-grid input { position: absolute; width: 1px; height: 1px; opacity: 0; }
-.pdf-branding-toggle-grid label > span { display: grid; min-height: 7.15rem; align-content: start; gap: .32rem; padding: .72rem; border: 1px solid #d7e6e8; border-radius: .7rem; background: #fbfdfd; transition: .18s ease; }
-.pdf-branding-toggle-grid label > span svg { color: #7d9297; }
-.pdf-branding-toggle-grid label > span strong { margin-top: .08rem; color: #2a3c45; font-size: .76rem; }
-.pdf-branding-toggle-grid label > span small { color: #748990; font-size: .65rem; line-height: 1.35; }
-.pdf-branding-toggle-grid input:checked + span { border-color: #118392; background: #eaf8fa; box-shadow: inset 0 0 0 1px rgba(17,131,146,.08); }
-.pdf-branding-toggle-grid input:checked + span svg { color: #0b8393; }
-.pdf-branding-actions { display: flex; gap: .9rem; align-items: center; justify-content: space-between; margin-top: .2rem; padding-top: 1.05rem; border-top: 1px solid #e4eef0; }
-.pdf-branding-actions p { display: flex; max-width: 410px; gap: .46rem; align-items: center; margin: 0; color: #627981; font-size: .71rem; line-height: 1.4; }
-.pdf-branding-actions p svg { flex: 0 0 auto; width: 1rem; color: #138292; }
-.pdf-branding-actions .gold-button { min-height: 2.55rem; border-color: #0b7e8e; background: #0f8798; color: #fff; box-shadow: 0 7px 15px rgba(15,135,152,.2); }
-.pdf-branding-actions .gold-button:hover:not(:disabled) { border-color: #076d7c; background: #087888; transform: translateY(-1px); }
+.pdf-branding-toggle-grid label > span { display: grid; min-height: 7.15rem; align-content: start; gap: .32rem; padding: .72rem; border: 1px solid #e6e2dc; border-radius: .7rem; background: #fbfdfd; transition: .18s ease; }
+.pdf-branding-toggle-grid label > span svg { color: #928e86; }
+.pdf-branding-toggle-grid label > span strong { margin-top: .08rem; color: #3e3931; font-size: .76rem; }
+.pdf-branding-toggle-grid label > span small { color: #89857d; font-size: .65rem; line-height: 1.35; }
+.pdf-branding-toggle-grid input:checked + span { border-color: #9a6f1a; background: #f9f5ef; box-shadow: inset 0 0 0 1px rgba(154, 111, 26,.08); }
+.pdf-branding-toggle-grid input:checked + span svg { color: #9a6f1a; }
+.pdf-branding-actions { display: flex; gap: .9rem; align-items: center; justify-content: space-between; margin-top: .2rem; padding-top: 1.05rem; border-top: 1px solid #eeece7; }
+.pdf-branding-actions p { display: flex; max-width: 410px; gap: .46rem; align-items: center; margin: 0; color: #79746c; font-size: .71rem; line-height: 1.4; }
+.pdf-branding-actions p svg { flex: 0 0 auto; width: 1rem; color: #996f1a; }
+.pdf-branding-actions .gold-button { min-height: 2.55rem; border-color: #956a15; background: #9e731e; color: #fff; box-shadow: 0 7px 15px rgba(158, 115, 30,.2); }
+.pdf-branding-actions .gold-button:hover:not(:disabled) { border-color: #835c0e; background: #906510; transform: translateY(-1px); }
 .pdf-branding-actions .gold-button:disabled { cursor: not-allowed; opacity: .58; box-shadow: none; }
 .pdf-branding-pro-notice { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: .65rem; align-items: center; margin-top: 1rem; padding: .76rem .85rem; border: 1px solid #ead49a; border-radius: .75rem; background: #fff9e8; color: #725614; }
 .pdf-branding-pro-notice > svg { color: #b58211; }
@@ -33053,9 +33065,9 @@ html[data-site-theme='dark'] .client-form-submit:hover:not(:disabled) { backgrou
 .pdf-branding-pro-notice span { margin-top: .13rem; color: #886d2a; font-size: .67rem; line-height: 1.35; }
 .pdf-branding-pro-notice a { padding: .44rem .62rem; border-radius: .48rem; background: #b98518; color: #fff; font-size: .68rem; font-weight: 800; text-decoration: none; white-space: nowrap; }
 .pdf-branding-preview-wrap { position: sticky; top: 1rem; min-width: 0; }
-.pdf-branding-preview-label { display: flex; gap: .45rem; align-items: center; margin: .15rem 0 .55rem; color: #638087; font-size: .65rem; font-weight: 900; letter-spacing: .15em; }
-.pdf-branding-preview-label span { display: block; width: 1.45rem; height: 2px; background: #1692a1; }
-.pdf-branding-preview { overflow: hidden; border: 1px solid #c9d9dc; border-radius: .9rem; background: #fff; box-shadow: 0 19px 35px rgba(18,55,62,.12); }
+.pdf-branding-preview-label { display: flex; gap: .45rem; align-items: center; margin: .15rem 0 .55rem; color: #7f7a72; font-size: .65rem; font-weight: 900; letter-spacing: .15em; }
+.pdf-branding-preview-label span { display: block; width: 1.45rem; height: 2px; background: #a87d28; }
+.pdf-branding-preview { overflow: hidden; border: 1px solid #d9d5ce; border-radius: .9rem; background: #fff; box-shadow: 0 19px 35px rgba(54, 49, 41,.12); }
 .pdf-branding-preview header { display: flex; min-height: 7.15rem; align-items: flex-start; justify-content: space-between; gap: .7rem; padding: 1rem; background: #171512; }
 .pdf-branding-preview-brand { display: flex; min-width: 0; gap: .62rem; align-items: center; }
 .pdf-branding-preview-logo { display: grid; flex: 0 0 auto; width: 2.35rem; height: 2.35rem; place-items: center; border: 1px solid color-mix(in srgb, var(--pdf-accent) 70%, white); border-radius: .58rem; color: var(--pdf-accent); font-size: .79rem; font-weight: 900; }
@@ -33064,20 +33076,20 @@ html[data-site-theme='dark'] .client-form-submit:hover:not(:disabled) { backgrou
 .pdf-branding-preview-brand small { overflow: hidden; color: #f5f2ec; font-size: .68rem; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
 .pdf-branding-preview-photo { display: grid; flex: 0 0 auto; width: 2.2rem; height: 2.2rem; place-items: center; border: 1px solid #615a4d; border-radius: .55rem; color: #d9d2c7; font-size: .56rem; }
 .pdf-branding-preview-body { display: grid; gap: .68rem; padding: .95rem; background: #fffdfa; }
-.pdf-branding-preview-meta { display: flex; align-items: center; justify-content: space-between; gap: .5rem; color: #41545b; font-size: .61rem; font-weight: 800; letter-spacing: .05em; }
+.pdf-branding-preview-meta { display: flex; align-items: center; justify-content: space-between; gap: .5rem; color: #555048; font-size: .61rem; font-weight: 800; letter-spacing: .05em; }
 .pdf-branding-preview-meta b { padding: .25rem .4rem; border: 1px solid var(--pdf-accent); border-radius: 999px; color: var(--pdf-accent); font-size: .55rem; }
 .pdf-branding-preview-message { padding: .65rem; border: 1px solid var(--pdf-accent); border-radius: .56rem; background: color-mix(in srgb, var(--pdf-accent) 7%, #fff); }
 .pdf-branding-preview-message strong,
 .pdf-branding-preview-details > strong,
 .pdf-branding-preview-lines > strong { display: block; color: var(--pdf-accent); font-size: .58rem; letter-spacing: .1em; text-transform: uppercase; }
-.pdf-branding-preview-message p { display: -webkit-box; overflow: hidden; margin: .35rem 0 0; color: #405158; font-size: .65rem; line-height: 1.4; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+.pdf-branding-preview-message p { display: -webkit-box; overflow: hidden; margin: .35rem 0 0; color: #524e46; font-size: .65rem; line-height: 1.4; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
 .pdf-branding-preview-details,
-.pdf-branding-preview-lines { padding: .62rem; border: 1px solid #e0e7e6; border-radius: .55rem; }
+.pdf-branding-preview-lines { padding: .62rem; border: 1px solid #e7e5e3; border-radius: .55rem; }
 .pdf-branding-preview-details > div { display: grid; grid-template-columns: 1fr 1fr; gap: .45rem; margin-top: .45rem; }
-.pdf-branding-preview-details span { display: block; min-height: 1.85rem; padding: .5rem; border-radius: .35rem; background: #f2f5f4; color: #708087; font-size: .62rem; }
-.pdf-branding-preview-lines p { display: flex; justify-content: space-between; gap: .5rem; margin: .38rem 0 0; color: #607278; font-size: .65rem; }
+.pdf-branding-preview-details span { display: block; min-height: 1.85rem; padding: .5rem; border-radius: .35rem; background: #f2f5f4; color: #817d75; font-size: .62rem; }
+.pdf-branding-preview-lines p { display: flex; justify-content: space-between; gap: .5rem; margin: .38rem 0 0; color: #736e66; font-size: .65rem; }
 .pdf-branding-preview-lines p + p { padding-top: .38rem; border-top: 1px solid #edf0ef; }
-.pdf-branding-preview-lines b { color: #263942; }
+.pdf-branding-preview-lines b { color: #3a362e; }
 .pdf-branding-preview footer { display: flex; justify-content: space-between; gap: .6rem; padding: .7rem .95rem; background: #171512; color: #c6c0b6; font-size: .56rem; }
 /* The PDF preview stays dark even when the surrounding panel is light. */
 .dashboard-reference-layout .pdf-branding-preview header .pdf-branding-preview-logo,
@@ -33089,7 +33101,7 @@ html[data-site-theme='dark'] .client-form-submit:hover:not(:disabled) { backgrou
 .dashboard-reference-layout .pdf-branding-preview footer span {
   color: #f5f2ec !important;
 }
-.pdf-branding-preview-note { margin: .65rem .15rem 0; color: #71868d; font-size: .68rem; line-height: 1.45; }
+.pdf-branding-preview-note { margin: .65rem .15rem 0; color: #86827a; font-size: .68rem; line-height: 1.45; }
 
 @media (max-width: 1050px) {
   .pdf-branding-layout { grid-template-columns: minmax(0, 1fr); }
@@ -33152,20 +33164,20 @@ html[data-site-theme] .installer-login-socials button.auth-google-button {
   align-items: center;
   justify-content: center;
   gap: 0.75rem;
-  border: 1px solid #b8c2cc;
+  border: 1px solid #c5c1b9;
   border-radius: 0.75rem;
   background: #ffffff;
-  color: #263238 !important;
+  color: #333029 !important;
   font-family: inherit;
   font-size: 0.95rem;
   font-weight: 600;
-  box-shadow: 0 2px 5px rgba(24, 39, 55, 0.07);
+  box-shadow: 0 2px 5px rgba(42, 37, 29, 0.07);
   cursor: pointer;
   transition: background 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
 }
 
 html[data-site-theme] button.auth-google-button span {
-  color: #263238 !important;
+  color: #333029 !important;
 }
 
 .auth-google-icon,
@@ -33176,13 +33188,13 @@ html[data-site-theme] button.auth-google-button span {
 }
 
 html[data-site-theme] button.auth-google-button:hover:not(:disabled) {
-  background: #f3f6fa;
-  border-color: #8292a4;
-  box-shadow: 0 3px 8px rgba(24, 39, 55, 0.12);
+  background: #f7f5f3;
+  border-color: #948f87;
+  box-shadow: 0 3px 8px rgba(42, 37, 29, 0.12);
 }
 
 html[data-site-theme] button.auth-google-button:focus-visible {
-  outline: 3px solid #4285f4;
+  outline: 3px solid #ab802b;
   outline-offset: 3px;
 }
 
@@ -33379,7 +33391,7 @@ html[data-site-theme='dark'] .dashboard-reference-layout.aqua-panel-theme :is(
 /* The preview is a light sheet of paper inside either panel theme. */
 html[data-site-theme] .dashboard-reference-layout.aqua-panel-theme .pdf-branding-preview-body,
 html[data-site-theme] .dashboard-reference-layout.aqua-panel-theme .pdf-branding-preview-body :is(strong, b, span, p) {
-  color: #31454e !important;
+  color: #464139 !important;
 }
 
 html[data-site-theme] .dashboard-reference-layout.aqua-panel-theme .pdf-branding-preview-body :is(
@@ -33468,11 +33480,11 @@ html[data-site-theme='dark'] :is(.auth-scene, .legal-page) .gold-button:hover:no
 
 @media (prefers-contrast: more) {
   html[data-site-theme='dark'] {
-    --dark-ui-muted: #dbe8f7;
-    --dark-ui-control: #91abc7;
-    --dark-ui-line: #718aa5;
-    --dark-ui-accent-line: #8cadcf;
-    --dark-ui-fill: #104783;
+    --dark-ui-muted: #ebe6de;
+    --dark-ui-control: #b9a783;
+    --dark-ui-line: #978563;
+    --dark-ui-accent-line: #bda77a;
+    --dark-ui-fill: #614000;
   }
 }
 html[data-site-theme] .dashboard-reference-layout .danger-button:focus-visible {

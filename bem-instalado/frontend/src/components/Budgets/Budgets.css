@@ -1,26 +1,26 @@
 html[data-site-theme='light'] .dashboard-reference-layout.aqua-panel-theme .ref-panel-main:has(.budget-list) {
-  background: #edf0f4 !important;
+  background: #f1efed !important;
 }
 
 html[data-site-theme='dark'] .dashboard-reference-layout.aqua-panel-theme .ref-panel-main:has(.budget-list) {
-  background: #15181d !important;
+  background: #191714 !important;
 }
 
 .budget-list {
-  --bl-ink: #131d33;
-  --bl-muted: #525e72;
+  --bl-ink: #211d14;
+  --bl-muted: #615d55;
   --bl-surface: #fff;
   --bl-table-head: #f5f7fa;
-  --bl-line: #cfd6e1;
-  --bl-input-border: #bcc6d4;
-  --bl-accent: #075c75;
-  --bl-cta: #075973;
-  --bl-cta-hover: #06475b;
-  --bl-focus: #087b9a;
-  --bl-hover: #e9f3f6;
-  --bl-count: #e0e5ed;
-  --bl-draft: #414d5e;
-  --bl-draft-bg: #e3e7eb;
+  --bl-line: #d9d5ce;
+  --bl-input-border: #c9c5bc;
+  --bl-accent: #724e04;
+  --bl-cta: var(--ip-ouro);
+  --bl-cta-hover: var(--ip-ouro-acao);
+  --bl-focus: #946914;
+  --bl-hover: #f3f1ec;
+  --bl-count: #e7e4df;
+  --bl-draft: #504b43;
+  --bl-draft-bg: #e8e7e3;
   --bl-pending: #69460d;
   --bl-pending-bg: #ffefc4;
   --bl-approved: #195631;
@@ -34,20 +34,20 @@ html[data-site-theme='dark'] .dashboard-reference-layout.aqua-panel-theme .ref-p
 }
 
 html[data-site-theme='dark'] .budget-list {
-  --bl-ink: #eef3fb;
-  --bl-muted: #adb9ca;
-  --bl-surface: #1b2028;
-  --bl-table-head: #222933;
-  --bl-line: #343f4d;
-  --bl-input-border: #536276;
-  --bl-accent: #88d9ee;
-  --bl-cta: #166981;
-  --bl-cta-hover: #12566b;
-  --bl-focus: #8adcf0;
-  --bl-hover: #21323b;
-  --bl-count: #333e4d;
-  --bl-draft: #d9e2ec;
-  --bl-draft-bg: #394453;
+  --bl-ink: #f5f2ed;
+  --bl-muted: #bcb8af;
+  --bl-surface: #22201a;
+  --bl-table-head: #2c2822;
+  --bl-line: #423d35;
+  --bl-input-border: #656058;
+  --bl-accent: #ebc985;
+  --bl-cta: var(--ip-ouro);
+  --bl-cta-hover: var(--ip-ouro-acao);
+  --bl-focus: #eecc88;
+  --bl-hover: #342f27;
+  --bl-count: #413c34;
+  --bl-draft: #e4e0d9;
+  --bl-draft-bg: #47423a;
   --bl-pending: #ffe3a7;
   --bl-pending-bg: #48360e;
   --bl-approved: #b1edc7;
@@ -105,7 +105,7 @@ html[data-site-theme='dark'] .budget-list {
 .budget-list-button.is-agenda > svg,
 .budget-list-new-short,
 .budget-list-sort-caption { display: none; }
-.budget-list .budget-list-button.is-primary { color: #fff; background: var(--bl-cta); border-color: var(--bl-cta); }
+.budget-list .budget-list-button.is-primary { color: var(--ip-preto); background: var(--bl-cta); border-color: var(--bl-cta); }
 /* The shared panel theme forces link colors. Keep page actions readable over their own backgrounds. */
 html[data-site-theme] .dashboard-reference-layout .budget-list a.is-primary { color: #fff !important; }
 html[data-site-theme] .dashboard-reference-layout .budget-list a.is-agenda,

@@ -14,7 +14,7 @@
   width: min(100%, 1200px);
   margin-inline: auto;
   color: var(--studio-ink);
-  font-family: 'Public Sans', 'Segoe UI', sans-serif;
+  font-family: var(--fonte-ui);
 }
 
 html[data-site-theme='dark'] .quote-studio {
@@ -43,7 +43,7 @@ html[data-site-theme='dark'] .quote-studio {
   justify-content: space-between;
   gap: 12px;
 }
-.quote-studio .quote-studio-top h1 { font: 750 clamp(1.6rem, 3vw, 2.25rem)/1.12 'Public Sans', 'Segoe UI', sans-serif; color: var(--studio-ink); }
+.quote-studio .quote-studio-top h1 { font: 750 clamp(1.6rem, 3vw, 2.25rem)/1.12 var(--fonte-ui); color: var(--studio-ink); }
 .quote-studio-top p { margin-top: 5px; color: var(--studio-muted); font-size: .92rem; }
 .quote-studio .quote-studio-button {
   display: inline-flex;
@@ -152,7 +152,7 @@ html[data-site-theme='dark'] .quote-studio {
   border-radius: 6px;
   background: var(--studio-field);
   color: var(--studio-ink);
-  font: 400 .875rem/1.45 'Public Sans', 'Segoe UI', sans-serif;
+  font: 400 .875rem/1.45 var(--fonte-ui);
 }
 .quote-studio-field :is(input, textarea)::placeholder { color: var(--studio-muted); opacity: 1; }
 .quote-studio-field textarea { resize: vertical; }

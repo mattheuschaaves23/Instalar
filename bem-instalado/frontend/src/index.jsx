@@ -2,6 +2,7 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { Toaster } from 'react-hot-toast';
 import './index.css';
+import './styles/marca.css';
 import App from './App';
 import AppErrorBoundary from './components/Layout/AppErrorBoundary';
 import { AuthProvider } from './contexts/AuthContext';

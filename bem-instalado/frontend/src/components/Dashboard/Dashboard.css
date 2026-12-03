@@ -1,21 +1,21 @@
 .dashboard-overview {
-  --do-background: #edf3fa;
+  --do-background: #f4f2ed;
   --do-surface: #fff;
-  --do-text: #102036;
-  --do-muted: #44566d;
-  --do-line: #c4d2e2;
-  --do-control-line: #8395ac;
-  --do-primary: #0868b7;
-  --do-on-primary: #fff;
-  --do-link: #065fa8;
-  --do-chart: #0874cb;
-  --do-approved: #0868b7;
+  --do-text: #241f17;
+  --do-muted: #59544c;
+  --do-line: #d4d0c8;
+  --do-control-line: #97938b;
+  --do-primary: var(--ip-ouro);
+  --do-on-primary: var(--ip-preto);
+  --do-link: #7f5500;
+  --do-chart: #956a15;
+  --do-approved: #895e09;
   --do-approved-text: #fff;
   --do-pending: #f2b545;
   --do-pending-text: #2b1a06;
   --do-rejected: #c23546;
   --do-rejected-text: #fff;
-  --do-notice: #e3eefb;
+  --do-notice: #f1ede4;
   display: grid;
   gap: 1rem;
   min-width: 0;
@@ -27,23 +27,23 @@
 
 html[data-site-theme='dark'] .dashboard-overview {
   color-scheme: dark;
-  --do-background: #0c131c;
-  --do-surface: #131f2d;
-  --do-text: #f0f5ff;
-  --do-muted: #b7c9df;
-  --do-line: #33485f;
-  --do-control-line: #647f9d;
-  --do-primary: #0961a1;
-  --do-on-primary: #fff;
-  --do-link: #8ac8ff;
-  --do-chart: #78bdff;
-  --do-approved: #81c3ff;
-  --do-approved-text: #081b30;
+  --do-background: #15120c;
+  --do-surface: #221e15;
+  --do-text: #f7f4ee;
+  --do-muted: #cbc7be;
+  --do-line: #4a453d;
+  --do-control-line: #8e7b55;
+  --do-primary: var(--ip-ouro);
+  --do-on-primary: var(--ip-preto);
+  --do-link: #e3bc6e;
+  --do-chart: #dcb15c;
+  --do-approved: #e2b864;
+  --do-approved-text: #1e1a11;
   --do-pending: #ffbf54;
   --do-pending-text: #2b1a06;
   --do-rejected: #ff8386;
   --do-rejected-text: #391216;
-  --do-notice: #1a3048;
+  --do-notice: #3c2d0e;
 }
 
 .dashboard-overview h1,
@@ -108,7 +108,7 @@ html[data-site-theme='dark'] .dashboard-overview {
   color: var(--do-on-primary);
 }
 
-.do-button.is-primary:hover { background: color-mix(in oklch, var(--do-primary) 89%, #071c39); }
+.do-button.is-primary:hover { background: var(--ip-ouro-acao); }
 
 .dashboard-overview :is(a, button, select):focus-visible {
   outline: 2px solid var(--do-link);

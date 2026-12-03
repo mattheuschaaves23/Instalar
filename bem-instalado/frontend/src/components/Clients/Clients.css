@@ -1,42 +1,42 @@
 .clients-directory {
-  --cd-page: #eaf1fa;
+  --cd-page: #f3f0ea;
   --cd-surface: #fcfdff;
-  --cd-head: #e1ecf7;
-  --cd-line: #b7c5d6;
-  --cd-divider: #d2dbe6;
-  --cd-ink: #101f34;
-  --cd-muted: #495a70;
-  --cd-link: #0843ad;
-  --cd-primary: #0d589f;
-  --cd-active: #0647c8;
-  --cd-avatar: #d3edfb;
-  --cd-avatar-ink: #10536d;
-  --cd-badge: #e3e9ef;
-  --cd-badge-active: #cfe7fc;
+  --cd-head: #efebe2;
+  --cd-line: #c7c3bb;
+  --cd-divider: #dedad2;
+  --cd-ink: #231e16;
+  --cd-muted: #5d5850;
+  --cd-link: #674400;
+  --cd-primary: var(--ip-ouro);
+  --cd-active: #714c00;
+  --cd-avatar: #ede9e0;
+  --cd-avatar-ink: #67480a;
+  --cd-badge: #ebe8e3;
+  --cd-badge-active: #e8e4db;
   --cd-danger: #9e282f;
   container: client-directory / inline-size;
   min-width: 0;
   width: 100%;
   background: var(--cd-page);
   color: var(--cd-ink);
-  font-family: 'Public Sans', 'Segoe UI', sans-serif;
+  font-family: var(--fonte-ui);
 }
 
 html[data-site-theme='dark'] .clients-directory {
-  --cd-page: #151b24;
-  --cd-surface: #1c2531;
-  --cd-head: #233244;
-  --cd-line: #4a5e75;
-  --cd-divider: #3a4a5e;
-  --cd-ink: #edf4fd;
-  --cd-muted: #bac9d9;
-  --cd-link: #9dc9ff;
-  --cd-primary: #2369aa;
-  --cd-active: #83b7fb;
-  --cd-avatar: #1e4564;
-  --cd-avatar-ink: #c1e8ff;
-  --cd-badge: #324154;
-  --cd-badge-active: #254972;
+  --cd-page: #1e1b15;
+  --cd-surface: #28241b;
+  --cd-head: #353028;
+  --cd-line: #605b53;
+  --cd-divider: #4d4840;
+  --cd-ink: #f6f3ed;
+  --cd-muted: #cbc7be;
+  --cd-link: #e2c180;
+  --cd-primary: var(--ip-ouro);
+  --cd-active: #d7af5f;
+  --cd-avatar: #553e0f;
+  --cd-avatar-ink: #f5e0b7;
+  --cd-badge: #443f37;
+  --cd-badge-active: #5d4310;
   --cd-danger: #ffb2b8;
 }
 
@@ -89,14 +89,14 @@ html[data-site-theme] .clients-directory .clients-directory-primary,
   border: 1px solid transparent;
   border-radius: 0.5rem;
   background: var(--cd-primary);
-  color: #fff !important;
+  color: var(--ip-preto) !important;
   font-weight: 700;
   line-height: 1.2;
   white-space: nowrap;
 }
 
 .clients-directory-primary:hover {
-  background: #104c8a;
+  background: #674400;
 }
 
 .clients-directory-primary svg {

@@ -1,12 +1,12 @@
 .settings-v2 {
-  --cfg-ink: var(--adm-ink, #11223a);
-  --cfg-muted: var(--adm-muted, #4d6078);
+  --cfg-ink: var(--adm-ink, #262119);
+  --cfg-muted: var(--adm-muted, #635e56);
   --cfg-panel: var(--adm-paper, #fff);
-  --cfg-line: var(--adm-line, #cbd9e8);
-  --cfg-tint: var(--adm-selected, #e4effd);
-  --cfg-bg: var(--adm-bg, #eff5fb);
-  --cfg-blue: var(--adm-blue, #0958ab);
-  --cfg-link: var(--adm-link, #0755a8);
+  --cfg-line: var(--adm-line, #dbd7ce);
+  --cfg-tint: var(--adm-selected, #f2eee5);
+  --cfg-bg: var(--adm-bg, #f7f4ef);
+  --cfg-blue: var(--adm-blue, #795100);
+  --cfg-link: var(--adm-link, #764f00);
   --cfg-green: var(--adm-success, #126136);
   --cfg-green-bg: var(--adm-success-bg, #dff5e6);
   --cfg-danger: var(--adm-danger, #a8242b);
@@ -17,18 +17,18 @@
   display: grid;
   gap: clamp(16px, 2vw, 28px);
   color: var(--cfg-ink);
-  font: 15px/1.5 'Public Sans', 'Segoe UI', sans-serif;
+  font: 15px/1.5 var(--fonte-ui);
 }
 
 :root[data-site-theme="dark"] .settings-v2 {
-  --cfg-ink: var(--adm-ink, #eef5ff);
-  --cfg-muted: var(--adm-muted, #b4c5dc);
-  --cfg-panel: var(--adm-paper, #151f2e);
-  --cfg-line: var(--adm-line, #344962);
-  --cfg-tint: var(--adm-selected, #213b5a);
-  --cfg-bg: var(--adm-bg, #0c141f);
-  --cfg-blue: var(--adm-blue, #2167ae);
-  --cfg-link: var(--adm-link, #8bc2ff);
+  --cfg-ink: var(--adm-ink, #f7f4ed);
+  --cfg-muted: var(--adm-muted, #c7c3bb);
+  --cfg-panel: var(--adm-paper, #231e16);
+  --cfg-line: var(--adm-line, #554627);
+  --cfg-tint: var(--adm-selected, #4a3711);
+  --cfg-bg: var(--adm-bg, #17140c);
+  --cfg-blue: var(--adm-blue, #885d08);
+  --cfg-link: var(--adm-link, #dfb96b);
   --cfg-green: var(--adm-success, #a8e9be);
   --cfg-green-bg: var(--adm-success-bg, #204136);
   --cfg-danger: var(--adm-danger, #ffc1bf);
@@ -105,12 +105,12 @@
 .settings-v2__choice-icon { color: var(--cfg-muted); }
 .settings-v2__theme-preview, .settings-v2__density-preview { grid-column: 1 / -1; grid-row: 1; width: min(100%, 460px); margin: 0 auto 3px; }
 .settings-v2__theme-preview {
-  --preview-bg: #edf4fd; --preview-sidebar: #d8e7f7; --preview-line: #a8c2de; --preview-card: #dae9f8; --preview-accent: #347bc6;
+  --preview-bg: #f6f3ed; --preview-sidebar: #e9e5dc; --preview-line: #d0be9a; --preview-card: #ebe7de; --preview-accent: #9c711c;
   display: grid; grid-template-columns: 25% minmax(0,1fr); overflow: hidden;
   border: 1px solid var(--cfg-line); border-radius: 8px; background: var(--preview-bg); height: clamp(90px, 13vw, 167px);
 }
 .settings-v2__theme-preview[data-preview-theme="dark"] {
-  --preview-bg: #0c141f; --preview-sidebar: #172537; --preview-line: #45617d; --preview-card: #253950; --preview-accent: #8bc2ff;
+  --preview-bg: #17140c; --preview-sidebar: #28231b; --preview-line: #6e5c36; --preview-card: #3c372f; --preview-accent: #dfb96b;
 }
 .settings-v2__preview-rail, .settings-v2__preview-main { min-width: 0; display: grid; align-content: space-evenly; padding: 6%; gap: 5px; }
 .settings-v2__preview-rail { background: var(--preview-sidebar); padding: 15%; }

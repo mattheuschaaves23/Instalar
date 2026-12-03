@@ -1203,7 +1203,7 @@ html[data-site-theme='dark'] .installer-profile-marketplace {
 
 .client-app-request-head h1 {
   margin: 0.35rem 0 0;
-  font-family: 'Poppins', 'Segoe UI', sans-serif;
+  font-family: var(--fonte-ui);
   font-size: clamp(1.55rem, 3vw, 2.35rem);
   line-height: 1.08;
   color: #fffaf0;
@@ -3529,7 +3529,7 @@ html[data-site-theme='dark'] .installer-profile-marketplace {
 
 .client-app-results-head h2 {
   margin: 0;
-  font-family: 'Poppins', 'Segoe UI', sans-serif;
+  font-family: var(--fonte-ui);
   font-size: clamp(1.45rem, 3vw, 2rem);
   font-weight: 700;
   color: #fff9ef;
@@ -5713,7 +5713,7 @@ html[data-site-theme='light'] .client-app-search-card select {
 html[data-site-theme='light'] .client-app-page {
   background:
     radial-gradient(circle at 12% 0%, rgba(var(--site-accent-rgb), 0.1), transparent 26%),
-    #e3e1dc !important;
+    #f7f5f0 !important;
 }
 
 html[data-site-theme='light'] :is(
@@ -5758,7 +5758,7 @@ html[data-site-theme='light'] :is(
 ) {
   border: 1px solid #aaa69e !important;
   border-radius: 0.8rem !important;
-  background: #f0eee9 !important;
+  background: #f2efe8 !important;
   color: var(--text) !important;
 }
 

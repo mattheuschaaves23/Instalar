@@ -10,7 +10,7 @@
 .product-editor h2,
 .product-list h2 { margin: 0 0 .35rem; font-weight: 700; }
 .product-rows { list-style: none; margin: 0; padding: 0; }
-.product-rows li { border-top: 1px solid var(--quote-line, #b7cbe0); padding: .6rem 0; }
+.product-rows li { border-top: 1px solid var(--quote-line, #cdc9c0); padding: .6rem 0; }
 .product-row-lead { display: flex; gap: .65rem; align-items: center; min-width: 0; }
 .product-row-lead > div { display: grid; min-width: 0; overflow-wrap: anywhere; }
 .product-rows li span { font-variant-numeric: tabular-nums; }
