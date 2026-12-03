@@ -31,6 +31,15 @@ function ClientLoginIcon({ name }) {
     );
   }
 
+  if (name === 'back') {
+    return (
+      <svg aria-hidden="true" viewBox="0 0 24 24">
+        <path d="M19 12H5" {...common} />
+        <path d="m11 6-6 6 6 6" {...common} />
+      </svg>
+    );
+  }
+
   if (name === 'arrow') {
     return (
       <svg aria-hidden="true" viewBox="0 0 24 24">
@@ -236,7 +245,7 @@ export default function ClientLogin() {
   return (
     <main className="client-login-page auth-web-login">
       <Link className="auth-login-back" to="/">
-        <span aria-hidden="true">←</span> Voltar
+        <ClientLoginIcon name="back" /> Voltar
       </Link>
       <section className="client-login-frame">
         <div className="client-login-left">

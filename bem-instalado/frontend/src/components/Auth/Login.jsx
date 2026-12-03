@@ -56,6 +56,15 @@ function InstallerLoginIcon({ name }) {
     );
   }
 
+  if (name === 'back') {
+    return (
+      <svg aria-hidden="true" viewBox="0 0 24 24">
+        <path d="M19 12H5" {...common} />
+        <path d="m11 6-6 6 6 6" {...common} />
+      </svg>
+    );
+  }
+
   if (name === 'arrow') {
     return (
       <svg aria-hidden="true" viewBox="0 0 24 24">
@@ -290,7 +299,7 @@ export default function Login() {
     <main className={`installer-login-page${IS_INSTALLER_APP ? ' installer-app-login-page' : ' auth-web-login'}`}>
       {!IS_INSTALLER_APP && (
         <Link className="auth-login-back" to="/">
-          <span aria-hidden="true">←</span> Voltar
+          <InstallerLoginIcon name="back" /> Voltar
         </Link>
       )}
       <section className={`installer-login-frame${IS_INSTALLER_APP ? ' installer-app-login-frame' : ''}`}>
@@ -336,7 +345,7 @@ export default function Login() {
             <div className="installer-app-login-top">
               <BrandWordmark className="installer-app-login-logo" size="md" />
               <Link to="/instalador/boas-vindas">
-                <span aria-hidden="true">←</span>
+                <InstallerLoginIcon name="back" />
                 Voltar
               </Link>
             </div>

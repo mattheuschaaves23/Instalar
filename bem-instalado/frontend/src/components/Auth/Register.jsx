@@ -163,7 +163,7 @@ export default function Register() {
           />
         </label>
 
-        <section className="rounded-[18px] border border-[var(--line)] bg-[rgba(255,255,255,0.02)] p-4">
+        <section className="auth-plan-box">
           <p className="field-label">Plano do instalador</p>
           <p className="mt-1 text-lg font-semibold text-[var(--gold-strong)]">Grátis, sem prazo para acabar</p>
           <p className="mt-1 text-sm text-[var(--muted)]">
@@ -171,13 +171,11 @@ export default function Register() {
               ? 'Comece sem cobrança.'
               : `Comece sem cobrança. Quando precisar de mais volume, assine o Pro por R$ ${PLAN_PRICE.toFixed(2)}/mês.`}
           </p>
-          <div className="mt-3 grid gap-2">
+          <ul className="auth-plan-list">
             {planBenefits.map((benefit) => (
-              <p className="text-sm text-[var(--muted)]" key={benefit}>
-                • {benefit}
-              </p>
+              <li key={benefit}>{benefit}</li>
             ))}
-          </div>
+          </ul>
         </section>
 
         <Turnstile
