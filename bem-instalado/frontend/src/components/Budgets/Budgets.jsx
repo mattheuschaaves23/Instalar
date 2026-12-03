@@ -8,7 +8,10 @@ import { notifyPanelBadgeCountsChanged } from '../Layout/panelBadgeCounts';
 import { formatCurrency, formatDateTime, formatStatusLabel } from '../../utils/formatters';
 import { useSubscription } from '../../contexts/SubscriptionContext';
 import { installmentInfo, installmentAmountLabel, installmentConditionsLabel } from '../../../../shared/installmentTerms.mjs';
-import { BUDGET_DATE_PERIODS, BUDGET_FILTERS, canCompleteBudget, formatBudgetDate, getBudgetCounts, getBudgetDateRange, getVisibleBudgets } from './budgetListView';
+import {
+  BUDGET_DATE_PERIODS, BUDGET_FILTERS, canCompleteBudget, formatBudgetDate, formatShortCurrency, getBudgetCounts,
+  getBudgetDateRange, getMonthlySummary, getVisibleBudgets, groupBudgetsByMonth,
+} from './budgetListView';
 import { planLinkLabel } from '../../utils/storePlanCopy';
 import { exportErrorMessage, exportFile } from '../../utils/exportFile';
 import { openBudgetWhatsApp } from '../../utils/budgetWhatsApp';
@@ -271,6 +274,10 @@ export default function Budgets() {
   const normalizedPage = Math.min(currentPage, totalPages);
   const start = (normalizedPage - 1) * BUDGETS_PER_PAGE;
   const paginatedBudgets = visibleBudgets.slice(start, start + BUDGETS_PER_PAGE);
+  const monthlySummary = useMemo(() => getMonthlySummary(budgets), [budgets]);
+  const pageGroups = sort === 'newest' || sort === 'oldest'
+    ? groupBudgetsByMonth(paginatedBudgets)
+    : [{ key: 'todos', label: null, budgets: paginatedBudgets }];
   const budgetLimit = planAccess?.limits?.monthly_budgets;
   const budgetsUsed = Number(planAccess?.usage?.monthly_budgets || 0);
 
@@ -281,6 +288,11 @@ export default function Budgets() {
 
   const changeDateFilter = (change) => {
     setDateFilter((current) => ({ ...current, ...change }));
+    setCurrentPage(1);
+  };
+
+  const toggleMonth = (month, active) => {
+    setDateFilter(active ? DEFAULT_DATE_FILTER : { period: 'custom', from: month.from, to: month.to });
     setCurrentPage(1);
   };
 
@@ -298,13 +310,37 @@ export default function Budgets() {
           <Link aria-label="Ver agenda" className="budget-list-button is-agenda" to="/agenda">
             <ListIcon name="agenda" /><span>Ver agenda</span>
           </Link>
-          <Link aria-label="Novo orçamento" className="budget-list-button is-primary" to="/budgets/new">
-            <ListIcon name="plus" />
-            <span className="budget-list-new-label">Novo orçamento</span>
-            <span aria-hidden="true" className="budget-list-new-short">Novo</span>
-          </Link>
         </div>
       </header>
+
+      <div className="budget-list-overview">
+        {!loading && !loadError && budgets.length ? (
+          <ul aria-label="Orçado por mês" className="budget-list-months">
+            {monthlySummary.map((month) => {
+              const active = dateFilter.period === 'custom' && dateFilter.from === month.from && dateFilter.to === month.to;
+              return (
+                <li key={month.key}>
+                  <button aria-pressed={active} className="budget-list-month-card" onClick={() => toggleMonth(month, active)} type="button">
+                    <span className="budget-list-month-name">{month.label}</span>
+                    <strong className="budget-list-month-total" title={formatCurrency(month.total)}>
+                      <span aria-hidden="true">{formatShortCurrency(month.total)}</span>
+                      <span className="sr-only">{month.longLabel}: {formatCurrency(month.total)} orçados</span>
+                    </strong>
+                    <span className="budget-list-month-detail">
+                      {month.count} {month.count === 1 ? 'orçamento' : 'orçamentos'}
+                      {month.approvedTotal ? <> <span aria-hidden="true">·</span> {formatShortCurrency(month.approvedTotal)}<span className="sr-only"> ({formatCurrency(month.approvedTotal)})</span> aprovados</> : null}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        ) : null}
+        <Link className="budget-list-button is-primary budget-list-new" to="/budgets/new">
+          <ListIcon name="plus" />
+          <span>Novo orçamento</span>
+        </Link>
+      </div>
 
       <div aria-label="Filtrar orçamentos por status" className="budget-list-tabs" role="group">
         {BUDGET_FILTERS.map((filter) => (
@@ -381,7 +417,13 @@ export default function Budgets() {
               </tr>
             </thead>
             <tbody role="rowgroup">
-              {paginatedBudgets.map((budget) => (
+              {pageGroups.map((group) => [
+                group.label ? (
+                  <tr className="budget-list-month-row" key={`mes-${group.key}`} role="row">
+                    <th colSpan={6} role="columnheader" scope="colgroup">{group.label}</th>
+                  </tr>
+                ) : null,
+                ...group.budgets.map((budget) => (
                 <tr data-status={budget.status} key={budget.id} role="row">
                   <td className="budget-list-id" role="cell">#{budget.id}</td>
                   <td className="budget-list-client" role="cell">
@@ -398,7 +440,8 @@ export default function Budgets() {
                     </div>
                   </td>
                 </tr>
-              ))}
+                )),
+              ])}
             </tbody>
           </table>
         </div>

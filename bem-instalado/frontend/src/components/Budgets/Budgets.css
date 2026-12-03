@@ -103,11 +103,10 @@ html[data-site-theme='dark'] .budget-list {
 .budget-list .budget-list-header-actions .budget-list-button { min-height: 2.8rem; padding-inline: 1.2rem; }
 .budget-list .budget-list-button.is-agenda { border-color: var(--bl-accent); }
 .budget-list-button.is-agenda > svg,
-.budget-list-new-short,
 .budget-list-sort-caption { display: none; }
 .budget-list .budget-list-button.is-primary { color: var(--ip-preto); background: var(--bl-cta); border-color: var(--bl-cta); }
 /* The shared panel theme forces link colors. Keep page actions readable over their own backgrounds. */
-html[data-site-theme] .dashboard-reference-layout .budget-list a.is-primary { color: #fff !important; }
+html[data-site-theme] .dashboard-reference-layout .budget-list a.is-primary { color: var(--ip-preto) !important; }
 html[data-site-theme] .dashboard-reference-layout .budget-list a.is-agenda,
 html[data-site-theme] .dashboard-reference-layout .budget-list-footer a { color: var(--bl-accent) !important; }
 .budget-list .budget-list-button:hover:not(:disabled) { background: var(--bl-hover); }
@@ -354,7 +353,7 @@ html[data-site-theme='dark'] .budget-list :is(.budget-list-period select, .budge
   .budget-list-table tbody tr {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-rows: 1.25rem 1.25rem minmax(2.5rem, auto);
+    grid-template-rows: auto auto minmax(2.5rem, auto);
     grid-template-areas:
       "client value"
       "date status"
@@ -384,7 +383,101 @@ html[data-site-theme='dark'] .budget-list :is(.budget-list-period select, .budge
   .budget-list-footer { margin-block: .6rem; font-size: .82rem; }
 }
 
-@media (max-width: 380px) {
-  .budget-list-new-label { display: none; }
-  .budget-list-new-short { display: inline; }
+
+/* Polimento Dia 4 (03/12/2026): organizacao do Invoice Fly nas cores da marca.
+   Resumo por mes no topo, botao Novo grande e lista separada por mes. */
+.budget-list-overview {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: var(--espaco-3, 12px);
+  margin-top: 1.1rem;
 }
+
+.budget-list-months {
+  display: grid;
+  flex: 1 1 26rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--espaco-3, 12px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.budget-list .budget-list-month-card {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  min-height: var(--toque-minimo, 44px);
+  align-content: start;
+  gap: .2rem;
+  padding: .8rem 1rem;
+  border: 1px solid var(--bl-line);
+  border-radius: var(--raio-card, 16px);
+  background: var(--bl-surface);
+  color: var(--bl-ink);
+  box-shadow: none;
+  text-align: start;
+  cursor: pointer;
+}
+
+.budget-list .budget-list-month-card:hover { background: var(--bl-hover); }
+.budget-list .budget-list-month-card[aria-pressed='true'] {
+  border-color: var(--ip-ouro);
+  box-shadow: inset 0 0 0 1px var(--ip-ouro);
+}
+
+.budget-list-month-name {
+  color: var(--bl-muted);
+  font-size: var(--texto-pequeno, .875rem);
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.budget-list-month-total {
+  color: var(--bl-ink);
+  font-family: var(--fonte-ui);
+  font-size: var(--texto-h3, 1.25rem);
+  font-variant-numeric: tabular-nums;
+  font-weight: 750;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.budget-list-month-detail { color: var(--bl-muted); font-size: var(--texto-micro, .75rem); }
+.budget-list-month-card[aria-pressed='true'] .budget-list-month-name { color: var(--bl-accent); }
+
+.budget-list .budget-list-button.budget-list-new {
+  flex: 0 0 auto;
+  align-self: center;
+  min-height: var(--altura-campo, 48px);
+  padding-inline: 1.4rem;
+  border-radius: var(--raio-pilula, 999px);
+  font-size: 1rem;
+}
+
+.budget-list-table .budget-list-month-row > th {
+  width: auto;
+  padding-block: .55rem;
+  border-bottom: 1px solid var(--bl-line);
+  background: transparent;
+  color: var(--bl-muted);
+  font-size: var(--texto-pequeno, .875rem);
+  font-weight: 700;
+  border-radius: 0;
+}
+
+.budget-list-table tbody .budget-list-month-row + tr > td { border-top: 0; }
+
+@media (max-width: 960px) {
+  .budget-list-overview { margin-top: .5rem; gap: .55rem; }
+  .budget-list-months { flex-basis: 100%; gap: .45rem; }
+  .budget-list .budget-list-month-card { padding: .55rem .6rem; border-radius: var(--raio-campo, 10px); }
+  .budget-list-month-name { font-size: var(--texto-micro, .75rem); }
+  .budget-list-month-total { font-size: 1.02rem; }
+  .budget-list-month-detail { font-size: .7rem; }
+  .budget-list .budget-list-button.budget-list-new { flex-basis: 100%; width: 100%; }
+  .budget-list-table tbody tr.budget-list-month-row { display: block; padding: .5rem .55rem .3rem; }
+  .budget-list-table tbody tr.budget-list-month-row > th { display: block; width: auto; padding: 0; border: 0; font-size: .8rem; }
+}
+.budget-list-table tbody tr + .budget-list-month-row > th { border-top: 1px solid var(--bl-line); }

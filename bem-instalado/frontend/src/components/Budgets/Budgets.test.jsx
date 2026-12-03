@@ -103,7 +103,7 @@ describe('lista de orçamentos', () => {
       fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'Rafael' } });
       expect(table().getByText('Rafael Costa')).toBeTruthy();
       expect(table().queryByText('Mariana Silva')).toBeNull();
-      expect(screen.getByText('1 orçamento')).toBeTruthy();
+      expect(screen.getByText('1 orçamento', { selector: 'p' })).toBeTruthy();
     } finally {
       vi.useRealTimers();
     }
