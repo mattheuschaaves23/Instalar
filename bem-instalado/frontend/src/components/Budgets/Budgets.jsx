@@ -395,9 +395,9 @@ export default function Budgets() {
         ) : null}
       </div>
 
-      {loading ? <p className="budget-list-feedback" role="status">Carregando orçamentos…</p> : null}
+      {loading ? <p className="budget-list-feedback painel-estado" data-estado="carregando" role="status">Carregando orçamentos…</p> : null}
       {loadError ? (
-        <div className="budget-list-feedback" role="alert">
+        <div className="budget-list-feedback painel-estado" data-estado="erro" role="alert">
           <p>{loadError}</p>
           <button className="budget-list-button" onClick={loadBudgets} type="button">Tentar novamente</button>
         </div>
@@ -446,7 +446,7 @@ export default function Budgets() {
           </table>
         </div>
       ) : (!loading && !loadError ? (
-        <div className="budget-list-feedback">
+        <div className="budget-list-feedback painel-estado" data-estado="vazio" data-icone="orcamento">
           {budgets.length ? <>
             <p>Nenhum orçamento encontrado.</p>
             <button className="budget-list-button" onClick={clearFilters} type="button">Limpar filtros</button>

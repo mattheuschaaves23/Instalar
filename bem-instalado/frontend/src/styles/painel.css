@@ -965,7 +965,7 @@ html:root body .clients-directory .clients-directory-status {
 }
 
 html:root body .clients-directory .clients-directory-status[data-status='complete'] {
-  background: rgba(46, 125, 79, 0.12) !important;
+  background: color-mix(in srgb, var(--ip-sucesso) 12%, transparent) !important;
   color: var(--ip-sucesso) !important;
 }
 
@@ -974,7 +974,7 @@ html[data-site-theme='dark']:root body .clients-directory .clients-directory-sta
 }
 
 html[data-site-theme='dark']:root body .clients-directory .clients-directory-status[data-status='complete'] {
-  color: #8fd3aa !important;
+  color: color-mix(in srgb, var(--ip-sucesso) 45%, white) !important;
 }
 
 /* ------------------------------------------------------------------ Agenda */
@@ -1116,4 +1116,277 @@ html:root body .quote-client-modal .quote-client-section h3 {
 
 html:root body .quote-client-modal .quote-client-field {
   font-size: var(--texto-pequeno) !important;
+}
+
+/* ================================================================== Dia 5: estados, perfil, assinatura, revisao */
+
+/* A lista de orcamentos tinha fundo de pagina proprio (cinza) e tabela de cores propria. */
+html:root body .budget-list {
+  --bl-ink: var(--pn-texto);
+  --bl-muted: var(--pn-mudo);
+  --bl-surface: var(--pn-cartao);
+  --bl-table-head: var(--pn-cartao-suave);
+  --bl-line: var(--pn-linha);
+  --bl-input-border: var(--pn-linha-forte);
+  --bl-accent: var(--pn-realce);
+  --bl-hover: var(--pn-cartao-suave);
+}
+
+html:root body .dashboard-reference-layout.aqua-panel-theme .budget-list-heading {
+  padding-block: 0 !important;
+}
+
+html:root body .dashboard-reference-layout.aqua-panel-theme :is(.agenda-board-header, .agenda-board-columns) {
+  margin-inline: 0 !important;
+}
+
+/*
+ * Estado vazio, erro e carregando: um padrao so (classe painel-estado no elemento que ja existia).
+ * Icone de traco num disco dourado suave, texto centrado e, quando ha, a proxima acao embaixo.
+ * data-estado: vazio | erro | carregando. data-icone escolhe o desenho do vazio.
+ */
+html:root body .painel-estado {
+  --pe-icone: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 13.5 6.6 5.8A1.5 1.5 0 0 1 8 4.8h8a1.5 1.5 0 0 1 1.4 1L20 13.5'/%3E%3Cpath d='M4 13.5V18a1.5 1.5 0 0 0 1.5 1.5h13A1.5 1.5 0 0 0 20 18v-4.5h-4.5a3.5 3.5 0 0 1-7 0z'/%3E%3C/svg%3E");
+  position: relative;
+  display: grid !important;
+  justify-items: center;
+  align-content: center;
+  gap: var(--espaco-2);
+  margin: 0;
+  padding: calc(var(--espaco-5) + 44px + var(--espaco-3)) var(--espaco-4) var(--espaco-5) !important;
+  color: var(--pn-mudo) !important;
+  font-size: var(--texto-pequeno) !important;
+  line-height: 1.5;
+  text-align: center;
+}
+
+html:root body .painel-estado::before,
+html:root body .painel-estado::after {
+  content: '';
+  position: absolute;
+  top: var(--espaco-5);
+  left: 50%;
+  width: 44px;
+  height: 44px;
+  margin-left: -22px;
+  border-radius: 50%;
+}
+
+html:root body .painel-estado::before {
+  background: var(--pn-realce-suave);
+}
+
+html:root body .painel-estado::after {
+  background: var(--pn-realce);
+  border-radius: 0;
+  -webkit-mask: var(--pe-icone) center / 22px 22px no-repeat;
+  mask: var(--pe-icone) center / 22px 22px no-repeat;
+}
+
+html:root body .painel-estado :is(p, strong, span, h3) {
+  max-width: 34ch;
+  margin: 0 !important;
+}
+
+html:root body .painel-estado :is(strong, h3) {
+  color: var(--pn-texto) !important;
+  font-size: var(--texto-corpo) !important;
+  font-weight: 700 !important;
+}
+
+/* Proxima acao do estado: a pilula de contorno da base. */
+html:root body .painel-estado :is(button, a) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--toque-minimo) !important;
+  margin-top: var(--espaco-2) !important;
+  padding: 0 var(--espaco-4) !important;
+  border: 1px solid var(--pn-linha-forte) !important;
+  border-radius: var(--raio-pilula) !important;
+  background: transparent !important;
+  color: var(--pn-texto) !important;
+  font-size: var(--texto-pequeno) !important;
+  font-weight: 600 !important;
+  text-decoration: none !important;
+}
+
+html:root body .painel-estado :is(button, a):hover {
+  border-color: var(--pn-realce) !important;
+}
+
+html:root body .painel-estado[data-icone='orcamento'] {
+  --pe-icone: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 3.8h7l3 3V20H7z'/%3E%3Cpath d='M14 3.8V7h3'/%3E%3Cpath d='M9.5 11h5M9.5 15h4'/%3E%3C/svg%3E");
+}
+
+html:root body .painel-estado[data-icone='cliente'] {
+  --pe-icone: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='9' cy='9' r='3'/%3E%3Ccircle cx='17' cy='10' r='2.2'/%3E%3Cpath d='M3.8 19c.9-3.1 2.8-4.7 5.2-4.7s4.3 1.6 5.2 4.7'/%3E%3Cpath d='M14.8 15c1.9.4 3.3 1.7 4 4'/%3E%3C/svg%3E");
+}
+
+html:root body .painel-estado[data-icone='agenda'] {
+  --pe-icone: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='5' width='16' height='15' rx='2.4'/%3E%3Cpath d='M8 3v4M16 3v4M4 10h16'/%3E%3C/svg%3E");
+}
+
+html:root body .painel-estado[data-icone='produto'] {
+  --pe-icone: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3.8 7.5 8.2-4 8.2 4v9L12 21l-8.2-4.5zM4 8l8 4 8-4m-8 4v9'/%3E%3C/svg%3E");
+}
+
+html:root body .painel-estado[data-icone='sino'] {
+  --pe-icone: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 10.8a6 6 0 0 0-12 0c0 5-2 5.7-2 5.7h16s-2-.7-2-5.7'/%3E%3Cpath d='M10 20a2.4 2.4 0 0 0 4 0'/%3E%3C/svg%3E");
+}
+
+html:root body .painel-estado[data-estado='erro'] {
+  --pe-icone: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='8.5'/%3E%3Cpath d='M12 7.8v5M12 16.2h.01'/%3E%3C/svg%3E");
+}
+
+html:root body .painel-estado[data-estado='erro']::before {
+  background: color-mix(in srgb, var(--ip-erro) 10%, transparent);
+}
+
+html:root body .painel-estado[data-estado='erro']::after {
+  background: var(--ip-erro);
+}
+
+html[data-site-theme='dark']:root body .painel-estado[data-estado='erro']::after {
+  background: color-mix(in srgb, var(--ip-erro) 45%, white);
+}
+
+html:root body .painel-estado[data-estado='carregando'] {
+  --pe-icone: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M12 3.5a8.5 8.5 0 1 1-8.5 8.5'/%3E%3C/svg%3E");
+}
+
+html:root body .painel-estado[data-estado='carregando']::after {
+  animation: painel-estado-gira 0.9s linear infinite;
+}
+
+@keyframes painel-estado-gira {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:root body .painel-estado[data-estado='carregando']::after {
+    animation: none;
+  }
+}
+
+/* Oportunidades ja tinha icone e titulo no estado vazio: so entra no mesmo desenho (sem tracejado). */
+html:root body .opp-workspace :is(.opp-empty, .opp-list-loading, .opp-detail-placeholder) {
+  border: 1px solid var(--pn-linha) !important;
+  border-radius: var(--raio-card) !important;
+  background: var(--pn-cartao) !important;
+  color: var(--pn-mudo) !important;
+}
+
+html:root body .opp-workspace :is(.opp-empty, .opp-list-loading) > svg {
+  box-sizing: content-box;
+  width: 22px;
+  height: 22px;
+  padding: 11px;
+  border-radius: 50%;
+  background: var(--pn-realce-suave);
+  color: var(--pn-realce);
+}
+
+html:root body .opp-workspace .opp-empty h3 {
+  font-size: var(--texto-corpo) !important;
+  font-weight: 700 !important;
+}
+
+html:root body .opp-workspace .opp-empty p {
+  font-size: var(--texto-pequeno) !important;
+  line-height: 1.5 !important;
+}
+
+/* Assinatura e Avaliacoes: o cabecalho era um cartao com outro cartao dentro. */
+html:root body .dashboard-reference-layout.aqua-panel-theme :is(.subscription-v3-hero, .reviews-dashboard-hero) {
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+html:root body .dashboard-reference-layout.aqua-panel-theme :is(.subscription-v3-current, .subscription-v3-plan, .reviews-dashboard-score-card) {
+  border: 1px solid var(--pn-linha) !important;
+  border-radius: var(--raio-card) !important;
+  background: var(--pn-cartao) !important;
+  box-shadow: none !important;
+}
+
+html:root body .dashboard-reference-layout.aqua-panel-theme .subscription-v3-plan.is-current {
+  border-color: var(--ip-ouro) !important;
+}
+
+html:root body .dashboard-reference-layout.aqua-panel-theme .subscription-v3-primary {
+  min-height: var(--altura-campo) !important;
+  border: 1px solid var(--ip-ouro) !important;
+  border-radius: var(--raio-pilula) !important;
+  background: var(--ip-ouro) !important;
+  color: var(--ip-preto) !important;
+  box-shadow: none !important;
+  font-weight: 700 !important;
+}
+
+html:root body .dashboard-reference-layout.aqua-panel-theme .subscription-v3-primary:hover:not(:disabled) {
+  background: var(--ip-ouro-acao) !important;
+}
+
+html:root body .dashboard-reference-layout.aqua-panel-theme .subscription-v3-primary > i {
+  display: none !important;
+}
+
+/* Avaliacoes: os cartoes de cada avaliacao estavam cinza-escuros no tema claro. */
+html:root body .dashboard-reference-layout.aqua-panel-theme .reviews-list-item {
+  border: 1px solid var(--pn-linha) !important;
+  border-radius: var(--raio-card) !important;
+  background: var(--pn-cartao-suave) !important;
+}
+
+/* Configuracoes: icones das linhas num tom so (havia roxo e verde). */
+html:root body .dashboard-reference-layout.aqua-panel-theme :is(.settings-v2__row-icon, .settings-v2__choice-icon) {
+  background: var(--pn-realce-suave) !important;
+  color: var(--pn-realce) !important;
+}
+
+/* ------------------------------------------------------------------ Vitrine publica */
+
+/* "Do pedido a parede" era o unico titulo de secao em Inter pesado; os outros usam a fonte de titulo. */
+html:root body .lp6-process-intro h2 {
+  font-family: var(--fonte-titulo);
+  font-weight: 500;
+  letter-spacing: -0.06em;
+  line-height: 0.95;
+}
+
+/* Cartoes das lojas (e os de reserva): os quatro cantos iguais, no raio da base. */
+html:root body .lp6-store-card .lp6-store-visual {
+  border-radius: var(--raio-card);
+}
+
+html:root body .lp6-store-card .lp6-store-copy {
+  padding-top: var(--espaco-3);
+}
+
+/*
+ * Aviso "Confirme seu e-mail" fora do painel (formulario de orcamento em tela cheia): la ele saia
+ * sem estilo nenhum. Dentro do painel vale a regra antiga, mais especifica.
+ */
+html:root body .email-verification-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espaco-2) var(--espaco-3);
+  margin: var(--espaco-3);
+  padding: var(--espaco-3) var(--espaco-4);
+  border: 1px solid color-mix(in srgb, var(--ip-aviso) 35%, transparent);
+  border-radius: var(--raio-card);
+  background: color-mix(in srgb, var(--ip-aviso) 8%, transparent);
+  font-size: var(--texto-pequeno);
+  line-height: 1.5;
+}
+
+html:root body .email-verification-notice p {
+  flex: 1 1 16rem;
+  margin: 0;
 }

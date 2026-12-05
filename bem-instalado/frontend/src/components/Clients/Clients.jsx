@@ -345,15 +345,15 @@ export default function Clients() {
             </tbody>
           </table>
 
-          {loading ? <div className="clients-directory-empty" role="status">Carregando clientes…</div> : null}
+          {loading ? <div className="clients-directory-empty painel-estado" data-estado="carregando" role="status">Carregando clientes…</div> : null}
           {!loading && error ? (
-            <div className="clients-directory-empty">
+            <div className="clients-directory-empty painel-estado" data-estado="erro">
               <p role="alert">{error}</p>
               <button type="button" onClick={reload}>Tentar novamente</button>
             </div>
           ) : null}
           {!loading && !error && !results.length ? (
-            <div className="clients-directory-empty">
+            <div className="clients-directory-empty painel-estado" data-estado="vazio" data-icone="cliente">
               <strong>{hasFilters ? 'Nenhum cliente encontrado' : 'Nenhum cliente cadastrado'}</strong>
               {hasFilters ? <button type="button" onClick={clearFilters}>Limpar filtros</button>
                 : <p>Use “Novo cliente” para adicionar o primeiro contato.</p>}

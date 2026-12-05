@@ -47,8 +47,8 @@ describe('base do painel (painel.css)', () => {
   });
 
   it('nao cria um segundo sistema: cores vem dos tokens (so branco, preto e o ouro da marca em rgba)', () => {
-    const literals = painelCss.replace(/\/\*[\s\S]*?\*\//g, '').match(/#[0-9a-fA-F]{3,8}\b|rgba?\([^)]*\)/g) || [];
-    const allowed = /^(#fff(fff)?|#fbfaf7|#e3dfd6|#cfc9bc|#5a564f|#8fd3aa|rgba\((0, 0, 0|20, 20, 20|255, 255, 255|14, 13, 10|201, 162, 84|213, 170, 85|46, 125, 79), [\d.]+\))$/i;
+    const literals = painelCss.replace(/\/\*[\s\S]*?\*\//g, '').replace(/url\("data:[^"]*"\)/g, '').match(/#[0-9a-fA-F]{3,8}\b|rgba?\([^)]*\)/g) || [];
+    const allowed = /^(#fff(fff)?|#fbfaf7|#e3dfd6|#cfc9bc|#5a564f|rgba\((0, 0, 0|20, 20, 20|255, 255, 255|14, 13, 10|201, 162, 84|213, 170, 85), [\d.]+\))$/i;
     expect(literals.filter((color) => !allowed.test(color))).toEqual([]);
   });
 
@@ -180,5 +180,82 @@ describe('Dia 4: orcamento, clientes, agenda e oportunidades', () => {
   it('etiqueta de cadastro do cliente tem cor de estado e texto (aviso e sucesso da base)', () => {
     expect(decls(/\.clients-directory-status$/, 'color', { topo: true }).join(' ')).toContain('var(--ip-aviso)');
     expect(decls(/\.clients-directory-status\[data-status='complete'\]$/, 'color', { topo: true }).join(' ')).toContain('var(--ip-sucesso)');
+  });
+});
+
+describe('Dia 5: estados, perfil, assinatura e vitrine', () => {
+  const telas = [
+    ['components/Budgets/Budgets.jsx', 3],
+    ['components/Clients/Clients.jsx', 3],
+    ['components/Agenda/Agenda.jsx', 3],
+    ['components/Notifications/Notifications.jsx', 3],
+    ['components/Products/Products.jsx', 2],
+  ];
+
+  it.each(telas)('%s marca vazio, erro e carregando com o padrao painel-estado', (file, minimo) => {
+    const source = read(file);
+    const marcados = source.match(/painel-estado" data-estado="(vazio|erro|carregando)"/g) || [];
+    expect(marcados.length).toBeGreaterThanOrEqual(minimo);
+    expect(source).toMatch(/data-estado="carregando"/);
+    expect(source).toMatch(/data-estado="vazio" data-icone="[a-z]+"/);
+    // Nenhum estado fica sem dizer qual e (sem data-estado o icone cai no generico).
+    expect(source).not.toMatch(/painel-estado"(?! data-estado=)/);
+  });
+
+  it('o padrao dos estados tem icone num disco, texto centrado e a proxima acao em pilula de 44 px', () => {
+    const value = (selector, prop) => decls(selector, prop).join(' ');
+    expect(value(/body \.painel-estado$/, 'text-align')).toBe('center');
+    expect(value(/body \.painel-estado::after$/, 'mask')).toContain('var(--pe-icone)');
+    expect(value(/body \.painel-estado::before$/, 'background')).toContain('var(--pn-realce-suave)');
+    expect(value(/\.painel-estado :is\(button, a\)$/, 'min-height')).toContain('var(--toque-minimo)');
+    expect(value(/\.painel-estado :is\(button, a\)$/, 'border-radius')).toContain('var(--raio-pilula)');
+    expect(value(/\.painel-estado\[data-estado='erro'\]::after$/, 'background')).toContain('var(--ip-erro)');
+    for (const icone of ['orcamento', 'cliente', 'agenda', 'produto', 'sino']) {
+      expect(value(new RegExp(`\\.painel-estado\\[data-icone='${icone}'\\]$`), '--pe-icone')).toMatch(/^url\("data:image\/svg\+xml/);
+    }
+  });
+
+  it('carregando gira, e para quando o aparelho pede menos movimento', () => {
+    expect(decls(/\.painel-estado\[data-estado='carregando'\]::after$/, 'animation', { topo: true }).join(' ')).toContain('painel-estado-gira');
+    let parado = '';
+    painel.walkAtRules('media', (at) => {
+      if (/prefers-reduced-motion/.test(at.params)) at.walkDecls('animation', (decl) => { parado += decl.value; });
+    });
+    expect(parado).toBe('none');
+  });
+
+  it('lista de orcamentos sem fundo de pagina proprio e com as cores do painel', () => {
+    expect(read('components/Budgets/Budgets.css')).not.toMatch(/\.ref-panel-main:has\(\.budget-list\)/);
+    const rule = painel.nodes.find((node) => node.type === 'rule' && node.selector === 'html:root body .budget-list');
+    for (const prop of ['--bl-ink', '--bl-muted', '--bl-surface', '--bl-line']) {
+      expect(rule.nodes.find((node) => node.prop === prop)?.value).toMatch(/^var\(--pn-[a-z-]+\)$/);
+    }
+  });
+
+  it('assinatura e avaliacoes: cabecalho sem cartao em volta de outro cartao; "Ativar o Pro" no botao da base', () => {
+    expect(decls(/:is\(\.subscription-v3-hero, \.reviews-dashboard-hero\)$/, 'background').join(' ')).toMatch(/transparent/);
+    expect(decls(/:is\(\.subscription-v3-hero, \.reviews-dashboard-hero\)$/, 'border').join(' ')).toMatch(/^0/);
+    expect(decls(/\.subscription-v3-primary$/, 'background').join(' ')).toContain('var(--ip-ouro)');
+    expect(decls(/\.subscription-v3-primary$/, 'color').join(' ')).toContain('var(--ip-preto)');
+    expect(decls(/\.reviews-list-item$/, 'background').join(' ')).toContain('var(--pn-cartao-suave)');
+  });
+
+  it('configuracoes: icones das linhas num tom so', () => {
+    expect(decls(/:is\(\.settings-v2__row-icon, \.settings-v2__choice-icon\)$/, 'background').join(' ')).toContain('var(--pn-realce-suave)');
+  });
+
+  it('a cor que o instalador escolhe para o proprio perfil nao e sobrescrita pelo polimento', () => {
+    expect(painelCss).not.toMatch(/\.ig-profile-primary-action|\.ig-profile-avatar-wrap/);
+  });
+
+  it('aviso de confirmar e-mail tem estilo tambem fora do painel, sem passar por cima da regra do painel', () => {
+    const rule = painel.nodes.find((node) => node.type === 'rule' && node.selector === 'html:root body .email-verification-notice');
+    expect(rule?.nodes.find((node) => node.prop === 'border-radius')?.value).toBe('var(--raio-card)');
+    expect(rule.nodes.every((node) => node.type !== 'decl' || !node.important)).toBe(true);
+  });
+
+  it('vitrine: todos os titulos de secao na fonte de titulo e cartoes de loja com os quatro cantos iguais', () => {
+    expect(decls(/\.lp6-process-intro h2$/, 'font-family').join(' ')).toContain('var(--fonte-titulo)');
+    expect(decls(/\.lp6-store-card \.lp6-store-visual$/, 'border-radius').join(' ')).toBe('var(--raio-card)');
   });
 });

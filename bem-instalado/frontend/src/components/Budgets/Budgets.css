@@ -1,11 +1,3 @@
-html[data-site-theme='light'] .dashboard-reference-layout.aqua-panel-theme .ref-panel-main:has(.budget-list) {
-  background: #f1efed !important;
-}
-
-html[data-site-theme='dark'] .dashboard-reference-layout.aqua-panel-theme .ref-panel-main:has(.budget-list) {
-  background: #191714 !important;
-}
-
 .budget-list {
   --bl-ink: #211d14;
   --bl-muted: #615d55;

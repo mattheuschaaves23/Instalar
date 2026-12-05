@@ -154,7 +154,7 @@ export default function Products() {
         <h2 id="product-catalog">Catálogo de produtos</h2>
         {items === null ? (failure
           ? <button className="quote-button" type="button" onClick={() => { setFailure(''); setRetry((n) => n + 1); }}>Tentar novamente</button>
-          : <p role="status">Carregando produtos…</p>) : items.length ? (
+          : <p className="painel-estado" data-estado="carregando" role="status">Carregando produtos…</p>) : items.length ? (
           <><ul className="product-rows">{visible.map((item) => (
             <li key={item.id}><div className="product-row-lead"><ProductThumbnail photo={photos[item.id]} /><div><strong>{item.name}</strong><span>{formatCurrency(item.price)}</span></div></div>
               <div className="product-actions">
@@ -162,7 +162,7 @@ export default function Products() {
                 <button className="quote-action-link" type="button" aria-label={`Arquivar ${item.name}`} onClick={() => archive(item)} disabled={saving}>Arquivar</button>
               </div></li>
           ))}</ul><PaginationControls currentPage={currentPage} onPageChange={setPage} totalPages={totalPages} /></>
-        ) : <p className="quote-help">Nenhum produto ainda. Use “Novo produto” para salvar o primeiro.</p>}
+        ) : <p className="quote-help painel-estado" data-estado="vazio" data-icone="produto">Nenhum produto ainda. Use “Novo produto” para salvar o primeiro.</p>}
       </section>
       <Link className="quote-action-link" to="/budgets/new">Criar orçamento</Link>
     </section>

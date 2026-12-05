@@ -360,9 +360,9 @@ export default function Agenda() {
             <h2 id="agenda-day-title">{capitalize(dayFormatter.format(selectedDate))}</h2>
             {!loading && !loadError && <p>{installationCount(installationTotal)}</p>}
           </div>
-          {loading ? <p className="agenda-board-empty" role="status">Carregando compromissos…</p> : null}
+          {loading ? <p className="agenda-board-empty painel-estado" data-estado="carregando" role="status">Carregando compromissos…</p> : null}
           {!loading && loadError && (
-            <div className="agenda-board-empty">
+            <div className="agenda-board-empty painel-estado" data-estado="erro">
               <p role="alert">{loadError}</p>
               <button className="agenda-board-control" type="button" onClick={refreshAgenda}>Tentar novamente</button>
             </div>
@@ -394,7 +394,7 @@ export default function Agenda() {
                   );
                 })}
               </ul>
-            ) : <p className="agenda-board-empty">Nenhuma instalação neste dia. Escolha uma data no calendário.</p>
+            ) : <p className="agenda-board-empty painel-estado" data-estado="vazio" data-icone="agenda">Nenhuma instalação neste dia. Escolha uma data no calendário.</p>
           )}
           {!loading && !loadError && nextAppointment && (
             <button className="agenda-board-next" type="button" onClick={() => selectDay(nextAppointment.parsedDate)}>

@@ -165,8 +165,8 @@ export default function Notifications() {
       </div>
 
       {mutationError ? <p className="notifications-error" role="alert">{mutationError}</p> : null}
-      {loadError ? <div className="notifications-empty" role="alert"><p>{loadError}</p><button className="notifications-button" onClick={() => setRetry((value) => value + 1)} type="button">Tentar novamente</button></div>
-        : loading ? <p className="notifications-empty" role="status">Carregando notificações…</p>
+      {loadError ? <div className="notifications-empty painel-estado" data-estado="erro" role="alert"><p>{loadError}</p><button className="notifications-button" onClick={() => setRetry((value) => value + 1)} type="button">Tentar novamente</button></div>
+        : loading ? <p className="notifications-empty painel-estado" data-estado="carregando" role="status">Carregando notificações…</p>
           : visible.length ? (
             <div className="notifications-list">
               {groups.map(([label, list], index) => list.length ? (
@@ -176,7 +176,7 @@ export default function Notifications() {
                 </section>
               ) : null)}
             </div>
-          ) : <p className="notifications-empty" role="status">{readFilter === 'unread' ? 'Nenhuma notificação não lida neste filtro.' : items.length ? 'Nenhuma notificação neste filtro.' : 'Nenhuma notificação por enquanto.'}</p>}
+          ) : <p className="notifications-empty painel-estado" data-estado="vazio" data-icone="sino" role="status">{readFilter === 'unread' ? 'Nenhuma notificação não lida neste filtro.' : items.length ? 'Nenhuma notificação neste filtro.' : 'Nenhuma notificação por enquanto.'}</p>}
 
       {totalPages > 1 ? <PaginationControls currentPage={page} onPageChange={setCurrentPage} totalPages={totalPages} /> : null}
     </section>
