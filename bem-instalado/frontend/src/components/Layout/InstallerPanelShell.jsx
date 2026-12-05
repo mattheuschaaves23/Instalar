@@ -132,7 +132,7 @@ export function SidebarContent({ allowCollapse = false, badgeCounts, collapsed =
         <BrandWordmark className="ref-panel-wordmark" size="sm" />
         <BrandMark className="ref-panel-logo ref-panel-collapsed-logo" />
         <button aria-label={allowCollapse ? (collapsed ? 'Expandir menu' : 'Recolher menu') : 'Fechar menu'} onClick={onToggleCollapse || onNavigate} type="button">
-          {allowCollapse ? <span>{collapsed ? '>' : '<'}</span> : <PanelIcon size={18} type="close" />}
+          {allowCollapse ? <span className={`ref-panel-collapse-icon ${collapsed ? '' : 'is-open'}`.trim()}><PanelIcon size={18} type="chevron" /></span> : <PanelIcon size={18} type="close" />}
         </button>
       </div>
 
@@ -292,8 +292,8 @@ export default function InstallerPanelShell({ children }) {
             <BrandWordmark className="ref-panel-mobile-wordmark" size="sm" />
           </div>
           <nav aria-label="Ações rápidas do painel">
-            <Link aria-label="Abrir clientes" to="/clients"><PanelIcon type="search" size={18} /></Link>
-            <Link aria-label="Abrir notificações" to="/notifications"><PanelIcon type="bell" size={18} />{notificationBadge ? <em>{notificationBadge}</em> : null}</Link>
+            <Link aria-label="Buscar clientes" title="Buscar clientes" to="/clients"><PanelIcon type="search" size={20} /></Link>
+            <Link aria-label="Abrir notificações" to="/notifications"><PanelIcon type="bell" size={20} />{notificationBadge ? <em>{notificationBadge}</em> : null}</Link>
             <Link aria-label="Abrir perfil" to="/profile" className="ref-panel-avatar">{initials}</Link>
           </nav>
         </header>

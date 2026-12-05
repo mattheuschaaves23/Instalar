@@ -1,7 +1,7 @@
 .opp-workspace {
-  --opp-canvas: #f6f8f9;
+  --opp-canvas: #f8f7f6;
   --opp-surface: #fff;
-  --opp-soft: #f8fafb;
+  --opp-soft: #faf9f8;
   --opp-ink: #353028;
   --opp-muted: #77726a;
   --opp-line: #e9e6e2;
@@ -21,7 +21,7 @@ html[data-site-theme='dark'] .opp-workspace {
   --opp-canvas: #0b0b0b;
   --opp-surface: #1a1815;
   --opp-soft: #24211b;
-  --opp-ink: #f4f7fa;
+  --opp-ink: #f8f7f4;
   --opp-muted: #bebab1;
   --opp-line: #433e36;
   --opp-blue: #957026;

@@ -1,0 +1,124 @@
+// Dias 3 a 5 do polimento visual: painel do instalador (navegacao, Inicio, notificacoes, listas,
+// formularios, estados). Seguram o que a revisao visual limpou, para tela nova nao trazer de volta.
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { MemoryRouter, Route, Routes } from 'react-router';
+import fs from 'node:fs';
+import path from 'node:path';
+import postcss from 'postcss';
+
+const fixtures = vi.hoisted(() => ({ subscription: {} }));
+vi.mock('../contexts/AuthContext', () => ({ useAuth: () => ({ logout: vi.fn(), user: { name: 'Conta fictícia', account_type: 'installer' } }) }));
+vi.mock('../contexts/SubscriptionContext', () => ({ useSubscription: () => fixtures.subscription }));
+vi.mock('../services/api', () => ({ default: { get: vi.fn(async () => ({ data: [] })) } }));
+vi.mock('../components/Layout/panelBadgeCounts', () => ({ formatPanelBadgeCount: String, getPanelBadgeValue: () => null, usePanelBadgeCounts: () => ({}), notifyPanelBadgeCountsChanged: vi.fn(), PANEL_BADGE_REFRESH_EVENT: 'panel-badge-refresh' }));
+vi.mock('../components/Subscription/PlanUsage', () => ({ default: () => null, ProFeatureNotice: () => null }));
+
+import { SidebarContent } from '../components/Layout/InstallerPanelShell';
+import Layout from '../components/Layout/Layout';
+
+const SRC = path.resolve(__dirname, '..');
+const read = (file) => fs.readFileSync(path.resolve(SRC, file), 'utf8');
+const painelCss = read('styles/painel.css');
+const painel = postcss.parse(painelCss);
+const render = (element, at = '/') => renderToStaticMarkup(<MemoryRouter initialEntries={[at]}>{element}</MemoryRouter>);
+
+// Declaracoes de todas as regras cujo seletor casa com o padrao (fora de @media quando topo=true).
+function decls(pattern, prop, { topo = false } = {}) {
+  const found = [];
+  painel.walkRules((rule) => {
+    if (!pattern.test(rule.selector)) return;
+    if (topo && rule.parent.type !== 'root') return;
+    rule.walkDecls(prop, (decl) => found.push(decl.value));
+  });
+  return found;
+}
+
+beforeEach(() => {
+  fixtures.subscription = { isPro: false, loading: false, subscription: { plan: 'free' }, planAccess: { limits: {} }, refreshSubscription: vi.fn(async () => null) };
+});
+
+describe('base do painel (painel.css)', () => {
+  it('e carregado depois da base da marca e das telas de entrada', () => {
+    const entry = read('index.jsx');
+    const order = ['./index.css', './styles/marca.css', './styles/entrada.css', './styles/painel.css'].map((file) => entry.indexOf(`import '${file}'`));
+    expect(order.every((index) => index >= 0)).toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+  });
+
+  it('nao cria um segundo sistema: cores vem dos tokens (so branco, preto e o ouro da marca em rgba)', () => {
+    const literals = painelCss.replace(/\/\*[\s\S]*?\*\//g, '').match(/#[0-9a-fA-F]{3,8}\b|rgba?\([^)]*\)/g) || [];
+    const allowed = /^(#fff(fff)?|#fbfaf7|#e3dfd6|#cfc9bc|#5a564f|rgba\((0, 0, 0|20, 20, 20|255, 255, 255|14, 13, 10|201, 162, 84|213, 170, 85), [\d.]+\))$/i;
+    expect(literals.filter((color) => !allowed.test(color))).toEqual([]);
+  });
+
+  it('sem degrade, sem emoji e sem fonte fora da base', () => {
+    expect(painelCss).not.toMatch(/gradient\(/);
+    expect(painelCss).not.toMatch(/\p{Extended_Pictographic}/u);
+    const fonts = [];
+    painel.walkDecls('font-family', (decl) => fonts.push(decl.value));
+    expect(fonts.filter((font) => !/^var\(--fonte-(ui|titulo)\)$/.test(font))).toEqual([]);
+  });
+});
+
+describe('Dia 3: navegacao do painel', () => {
+  const shell = () => render(
+    <Routes><Route element={<Layout />}><Route element={<p>conteudo</p>} path="/agenda" /></Route></Routes>,
+    '/agenda',
+  );
+
+  it('a lupa do cabecalho do celular diz para onde leva (Clientes), nao "Abrir clientes" com icone de busca', () => {
+    const markup = shell();
+    expect(markup).toContain('aria-label="Buscar clientes"');
+    expect(markup).not.toContain('aria-label="Abrir clientes"');
+  });
+
+  it('recolher o menu usa icone de traco, nao os caracteres < e >', () => {
+    for (const collapsed of [false, true]) {
+      const markup = render(<SidebarContent allowCollapse collapsed={collapsed} initials="CF" userName="Conta fictícia" />);
+      const button = markup.match(/<button aria-label="(?:Recolher|Expandir) menu"[^>]*>(.*?)<\/button>/)[1];
+      expect(button).toContain('<svg');
+      expect(button.replace(/<[^>]+>/g, '').trim()).toBe('');
+    }
+  });
+
+  it('barra inferior: sem a sombra preta pesada, rotulo legivel e aba ativa marcada sem caixa azulada', () => {
+    const shadows = decls(/\.ref-panel-bottom-nav$/, 'box-shadow');
+    expect(shadows.length).toBeGreaterThan(0);
+    for (const shadow of shadows) expect(shadow).not.toMatch(/44px|0\.5\)/);
+    const sizes = decls(/\.ref-panel-bottom-tab span$/, 'font-size').map((value) => Number.parseFloat(value));
+    expect(Math.min(...sizes)).toBeGreaterThanOrEqual(0.625); // 10 px; eram 9,28 px
+    expect(decls(/\.ref-panel-bottom-tab$/, 'background').join(' ')).toMatch(/transparent/);
+    expect(decls(/\.ref-panel-bottom-tab\.is-active::after$/, 'background').join(' ')).toContain('var(--ip-ouro)');
+  });
+
+  it('controles do cabecalho e itens do menu respeitam o toque minimo', () => {
+    expect(decls(/\.ref-panel-nav-link$/, 'min-height')).toContain('var(--toque-minimo)');
+    expect(decls(/\.ref-panel-mobile-header > button/, 'height')).toContain('var(--toque-minimo)');
+    expect(decls(/\.ref-panel-brand > button$/, 'height')).toContain('var(--toque-minimo)');
+  });
+
+  it('Inicio: sem cartao em volta dos cartoes e numero do indicador maior que o rotulo', () => {
+    expect(decls(/\.dashboard-overview$/, 'background').join(' ')).toMatch(/transparent/);
+    expect(decls(/\.dashboard-overview$/, 'padding').join(' ')).toMatch(/^0/);
+    const number = Number.parseFloat(decls(/\.do-kpi strong$/, 'font-size', { topo: true })[0]);
+    expect(number).toBeGreaterThanOrEqual(1.25);
+    expect(decls(/\.do-kpi span$/, 'font-size', { topo: true })[0]).toContain('var(--texto-micro)');
+  });
+
+  it('titulo de pagina num padrao so (tamanho da base) em todas as telas do painel', () => {
+    let rule;
+    painel.walkRules((candidate) => { if (/\.notifications-heading,[\s\S]*\) h1$/.test(candidate.selector)) rule = candidate; });
+    expect(rule).toBeTruthy();
+    for (const screen of ['.do-header', '.clients-directory-head', '.agenda-board-header', '.opp-heading', '.budget-list-heading', '.subscription-v3-hero-copy', '.profile-owner-heading']) {
+      expect(rule.selector).toContain(screen);
+    }
+    const size = rule.nodes.find((node) => node.prop === 'font-size');
+    expect(size.value).toContain('var(--texto-h2)');
+  });
+
+  it('notificacoes: acao principal em ouro com texto preto (era marrom com texto branco)', () => {
+    expect(decls(/\.notifications-inbox$/, '--notice-accent')).toEqual(['var(--ip-ouro)']);
+    expect(decls(/\.notifications-inbox$/, '--notice-on-accent')).toEqual(['var(--ip-preto)']);
+  });
+});

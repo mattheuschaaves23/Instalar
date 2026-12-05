@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url';
 
 const HUE_MIN = 170; // azul-petroleo
 const HUE_MAX = 250; // azul / anil
-const MIN_CHROMA = 6 / 255; // abaixo disso e cinza puro
+const MIN_CHROMA = 2 / 255; // abaixo disso e cinza puro (era 6: os fundos #f6f8f9 e #f8fafb do painel escapavam e seguiam frios)
 const GOLD_HUE = 40; // #C9A254
 const MAX_GOLD_CHROMA = 0.5;
 const NEUTRAL_CHROMA_LIMIT = 0.18;
@@ -81,12 +81,18 @@ export function toBrandColor(rgb) {
 
 const toHex = (rgb) => `#${rgb.map((v) => v.toString(16).padStart(2, '0')).join('')}`;
 const COLOR = /#([0-9a-fA-F]{6}|[0-9a-fA-F]{3})\b|rgba?\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*([,)])/g;
+// Trio solto em variavel ("--site-accent-rgb: 49, 151, 170;"), usado depois em rgba(var(--x), a).
+// O Dia 1 nao enxergava este formato e o azul-petroleo seguia vivo no menu e na barra inferior.
+const TRIPLET = /(--[\w-]+\s*:\s*)(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})(\s*(?:!important\s*)?;)/g;
 
 export function findBluishColors(text) {
   const found = [];
   for (const match of text.matchAll(COLOR)) {
     const rgb = parseColor(match);
     if (rgb && isBluish(rgb)) found.push({ color: match[0], index: match.index });
+  }
+  for (const match of text.matchAll(TRIPLET)) {
+    if (isBluish([match[2], match[3], match[4]].map(Number))) found.push({ color: match[0], index: match.index });
   }
   return found;
 }
@@ -105,6 +111,9 @@ export function convertText(text) {
     if (!rgb || !isBluish(rgb)) return match[0];
     const next = toBrandColor(rgb);
     return match[1] ? toHex(next) : `${match[0].startsWith('rgba') ? 'rgba' : 'rgb'}(${next.join(', ')}${match[5]}`;
+  }).replace(TRIPLET, (whole, head, r, g, b, tail) => {
+    const rgb = [r, g, b].map(Number);
+    return isBluish(rgb) ? `${head}${toBrandColor(rgb).join(', ')}${tail}` : whole;
   });
 }
 

@@ -1,0 +1,773 @@
+/*
+ * Painel do instalador (Dias 3 a 5 do polimento). Carregado depois de marca.css e entrada.css.
+ * Usa os tokens da base (marca.css e :root do index.css); nao cria cor nem escala nova.
+ * Os seletores comecam por "html:root body" para vencer o CSS antigo das telas, que e carregado
+ * depois (por rota) e usa !important em varios pontos.
+ *
+ * Regra de composicao: a pagina e o fundo; os cartoes ficam direto sobre ela. Nenhuma tela
+ * embrulha o conteudo num cartao para depois por cartoes dentro.
+ */
+.dashboard-reference-layout,
+.quote-wizard {
+  --pn-fundo: var(--site-bg);
+  --pn-cartao: #ffffff;
+  --pn-cartao-suave: #fbfaf7;
+  --pn-linha: #e3dfd6;
+  --pn-linha-forte: #cfc9bc;
+  --pn-texto: var(--ip-preto);
+  --pn-mudo: #5a564f;
+  --pn-realce: var(--ip-ouro-escuro);
+  --pn-realce-suave: rgba(201, 162, 84, 0.16);
+  --pn-barra: rgba(255, 255, 255, 0.97);
+}
+
+html[data-site-theme='dark'] .dashboard-reference-layout,
+html[data-site-theme='dark'] .quote-wizard {
+  --pn-fundo: var(--site-bg);
+  --pn-cartao: var(--dark-ui-surface);
+  --pn-cartao-suave: var(--dark-ui-subtle);
+  --pn-linha: var(--dark-ui-line);
+  --pn-linha-forte: var(--dark-ui-control);
+  --pn-texto: var(--dark-ui-text);
+  --pn-mudo: var(--dark-ui-muted);
+  --pn-realce: var(--dark-ui-accent);
+  --pn-realce-suave: rgba(213, 170, 85, 0.16);
+  --pn-barra: rgba(14, 13, 10, 0.97);
+}
+
+/* ------------------------------------------------------------------ Area de conteudo */
+html:root body .dashboard-reference-layout.aqua-panel-theme .ref-panel-content {
+  max-width: 1240px;
+  margin-inline: auto;
+  width: 100%;
+}
+
+/* ------------------------------------------------------------------ Cabecalho (desktop) */
+html:root body .dashboard-reference-layout.aqua-panel-theme .ref-panel-topbar {
+  border-bottom: 1px solid var(--pn-linha) !important;
+  background: var(--pn-barra) !important;
+  box-shadow: none !important;
+}
+
+html:root body .dashboard-reference-layout.aqua-panel-theme :is(.ref-panel-search, .ref-panel-date, .ref-panel-bell, .ref-panel-account) {
+  min-height: 40px;
+  border: 1px solid var(--pn-linha) !important;
+  border-radius: var(--raio-campo) !important;
+  background: var(--pn-cartao) !important;
+  box-shadow: none !important;
+  color: var(--pn-texto) !important;
+}
+
+html:root body .dashboard-reference-layout.aqua-panel-theme .ref-panel-date {
+  border-color: transparent !important;
+  background: transparent !important;
+  color: var(--pn-mudo) !important;
+  font-size: var(--texto-pequeno) !important;
+}
+
+html:root body .dashboard-reference-layout.aqua-panel-theme .ref-panel-date::first-letter {
+  text-transform: uppercase;
+}
+
+html:root body .dashboard-reference-layout.aqua-panel-theme .ref-panel-search:focus-within {
+  border-color: var(--pn-realce) !important;
+}
+
+html:root body .dashboard-reference-layout.aqua-panel-theme .ref-panel-search input {
+  font-size: var(--texto-pequeno) !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+html:root body .dashboard-reference-layout.aqua-panel-theme :is(.ref-panel-bell, .ref-panel-account):hover {
+  border-color: var(--pn-linha-forte) !important;
+}
+
+html:root body .dashboard-reference-layout.aqua-panel-theme .ref-panel-account > span,
+html:root body .dashboard-reference-layout.aqua-panel-theme .ref-panel-avatar {
+  border: 0 !important;
+  background: var(--pn-realce-suave) !important;
+  box-shadow: none !important;
+  color: var(--pn-realce) !important;
+  font-weight: 700;
+}
+
+html:root body .dashboard-reference-layout.aqua-panel-theme :is(.ref-panel-bell, .ref-panel-mobile-header nav a) em {
+  background: var(--ip-ouro) !important;
+  color: var(--ip-preto) !important;
+  font-style: normal;
+  font-weight: 700;
+}
+
+/* ------------------------------------------------------------------ Menu lateral e gaveta do celular */
+html:root body .dashboard-reference-layout.aqua-panel-theme :is(.ref-panel-sidebar, .ref-panel-mobile-drawer) {
+  border-right: 1px solid var(--pn-linha) !important;
+  background: var(--pn-cartao) !important;
+  box-shadow: none !important;
+}
+
+html:root body .dashboard-reference-layout.aqua-panel-theme .ref-panel-mobile-drawer.is-open {
+  box-shadow: 0 0 0 1px var(--pn-linha), 18px 0 48px rgba(0, 0, 0, 0.18) !important;
+}
+
+html:root body .dashboard-reference-layout.aqua-panel-theme .ref-panel-brand > button {
+  display: inline-grid;
+  place-items: center;
+  width: var(--toque-minimo);
+  height: var(--toque-minimo);
+  border: 0 !important;
+  border-radius: var(--raio-campo) !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--pn-mudo) !important;
+}
+
+html:root body .dashboard-reference-layout.aqua-panel-theme .ref-panel-brand > button:hover {
+  background: var(--pn-realce-suave) !important;
+  color: var(--pn-texto) !important;
+}
+
+html:root body .dashboard-reference-layout.aqua-panel-theme .ref-panel-user {
+  border: 0 !important;
+  border-bottom: 1px solid var(--pn-linha) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+html:root body .dashboard-reference-layout.aqua-panel-theme .ref-panel-user strong {
+  color: var(--pn-texto) !important;
+  font-size: var(--texto-pequeno);
+  font-weight: 700;
+}
+
+html:root body .dashboard-reference-layout.aqua-panel-theme .ref-panel-user small {
+  color: var(--pn-mudo) !important;
+  font-size: var(--texto-micro);
+}
+
+html:root body .dashboard-reference-layout.aqua-panel-theme .ref-panel-nav-block > p {
+  color: var(--pn-mudo) !important;
+  font-size: 0.6875rem !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.08em !important;
+}
+
+html:root body .dashboard-reference-layout.aqua-panel-theme .ref-panel-nav-link {
+  position: relative;
+  min-height: var(--toque-minimo);
+  border-radius: var(--raio-campo) !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--pn-texto) !important;
+  font-size: var(--texto-pequeno) !important;
+  font-weight: 500 !important;
+}
+
+html:root body .dashboard-reference-layout.aqua-panel-theme .ref-panel-nav-link svg {
+  color: var(--pn-mudo) !important;
+}
+
+html:root body .dashboard-reference-layout.aqua-panel-theme .ref-panel-nav-link:hover {
+  background: var(--pn-cartao-suave) !important;
+}
+
+html:root body .dashboard-reference-layout.aqua-panel-theme .ref-panel-nav-link.is-active {
+  background: var(--pn-realce-suave) !important;
+  color: var(--pn-texto) !important;
+  font-weight: 700 !important;
+}
+
+html:root body .dashboard-reference-layout.aqua-panel-theme .ref-panel-nav-link.is-active svg {
+  color: var(--pn-realce) !important;
+}
+
+/* A barrinha antiga do item ativo ficava solta fora do item; o fundo dourado suave ja marca. */
+html:root body .dashboard-reference-layout.aqua-panel-theme .ref-panel-nav-link::before,
+html:root body .dashboard-reference-layout.aqua-panel-theme .ref-panel-nav-link::after {
+  content: none !important;
+}
+
+html:root body .dashboard-reference-layout.aqua-panel-theme .ref-panel-nav-link em {
+  background: var(--ip-ouro) !important;
+  color: var(--ip-preto) !important;
+  font-size: var(--texto-micro) !important;
+  font-style: normal;
+  font-weight: 700 !important;
+}
+
+html:root body .dashboard-reference-layout.aqua-panel-theme .ref-panel-logout {
+  min-height: var(--toque-minimo);
+  border: 0 !important;
+  border-top: 1px solid var(--pn-linha) !important;
+  border-radius: 0 !important;
+  background: var(--pn-cartao) !important;
+  box-shadow: none !important;
+  color: var(--pn-mudo) !important;
+  font-size: var(--texto-pequeno) !important;
+  font-weight: 500 !important;
+}
+
+html:root body .dashboard-reference-layout.aqua-panel-theme .ref-panel-logout:hover {
+  color: var(--pn-texto) !important;
+}
+
+/* ------------------------------------------------------------------ Cabecalho do celular */
+html:root body .dashboard-reference-layout.aqua-panel-theme .ref-panel-mobile-header {
+  border-bottom: 1px solid var(--pn-linha) !important;
+  background: var(--pn-barra) !important;
+  box-shadow: none !important;
+}
+
+html:root body .dashboard-reference-layout.aqua-panel-theme .ref-panel-mobile-header > button,
+html:root body .dashboard-reference-layout.aqua-panel-theme .ref-panel-mobile-header nav a:not(.ref-panel-avatar) {
+  width: var(--toque-minimo);
+  height: var(--toque-minimo);
+  border: 0 !important;
+  border-radius: var(--raio-campo) !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--pn-texto) !important;
+}
+
+html:root body .dashboard-reference-layout.aqua-panel-theme .ref-panel-mobile-header nav {
+  gap: 0 !important;
+}
+
+html:root body .dashboard-reference-layout.aqua-panel-theme .ref-panel-mobile-header nav .ref-panel-avatar {
+  width: 36px !important;
+  height: 36px !important;
+  min-width: 36px;
+  margin-left: var(--espaco-1);
+  border-radius: 50% !important;
+  font-size: var(--texto-micro) !important;
+}
+
+/* ------------------------------------------------------------------ Barra inferior do celular */
+html:root body .dashboard-reference-layout.aqua-panel-theme .ref-panel-bottom-nav {
+  gap: 0 !important;
+  padding-inline: 4px !important;
+  padding-top: 6px !important;
+  border-top: 1px solid var(--pn-linha) !important;
+  background: var(--pn-barra) !important;
+  box-shadow: 0 -1px 0 rgba(0, 0, 0, 0.02), 0 -8px 24px rgba(20, 20, 20, 0.05) !important;
+}
+
+html:root body .dashboard-reference-layout.aqua-panel-theme .ref-panel-bottom-tab {
+  position: relative;
+  min-height: 52px;
+  gap: 3px !important;
+  border-radius: var(--raio-campo) !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--pn-mudo) !important;
+}
+
+html:root body .dashboard-reference-layout.aqua-panel-theme .ref-panel-bottom-tab svg {
+  width: 22px;
+  height: 22px;
+  color: inherit !important;
+}
+
+html:root body .dashboard-reference-layout.aqua-panel-theme .ref-panel-bottom-tab span {
+  overflow: hidden;
+  max-width: 100%;
+  color: inherit !important;
+  font-size: 0.65625rem !important;
+  font-weight: 500 !important;
+  letter-spacing: -0.02em !important;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+html:root body .dashboard-reference-layout.aqua-panel-theme .ref-panel-bottom-tab.is-active {
+  color: var(--pn-realce) !important;
+}
+
+html:root body .dashboard-reference-layout.aqua-panel-theme .ref-panel-bottom-tab.is-active span {
+  font-weight: 700 !important;
+}
+
+/* Aba ativa: traco dourado no alto da aba, no lugar da caixa azulada e do pontinho. */
+html:root body .dashboard-reference-layout.aqua-panel-theme .ref-panel-bottom-tab::before {
+  content: none !important;
+}
+
+html:root body .dashboard-reference-layout.aqua-panel-theme .ref-panel-bottom-tab::after {
+  content: '' !important;
+  position: absolute;
+  top: -7px;
+  left: 50%;
+  width: 28px;
+  height: 3px;
+  border-radius: 0 0 3px 3px;
+  background: transparent !important;
+  transform: translateX(-50%);
+}
+
+html:root body .dashboard-reference-layout.aqua-panel-theme .ref-panel-bottom-tab.is-active::after {
+  background: var(--ip-ouro) !important;
+}
+
+@media (max-width: 374px) {
+  html:root body .dashboard-reference-layout.aqua-panel-theme .ref-panel-bottom-tab span {
+    font-size: 0.625rem !important;
+  }
+}
+
+/* ------------------------------------------------------------------ Inicio */
+html:root body .dashboard-reference-layout.aqua-panel-theme .dashboard-overview {
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+html:root body .dashboard-overview .do-header h1 {
+  color: var(--pn-texto);
+  font-family: var(--fonte-ui);
+  font-size: var(--texto-h2) !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.02em !important;
+}
+
+html:root body .dashboard-overview .do-card {
+  border: 1px solid var(--pn-linha) !important;
+  border-radius: var(--raio-card) !important;
+  background: var(--pn-cartao) !important;
+  box-shadow: none !important;
+}
+
+html:root body .dashboard-overview .do-picker {
+  min-height: var(--toque-minimo);
+  border: 1px solid var(--pn-linha) !important;
+  border-radius: var(--raio-campo) !important;
+  background: var(--pn-cartao) !important;
+  box-shadow: none !important;
+}
+
+html:root body .dashboard-overview .do-picker select {
+  min-height: calc(var(--toque-minimo) - 2px);
+  font-size: var(--texto-pequeno) !important;
+}
+
+html:root body .dashboard-overview .do-button {
+  min-height: var(--toque-minimo);
+  border-radius: var(--raio-pilula) !important;
+  font-size: var(--texto-pequeno) !important;
+  font-weight: 600 !important;
+}
+
+html:root body .dashboard-overview .do-button.is-primary {
+  padding-inline: var(--espaco-4) !important;
+}
+
+html:root body .dashboard-overview .do-button:not(.is-primary) {
+  padding-inline: var(--espaco-3) !important;
+  color: var(--pn-realce) !important;
+}
+
+/* Indicadores: rotulo pequeno, numero em destaque, icone num disco dourado suave. */
+html:root body .dashboard-overview .do-indicators {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--espaco-3) !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+}
+
+html:root body .dashboard-overview .do-kpi {
+  display: flex !important;
+  align-items: center;
+  gap: var(--espaco-3) !important;
+  min-height: 84px;
+  padding: var(--espaco-4) !important;
+}
+
+html:root body .dashboard-overview .do-kpi::before,
+html:root body .dashboard-overview .do-kpi::after {
+  content: none !important;
+}
+
+html:root body .dashboard-overview .do-kpi > svg {
+  flex: 0 0 auto;
+  box-sizing: content-box;
+  width: 20px !important;
+  height: 20px !important;
+  padding: 10px;
+  border-radius: 50%;
+  background: var(--pn-realce-suave);
+  color: var(--pn-realce) !important;
+}
+
+html:root body .dashboard-overview .do-kpi > div {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+html:root body .dashboard-overview .do-kpi span {
+  color: var(--pn-mudo) !important;
+  font-size: var(--texto-micro) !important;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+html:root body .dashboard-overview .do-kpi strong {
+  color: var(--pn-texto) !important;
+  font-size: 1.375rem !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Proximas instalacoes e Oportunidades */
+html:root body .dashboard-overview .do-operation {
+  align-items: flex-start !important;
+  gap: var(--espaco-3) !important;
+  padding: var(--espaco-4) !important;
+}
+
+html:root body .dashboard-overview .do-operation > svg {
+  flex: 0 0 auto;
+  box-sizing: content-box;
+  width: 20px !important;
+  height: 20px !important;
+  margin: 0 !important;
+  padding: 10px;
+  border-radius: 50%;
+  background: var(--pn-realce-suave);
+  color: var(--pn-realce) !important;
+}
+
+html:root body .dashboard-overview .do-operation h2 {
+  color: var(--pn-texto);
+  font-size: var(--texto-corpo) !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.01em !important;
+}
+
+html:root body .dashboard-overview .do-operation :is(li, p) {
+  color: var(--pn-mudo) !important;
+  font-size: var(--texto-pequeno) !important;
+  line-height: 1.5 !important;
+}
+
+@media (max-width: 767px) {
+  html:root body .dashboard-overview .do-header {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) auto !important;
+    gap: var(--espaco-3) var(--espaco-2) !important;
+  }
+
+  html:root body .dashboard-overview .do-header h1 {
+    grid-column: 1 / -1;
+  }
+
+  html:root body .dashboard-overview .do-header .do-month {
+    grid-area: 2 / 1 !important;
+    justify-self: stretch !important;
+    width: auto !important;
+    margin: 0 !important;
+    color: var(--pn-texto) !important;
+  }
+
+  html:root body .dashboard-overview .do-header .do-button.is-primary {
+    grid-area: 2 / 2 !important;
+  }
+
+  html:root body .dashboard-overview .do-indicators {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+
+  html:root body .dashboard-overview .do-kpi {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: var(--espaco-2) !important;
+    min-height: 0;
+    padding: var(--espaco-3) !important;
+  }
+
+  html:root body .dashboard-overview .do-kpi > svg {
+    width: 18px !important;
+    height: 18px !important;
+    padding: 8px;
+  }
+
+  html:root body .dashboard-overview .do-kpi strong {
+    font-size: 1.25rem !important;
+  }
+
+  /* O link "Ver agenda" espremia o texto ao lado; no celular ele desce para a linha de baixo. */
+  html:root body .dashboard-overview .do-operation {
+    display: grid !important;
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  html:root body .dashboard-overview .do-operation > .do-button {
+    grid-column: 2 !important;
+    justify-self: start;
+    min-height: var(--toque-minimo) !important;
+    margin: calc(var(--espaco-2) * -1) 0 calc(var(--espaco-2) * -1) calc(var(--espaco-3) * -1) !important;
+    white-space: nowrap !important;
+  }
+}
+
+/* ------------------------------------------------------------------ Cota do plano e aviso do Pro (todas as telas) */
+html:root body :is(.dashboard-reference-layout, .quote-wizard) :is(.plan-usage, .pro-feature-notice) {
+  border: 1px solid var(--pn-linha) !important;
+  border-radius: var(--raio-card) !important;
+  background: var(--pn-cartao) !important;
+  box-shadow: none !important;
+}
+
+html:root body :is(.dashboard-reference-layout, .quote-wizard) .plan-usage {
+  padding: var(--espaco-3) var(--espaco-4) !important;
+}
+
+html:root body :is(.dashboard-reference-layout, .quote-wizard) .plan-usage-head {
+  flex-wrap: nowrap !important;
+}
+
+html:root body :is(.dashboard-reference-layout, .quote-wizard) .plan-usage-label {
+  font-size: var(--texto-micro) !important;
+  letter-spacing: 0.06em !important;
+}
+
+html:root body :is(.dashboard-reference-layout, .quote-wizard) .plan-usage .ghost-button {
+  flex: 0 0 auto;
+  width: auto !important;
+  min-height: 36px !important;
+  padding: 0 var(--espaco-3) !important;
+  border: 1px solid var(--pn-linha-forte) !important;
+  background: transparent !important;
+  color: var(--pn-texto) !important;
+  font-size: var(--texto-micro) !important;
+  font-weight: 600 !important;
+  white-space: nowrap;
+}
+
+html:root body :is(.dashboard-reference-layout, .quote-wizard) .plan-usage-track {
+  height: 6px !important;
+  background: var(--pn-linha) !important;
+}
+
+html:root body :is(.dashboard-reference-layout, .quote-wizard) .plan-usage-progress {
+  background: var(--ip-ouro) !important;
+}
+
+html:root body .dashboard-reference-layout.aqua-panel-theme .pro-feature-notice {
+  padding: var(--espaco-4) !important;
+}
+
+html:root body .dashboard-reference-layout.aqua-panel-theme .pro-feature-notice .eyebrow {
+  color: var(--pn-realce) !important;
+  font-size: var(--texto-micro) !important;
+  letter-spacing: 0.06em !important;
+}
+
+html:root body .dashboard-reference-layout.aqua-panel-theme .pro-feature-notice .ghost-button {
+  width: auto !important;
+  min-height: 40px !important;
+  margin-top: var(--espaco-3) !important;
+  padding: 0 var(--espaco-4) !important;
+  border: 1px solid var(--pn-linha-forte) !important;
+  background: transparent !important;
+  color: var(--pn-texto) !important;
+  font-size: var(--texto-pequeno) !important;
+}
+
+/* Seta de recolher o menu: icone de traco no lugar dos caracteres "<" e ">". */
+.ref-panel-collapse-icon {
+  display: inline-grid;
+  place-items: center;
+}
+
+.ref-panel-collapse-icon.is-open svg {
+  transform: rotate(180deg);
+}
+
+@media (max-width: 379px) {
+  /* Em 360 px o mes ("Dezembro de 2026") nao cabia ao lado do botao: cada um na sua linha. */
+  html:root body .dashboard-overview .do-header .do-month {
+    grid-area: 2 / 1 / 3 / -1 !important;
+  }
+
+  html:root body .dashboard-overview .do-header .do-button.is-primary {
+    grid-area: 3 / 1 / 4 / -1 !important;
+  }
+}
+
+/* ------------------------------------------------------------------ Titulo de pagina: um padrao so */
+html:root body .dashboard-reference-layout.aqua-panel-theme :is(
+  .do-header,
+  .notifications-heading,
+  .clients-directory-head,
+  .agenda-board-header,
+  .opp-heading,
+  .budget-list-heading,
+  .product-board-header,
+  .reviews-dashboard-hero-copy,
+  .subscription-v3-hero-copy,
+  .settings-v2__heading,
+  .profile-owner-heading
+) h1 {
+  margin: 0;
+  color: var(--pn-texto) !important;
+  font-family: var(--fonte-ui) !important;
+  font-size: var(--texto-h2) !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.02em !important;
+  line-height: 1.2 !important;
+}
+
+html:root body .dashboard-reference-layout.aqua-panel-theme :is(
+  .notifications-heading,
+  .clients-directory-head,
+  .agenda-board-header,
+  .opp-heading,
+  .product-board-header,
+  .reviews-dashboard-hero-copy,
+  .subscription-v3-hero-copy,
+  .settings-v2__heading,
+  .profile-owner-heading
+) h1 + p {
+  margin-top: var(--espaco-1) !important;
+  color: var(--pn-mudo) !important;
+  font-size: var(--texto-pequeno) !important;
+  line-height: 1.45 !important;
+}
+
+/* ------------------------------------------------------------------ Notificacoes */
+html:root body .dashboard-reference-layout.aqua-panel-theme .notifications-inbox {
+  --notice-ink: var(--pn-texto);
+  --notice-muted: var(--pn-mudo);
+  --notice-surface: var(--pn-cartao);
+  --notice-frame: var(--pn-linha);
+  --notice-line: var(--pn-linha);
+  --notice-unread: var(--pn-cartao-suave);
+  --notice-accent: var(--ip-ouro);
+  --notice-accent-text: var(--pn-realce);
+  --notice-on-accent: var(--ip-preto);
+  max-width: none;
+}
+
+html:root body .notifications-inbox .notifications-heading {
+  margin-bottom: var(--espaco-4);
+}
+
+html:root body .notifications-inbox :is(.notifications-heading-actions .notifications-button, .notifications-row[data-unread='true'] .notifications-action:not(.is-primary)) {
+  border-color: var(--pn-linha-forte);
+}
+
+html:root body .notifications-inbox .notifications-button {
+  border-radius: var(--raio-pilula);
+  white-space: nowrap;
+  font-size: var(--texto-pequeno) !important;
+  font-weight: 600;
+}
+
+html:root body .notifications-inbox .notifications-heading-actions {
+  gap: var(--espaco-2);
+}
+
+html:root body .notifications-inbox .notifications-heading-actions .notifications-button {
+  padding-inline: var(--espaco-4);
+}
+
+html:root body .notifications-inbox .notifications-toolbar {
+  margin-bottom: var(--espaco-4);
+}
+
+html:root body .notifications-inbox .notifications-tabs {
+  gap: var(--espaco-2);
+}
+
+html:root body .notifications-inbox .notifications-tabs button {
+  border-bottom-width: 3px;
+  font-size: var(--texto-pequeno) !important;
+  font-weight: 500;
+}
+
+html:root body .notifications-inbox .notifications-tabs button[aria-pressed='true'] {
+  font-weight: 700;
+}
+
+html:root body .notifications-inbox .notifications-type-filter select {
+  min-height: var(--toque-minimo);
+  border-radius: var(--raio-campo);
+  font-size: var(--texto-pequeno) !important;
+}
+
+html:root body .notifications-inbox .notifications-list {
+  border-radius: var(--raio-card);
+}
+
+html:root body .notifications-inbox .notifications-list h2 {
+  padding-block: var(--espaco-3);
+  color: var(--pn-mudo);
+  font-size: var(--texto-micro);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+html:root body .notifications-inbox .notifications-row {
+  padding-block: var(--espaco-3);
+}
+
+html:root body .notifications-inbox .notifications-row-icon {
+  border-inline-end: 0;
+  color: var(--pn-mudo);
+}
+
+html:root body .notifications-inbox .notifications-row[data-unread='true'] .notifications-row-icon {
+  color: var(--pn-realce);
+}
+
+html:root body .notifications-inbox .notifications-dot {
+  background: var(--ip-ouro);
+}
+
+html:root body .notifications-inbox .notifications-copy h3 {
+  font-size: var(--texto-pequeno);
+  font-weight: 600;
+}
+
+html:root body .notifications-inbox .notifications-row[data-unread='true'] .notifications-copy h3 {
+  font-weight: 700;
+}
+
+html:root body .notifications-inbox .notifications-time {
+  font-size: var(--texto-micro);
+}
+
+html:root body .notifications-inbox .notifications-action.is-primary {
+  border-color: var(--ip-ouro);
+  background: var(--ip-ouro);
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .notifications-inbox .notifications-action.is-primary {
+  color: var(--ip-preto) !important;
+}
+
+html:root body .notifications-inbox .notifications-action.is-primary:hover {
+  background: var(--ip-ouro-acao);
+  filter: none;
+}
+
+html:root body .notifications-inbox :is(.notifications-empty, .notifications-preferences, .notifications-error) {
+  border-radius: var(--raio-card);
+}
+
+@media (max-width: 700px) {
+  html:root body .notifications-inbox .notifications-heading-actions .notifications-button {
+    gap: 6px;
+    padding-inline: var(--espaco-2);
+    font-size: 0.8125rem !important;
+  }
+}

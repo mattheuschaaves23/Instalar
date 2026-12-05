@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {
   brandPaletteFiles,
+  convertText,
   findBluishColors,
   hueAndChroma,
   relativeLuminance,
@@ -39,6 +40,14 @@ describe('paleta da marca', () => {
       }
     }
     expect(offenders).toEqual([]);
+  });
+
+  it('enxerga o trio RGB solto de variavel (--site-accent-rgb: 49, 151, 170;), que pintava menu e barra inferior de azul', () => {
+    const css = '.x {\n  --site-accent-rgb: 49, 151, 170;\n  --site-panel-rgb: 255, 255, 255;\n}';
+    expect(findBluishColors(css).map((item) => item.color)).toEqual(['--site-accent-rgb: 49, 151, 170;']);
+    const fixed = convertText(css);
+    expect(findBluishColors(fixed)).toEqual([]);
+    expect(fixed).toContain('--site-panel-rgb: 255, 255, 255;');
   });
 
   it.each([

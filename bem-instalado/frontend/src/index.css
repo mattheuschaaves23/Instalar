@@ -11,7 +11,7 @@
 
 @layer base {
   *, ::after, ::before, ::backdrop, ::file-selector-button {
-    border-color: #e5e7eb;
+    border-color: #e8e7e4;
   }
   input::placeholder, textarea::placeholder {
     color: #a6a29b;
@@ -102,7 +102,7 @@ html[data-site-theme='dark'] {
   --dark-ui-on-fill: #faf7f3;
   --dark-ui-on-light: #1b160e;
   --dark-ui-accent: #d5aa55;
-  --dark-ui-accent-rgb: 117, 180, 255;
+  --dark-ui-accent-rgb: 213, 170, 85;
   --dark-ui-accent-strong: #e5c78a;
   --dark-ui-text: #f5f3ed;
   --dark-ui-muted: #c6c2b9;
@@ -26129,8 +26129,8 @@ html[data-site-theme='light'] .client-intake-list-intro strong {
 }
 
 html[data-site-theme='dark'] .panel-v3 {
-  --panel-canvas: #101113;
-  --panel-surface: #18191d;
+  --panel-canvas: #121110;
+  --panel-surface: #1b1a18;
   --panel-surface-soft: #22211f;
   --panel-surface-muted: #2d2b29;
   --panel-border: #383633;
@@ -26148,11 +26148,11 @@ html[data-site-theme='dark'] .panel-v3 {
 }
 
 html[data-site-theme='dark'] .panel-v3 .ref-panel-topbar {
-  background: rgba(24, 25, 29, 0.92);
+  background: rgba(27, 26, 24, 0.92);
 }
 
 html[data-site-theme='dark'] .panel-v3 .ref-panel-logo.brand-mark {
-  background: #0d0e10;
+  background: #0f0e0d;
 }
 
 html[data-site-theme='dark'] .panel-v3 .ref-panel-nav-link.is-active,
@@ -26273,7 +26273,7 @@ html[data-site-theme='dark'] .panel-v3 .ref-panel-donut span {
 
   html[data-site-theme='dark'] .panel-v3 .ref-panel-mobile-header,
   html[data-site-theme='dark'] .panel-v3 .ref-panel-bottom-nav {
-    background: rgba(24, 25, 29, 0.96) !important;
+    background: rgba(27, 26, 24, 0.96) !important;
   }
 }
 
@@ -26751,14 +26751,14 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
    Painel do instalador: sistema visual unificado
    -------------------------------------------------------------------------- */
 .dashboard-reference-layout {
-  --site-bg: #f4f6f7;
-  --site-bg-rgb: 244, 246, 247;
+  --site-bg: #f6f5f4;
+  --site-bg-rgb: 246, 245, 244;
   --site-panel: #ffffff;
   --site-panel-rgb: 255, 255, 255;
-  --site-panel-soft: #f8fafb;
-  --site-panel-soft-rgb: 248, 250, 251;
+  --site-panel-soft: #faf9f8;
+  --site-panel-soft-rgb: 250, 249, 248;
   --site-panel-elevated: #eeedea;
-  --site-panel-elevated-rgb: 233, 238, 240;
+  --site-panel-elevated-rgb: 238, 237, 234;
   --site-accent: #bb8427;
   --site-accent-rgb: 187, 132, 39;
   --site-accent-strong: #d7a648;
@@ -26778,7 +26778,7 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
   --route-muted: #78746b;
   --shadow: 0 14px 34px rgba(39, 36, 29, 0.07);
   min-height: 100vh;
-  background: #f4f6f7 !important;
+  background: #f6f5f4 !important;
   color: #28251f;
   font-family: var(--fonte-ui);
 }
@@ -26794,7 +26794,7 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
 .dashboard-reference-layout .panel-flat-language .settings-page,
 .dashboard-reference-layout .budget-modern-shell,
 .dashboard-reference-layout .dashboard-neo-shell {
-  background: #f4f6f7 !important;
+  background: #f6f5f4 !important;
   color: #28251f;
 }
 
@@ -26854,7 +26854,7 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
 
 .dashboard-reference-layout .ref-panel-user strong,
 .dashboard-reference-layout .ref-panel-account strong {
-  color: #f7fafb;
+  color: #fafaf8;
 }
 
 .dashboard-reference-layout .ref-panel-user small {
@@ -26882,7 +26882,7 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
 .dashboard-reference-layout .ref-panel-logout {
   min-height: 2.55rem;
   border-radius: 0.65rem;
-  color: rgba(244, 248, 250, 0.64);
+  color: rgba(249, 248, 245, 0.64);
   font-size: 0.84rem;
 }
 
@@ -26912,7 +26912,7 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
 
 .dashboard-reference-layout .ref-panel-main {
   padding-left: 248px;
-  background: #f4f6f7 !important;
+  background: #f6f5f4 !important;
 }
 
 .dashboard-reference-layout .ref-panel-shell.is-collapsed .ref-panel-main {
@@ -27011,7 +27011,7 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
 .dashboard-reference-layout .client-intake-secondary:hover,
 .dashboard-reference-layout .dashboard-neo-ghost:hover {
   border-color: #d1cec9;
-  background: #f8fafb;
+  background: #faf9f8;
   color: #2c2921;
   transform: none;
 }
@@ -27166,7 +27166,7 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
 .dashboard-reference-layout.panel-flat-language .page-shell .list-row {
   padding: 1.05rem 0;
   border: 0;
-  border-bottom: 1px solid #edf0f1;
+  border-bottom: 1px solid #f0f0ee;
   border-radius: 0;
   background: transparent;
 }
@@ -27263,7 +27263,7 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
 }
 
 .dashboard-reference-layout .dashboard-neo-table td {
-  border-color: #edf0f1;
+  border-color: #f0f0ee;
   color: #454038;
 }
 
@@ -27566,7 +27566,7 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
 .dashboard-reference-layout .opportunity-tags span {
   border: 1px solid #e9e8e4;
   border-radius: 999px;
-  background: #f8fafb;
+  background: #faf9f8;
   color: #747068;
 }
 
@@ -27677,7 +27677,7 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
 }
 
 .dashboard-reference-layout .reviews-list-item {
-  border-color: #edf0f1;
+  border-color: #f0f0ee;
 }
 
 .dashboard-reference-layout .reviews-list-avatar,
@@ -27705,7 +27705,7 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
 .dashboard-reference-layout .plan-usage,
 .dashboard-reference-layout .pro-feature-notice {
   border-color: #e8e6e3;
-  background: #f8fafb;
+  background: #faf9f8;
 }
 
 .dashboard-reference-layout .installer-app-download {
@@ -27988,7 +27988,7 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
 .dashboard-reference-layout .subscription-v3-payment-methods,
 .dashboard-reference-layout .subscription-v3-pending-body {
   border-color: #e7e6e2 !important;
-  background: #f8fafb !important;
+  background: #faf9f8 !important;
 }
 
 .dashboard-reference-layout .subscription-v3-usage-track {
@@ -28020,7 +28020,7 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
 .dashboard-reference-layout .installer-app-page-status {
   flex: 0 0 auto;
   border-color: #e2e0db !important;
-  background: #f8fafb !important;
+  background: #faf9f8 !important;
   color: #5d5850 !important;
 }
 
@@ -28040,7 +28040,7 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
   min-height: 178px;
   border: 1px solid #e8e7e3;
   border-radius: 0.72rem;
-  background: #f5f8f9 !important;
+  background: #f8f8f6 !important;
 }
 
 .dashboard-reference-layout .installer-app-download-phone {
@@ -28090,7 +28090,7 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
 .dashboard-reference-layout .settings-save-state,
 .dashboard-reference-layout .settings-shortcuts a {
   border-color: #e7e5e2 !important;
-  background: #f8fafb !important;
+  background: #faf9f8 !important;
   color: #433e36 !important;
 }
 
@@ -28112,7 +28112,7 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
 .dashboard-reference-layout .support-message-list,
 .dashboard-reference-layout .support-conversation-list {
   border-color: #e7e6e2 !important;
-  background: #f8fafb !important;
+  background: #faf9f8 !important;
 }
 
 .dashboard-reference-layout .support-conversation-item,
@@ -28179,7 +28179,7 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
 
 /* One panel shell prevents legacy and current layouts from mixing. */
 .dashboard-reference-layout.installer-workspace {
-  background: #f4f6f7 !important;
+  background: #f6f5f4 !important;
 }
 
 .dashboard-reference-layout.installer-workspace .client-intake-topbar {
@@ -28262,7 +28262,7 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
   --dashboard-aqua-line: #e8d8ba;
   --dashboard-aqua-ink: #353028;
   --dashboard-aqua-muted: #77726a;
-  background: #f6f8f9 !important;
+  background: #f8f7f6 !important;
 }
 
 .dashboard-reference-layout .ref-panel-shell.is-dashboard-aqua .ref-panel-sidebar {
@@ -28272,7 +28272,7 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
 }
 
 .dashboard-reference-layout .ref-panel-shell.is-dashboard-aqua .ref-panel-brand {
-  border-color: #edf1f2;
+  border-color: #f1f0ee;
 }
 
 .dashboard-reference-layout .ref-panel-shell.is-dashboard-aqua .ref-panel-brand button,
@@ -28321,7 +28321,7 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
 }
 
 .dashboard-reference-layout .ref-panel-shell.is-dashboard-aqua .ref-panel-main {
-  background: #f6f8f9 !important;
+  background: #f8f7f6 !important;
 }
 
 .dashboard-reference-layout .ref-panel-shell.is-dashboard-aqua .ref-panel-topbar,
@@ -28344,11 +28344,11 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
 
 .dashboard-reference-layout .dashboard-aqua-theme {
   --site-accent: var(--dashboard-aqua);
-  --site-accent-rgb: 49, 151, 170;
+  --site-accent-rgb: 173, 133, 52;
   --site-accent-strong: #c7a258;
   --site-accent-deep: var(--dashboard-aqua-deep);
   --site-accent-soft: var(--dashboard-aqua-soft);
-  background: #f6f8f9 !important;
+  background: #f8f7f6 !important;
   color: var(--dashboard-aqua-ink);
 }
 
@@ -28448,7 +28448,7 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
 
 .dashboard-reference-layout .dashboard-aqua-theme .dashboard-neo-sponsor {
   border-color: #ece8e1;
-  background: #fbfefe;
+  background: #fefdfc;
   box-shadow: 0 4px 14px rgba(56, 51, 43, 0.045);
 }
 
@@ -28485,21 +28485,21 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
 
 /* Linguagem visual aqua: padrão para cada rota do painel do instalador. */
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme {
-  --site-bg: #f6f8f9;
-  --site-bg-rgb: 246, 248, 249;
+  --site-bg: #f8f7f6;
+  --site-bg-rgb: 248, 247, 246;
   --site-panel: #ffffff;
-  --site-panel-soft: #f8fafb;
+  --site-panel-soft: #faf9f8;
   --site-panel-elevated: #ffffff;
   --site-panel-rgb: 255, 255, 255;
-  --site-panel-soft-rgb: 248, 250, 251;
+  --site-panel-soft-rgb: 250, 249, 248;
   --site-panel-elevated-rgb: 255, 255, 255;
-  --bg: #f6f8f9;
-  --bg-soft: #f8fafb;
+  --bg: #f8f7f6;
+  --bg-soft: #faf9f8;
   --surface: rgba(255, 255, 255, 0.96);
   --surface-strong: #ffffff;
-  --surface-soft: #f8fafb;
+  --surface-soft: #faf9f8;
   --site-accent: #ad8534;
-  --site-accent-rgb: 49, 151, 170;
+  --site-accent-rgb: 173, 133, 52;
   --site-accent-strong: #c7a258;
   --site-accent-deep: #7a5a16;
   --site-accent-contrast: #ffffff;
@@ -28515,17 +28515,17 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
   --ref-muted: #77726a;
   --ref-line: #edebe7;
   --route-panel: #ffffff;
-  --route-panel-soft: #f8fafb;
+  --route-panel-soft: #faf9f8;
   --route-line: #edebe7;
   --route-line-gold: rgba(173, 133, 52, 0.42);
   --route-muted: #77726a;
   --panel-gold: #ad8534;
   --panel-gold-strong: #7a5a16;
   --panel-gold-soft: #f7f3ed;
-  --panel-canvas: #f6f8f9;
+  --panel-canvas: #f8f7f6;
   --panel-surface: #ffffff;
-  --panel-surface-soft: #f8fafb;
-  --panel-surface-muted: #f4f7f8;
+  --panel-surface-soft: #faf9f8;
+  --panel-surface-muted: #f7f7f5;
   --panel-border: #edebe7;
   --panel-shadow: 0 7px 20px rgba(56, 51, 43, 0.045);
   --panel-ink: #353028;
@@ -28540,7 +28540,7 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
   --text: #353028;
   --muted: #77726a;
   --shadow: 0 10px 28px rgba(56, 51, 43, 0.055);
-  background: #f6f8f9 !important;
+  background: #f8f7f6 !important;
   color: #353028;
 }
 
@@ -28560,7 +28560,7 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
   .admin-modern-shell,
   .installer-app-page
 ) {
-  background: #f6f8f9 !important;
+  background: #f8f7f6 !important;
   color: #353028;
 }
 
@@ -28579,7 +28579,7 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
   .admin-modern-shell
 ) {
   min-width: 0;
-  background: #f6f8f9 !important;
+  background: #f8f7f6 !important;
 }
 
 /* Navegação, cabeçalho e controles compartilhados. */
@@ -28590,7 +28590,7 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
 }
 
 .dashboard-reference-layout.aqua-panel-theme .ref-panel-brand {
-  border-color: #edf1f2;
+  border-color: #f1f0ee;
 }
 
 .dashboard-reference-layout.aqua-panel-theme :is(
@@ -29215,9 +29215,9 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
   --site-accent: var(--dark-ui-accent);
   --site-accent-rgb: var(--dark-ui-accent-rgb);
   --site-accent-strong: var(--dark-ui-accent-strong);
-  --site-accent-strong-rgb: 164, 206, 255;
+  --site-accent-strong-rgb: 229, 199, 138;
   --site-accent-deep: var(--dark-ui-fill-deep);
-  --site-accent-deep-rgb: 16, 63, 116;
+  --site-accent-deep-rgb: 86, 58, 0;
   --site-accent-contrast: var(--dark-ui-on-light);
   --site-accent-soft: var(--dark-ui-selected);
   --site-accent-line: rgba(var(--dark-ui-accent-rgb), 0.44);
@@ -30218,7 +30218,7 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
   overflow: hidden;
   border: 1px solid #e1dfda;
   border-radius: 0.48rem;
-  background: #f8fbfb;
+  background: #fbfaf9;
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-upfront-payment-discount input {
@@ -30322,7 +30322,7 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
   padding: 0.9rem;
   border: 1px solid #eae7e0;
   border-radius: 0.85rem;
-  background: #f8fcfc;
+  background: #fcfcfa;
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-review-overview span,
@@ -30539,7 +30539,7 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
   padding: 0.62rem 0.68rem;
   border: 1px solid #ebe7df;
   border-radius: 0.65rem;
-  background: #fbfefe;
+  background: #fefdfc;
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-review-discount-list span,
@@ -30609,7 +30609,7 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
   padding: 0.85rem;
   border: 1px solid #ebe7e1;
   border-radius: 0.75rem;
-  background: #f7fbfc;
+  background: #fbfaf8;
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-review-side-note strong {
@@ -30746,7 +30746,7 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
   padding: 0.2rem;
   border: 1px solid #e7e5df;
   border-radius: 0.58rem;
-  background: #f7fbfb;
+  background: #fbfbf9;
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-calculation-toolbar .budget-modern-mode-switch button {
@@ -30863,7 +30863,7 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
   padding: 0.42rem 0.56rem;
   border: 1px solid #e8e5df;
   border-radius: 0.55rem;
-  background: #f9fcfc;
+  background: #fcfbfa;
   color: #555048;
   font-size: 0.75rem;
   line-height: 1.2;
@@ -31078,7 +31078,7 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
   padding: 0.85rem;
   border: 1px solid #e9e6e0;
   border-radius: 0.9rem;
-  background: #fbfdfd;
+  background: #fdfdfc;
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-calculation-base-head {
@@ -31149,7 +31149,7 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-environment-head {
   padding-bottom: 0.58rem;
-  border-bottom: 1px solid #edf2f3;
+  border-bottom: 1px solid #f2f1ef;
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-environment-head strong {
@@ -31187,7 +31187,7 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
   padding: 0.8rem 0.85rem;
   border-color: #e9e6e0;
   border-radius: 0.9rem;
-  background: #fbfdfd;
+  background: #fdfdfc;
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-removal-summary {
@@ -31214,7 +31214,7 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
   padding: 0.75rem 0.8rem;
   border-color: #eae8e2;
   border-radius: 0.75rem;
-  background: #f8fbfc;
+  background: #fbfbf9;
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-payment-conditions-body .budget-modern-upfront-payment-grid {
@@ -31293,7 +31293,7 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
   border-color: #e8e5df !important;
   background:
     radial-gradient(38rem 18rem at 100% 0%, rgba(229, 204, 154, 0.18), transparent 58%),
-    #f4f8f9 !important;
+    #f8f7f5 !important;
   box-shadow: 0 14px 30px rgba(64, 59, 51, 0.07) !important;
 }
 
@@ -31330,7 +31330,7 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-calculation-base {
   border-color: #e4e0d7;
-  background: linear-gradient(135deg, #f9f7f1, #fafeff 72%);
+  background: linear-gradient(135deg, #f9f7f1, #fefdfb 72%);
   box-shadow: 0 6px 16px rgba(118, 90, 32, 0.04);
 }
 
@@ -31348,7 +31348,7 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-calculation-base .budget-modern-currency-input {
   border-color: #e9e6df;
-  background: #fbfefe;
+  background: #fefdfc;
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-calculation-group-head {
@@ -31403,7 +31403,7 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
   padding: 0.45rem 0.5rem;
   border: 1px solid #eae8e3;
   border-radius: 0.62rem;
-  background: #fbfdfd;
+  background: #fdfdfc;
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-environment-compact-grid > .budget-modern-field input {
@@ -31419,7 +31419,7 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-environment-removal {
   border-color: #e8e4de;
-  background: #f6fafb;
+  background: #faf9f7;
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-removal-rate {
@@ -31430,7 +31430,7 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-payment-conditions {
   border-color: #e7e2da;
-  background: linear-gradient(135deg, #f8fcfc, #f7f4f0);
+  background: linear-gradient(135deg, #fcfcfa, #f7f4f0);
   box-shadow: 0 6px 15px rgba(87, 69, 31, 0.035);
 }
 
@@ -31526,7 +31526,7 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
   display: grid;
   gap: 0.7rem;
   padding: 0.7rem;
-  background: #f9fcfd;
+  background: #fcfcfa;
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-calculation-group-head,
@@ -31569,7 +31569,7 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-payment-conditions {
-  background: #f9fcfd;
+  background: #fcfcfa;
 }
 
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-payment-conditions-body .budget-modern-installment-control,
@@ -31626,7 +31626,7 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
 .dashboard-reference-layout.installer-workspace.aqua-panel-theme .budget-modern-calculation-block {
   border-color: #d3c29e !important;
   border-radius: 0.62rem;
-  background: #f7fbfc !important;
+  background: #fbfaf8 !important;
   box-shadow: 0 4px 12px rgba(103, 80, 36, 0.055);
 }
 
@@ -32274,7 +32274,7 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
   padding: 0.8rem !important;
   border: 1px solid #d9d5cc !important;
   border-radius: 0.72rem !important;
-  background: #fafdfe !important;
+  background: #fdfdfb !important;
   box-shadow: 0 4px 12px rgba(89, 70, 32, 0.045) !important;
 }
 
@@ -32371,7 +32371,7 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
   padding: 0 0.7rem;
   border: 1px solid #dcd8d0;
   border-radius: 0.48rem;
-  background: #fbfdfe;
+  background: #fdfcfb;
   color: #39342c;
   font-size: 0.82rem;
   font-weight: 700;
@@ -32656,7 +32656,7 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
   align-items: center;
   padding: 0.8rem 1.35rem;
   border-bottom: 1px solid #edeae4;
-  background: #fbfdfe;
+  background: #fdfcfb;
 }
 
 .client-form-type-switch {
@@ -32895,7 +32895,7 @@ html[data-site-theme='dark'] .dashboard-reference-layout.installer-workspace.aqu
   padding: 0 0.65rem;
   border: 0;
   border-left: 1px solid #e6e3dd;
-  background: #f7fbfc;
+  background: #fbfaf8;
   color: #9a7325;
   cursor: pointer;
   font: inherit;
@@ -33027,14 +33027,14 @@ html[data-site-theme='dark'] .client-form-submit:hover:not(:disabled) { backgrou
 .pdf-branding-fields label { display: grid; gap: .34rem; color: #4b463e; font-size: .71rem; font-weight: 800; }
 .pdf-branding-fields label > span { display: flex; justify-content: space-between; gap: .5rem; }
 .pdf-branding-fields input,
-.pdf-branding-fields textarea { width: 100%; border: 1px solid #e2ded5; border-radius: .62rem; outline: 0; background: #fbfdfd; color: #38332b; font: inherit; font-size: .85rem; font-weight: 500; transition: border-color .18s ease, box-shadow .18s ease, background .18s ease; }
+.pdf-branding-fields textarea { width: 100%; border: 1px solid #e2ded5; border-radius: .62rem; outline: 0; background: #fdfdfc; color: #38332b; font: inherit; font-size: .85rem; font-weight: 500; transition: border-color .18s ease, box-shadow .18s ease, background .18s ease; }
 .pdf-branding-fields input { min-height: 2.65rem; padding: 0 .78rem; }
 .pdf-branding-fields textarea { min-height: 5.2rem; padding: .68rem .78rem; resize: vertical; line-height: 1.45; }
 .pdf-branding-fields input:focus,
 .pdf-branding-fields textarea:focus { border-color: #a07520; background: #fff; box-shadow: 0 0 0 3px rgba(160, 117, 32, .12); }
 .pdf-branding-counter { color: #918c84; font-size: .65rem; font-weight: 700; }
 .pdf-branding-swatches { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .55rem; }
-.pdf-branding-swatches label { display: flex; min-width: 0; gap: .48rem; align-items: center; padding: .6rem; border: 1px solid #e6e3dd; border-radius: .68rem; cursor: pointer; background: #fbfdfd; transition: .18s ease; }
+.pdf-branding-swatches label { display: flex; min-width: 0; gap: .48rem; align-items: center; padding: .6rem; border: 1px solid #e6e3dd; border-radius: .68rem; cursor: pointer; background: #fdfdfc; transition: .18s ease; }
 .pdf-branding-swatches label:hover { border-color: #d4bf93; background: #fbf9f7; }
 .pdf-branding-swatches label.is-selected { border-color: #9d721d; background: #f8f5ef; box-shadow: inset 0 0 0 1px rgba(157, 114, 29, .08); }
 .pdf-branding-swatches input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
@@ -33045,7 +33045,7 @@ html[data-site-theme='dark'] .client-form-submit:hover:not(:disabled) { backgrou
 .pdf-branding-toggle-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .55rem; }
 .pdf-branding-toggle-grid > label { position: relative; min-width: 0; cursor: pointer; }
 .pdf-branding-toggle-grid input { position: absolute; width: 1px; height: 1px; opacity: 0; }
-.pdf-branding-toggle-grid label > span { display: grid; min-height: 7.15rem; align-content: start; gap: .32rem; padding: .72rem; border: 1px solid #e6e2dc; border-radius: .7rem; background: #fbfdfd; transition: .18s ease; }
+.pdf-branding-toggle-grid label > span { display: grid; min-height: 7.15rem; align-content: start; gap: .32rem; padding: .72rem; border: 1px solid #e6e2dc; border-radius: .7rem; background: #fdfdfc; transition: .18s ease; }
 .pdf-branding-toggle-grid label > span svg { color: #928e86; }
 .pdf-branding-toggle-grid label > span strong { margin-top: .08rem; color: #3e3931; font-size: .76rem; }
 .pdf-branding-toggle-grid label > span small { color: #89857d; font-size: .65rem; line-height: 1.35; }
