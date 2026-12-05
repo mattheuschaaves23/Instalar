@@ -121,11 +121,14 @@ describe('lista de orçamentos no formato do Invoice Fly', () => {
   it('separa a lista por mês quando a ordem é por data, e não quando é por valor', async () => {
     await open();
     const headers = () => table().queryAllByRole('columnheader').filter((th) => th.getAttribute('scope') === 'colgroup');
-    expect(headers().map((h) => h.textContent)).toEqual(['Dezembro de 2026', 'Novembro de 2026', 'Agosto de 2026']);
+    const labels = () => headers().map((h) => h.querySelector('.budget-list-month-row-label').textContent);
+    expect(labels()).toEqual(['Dezembro de 2026', 'Novembro de 2026', 'Agosto de 2026']);
+    // Redesenho 05/12: o total do mes fica no titulo do grupo (rascunho nao soma).
+    expect(headers().map((h) => h.querySelector('.budget-list-month-row-total').textContent.replace(/\s/g, ' '))).toEqual(['R$ 1.250,00', 'R$ 1.250,00', 'R$ 9.999,00']);
     fireEvent.change(screen.getByRole('combobox', { name: 'Ordenar orçamentos' }), { target: { value: 'highest' } });
     expect(headers()).toHaveLength(0);
     fireEvent.change(screen.getByRole('combobox', { name: 'Ordenar orçamentos' }), { target: { value: 'oldest' } });
-    expect(headers().map((h) => h.textContent)).toEqual(['Agosto de 2026', 'Novembro de 2026', 'Dezembro de 2026']);
+    expect(labels()).toEqual(['Agosto de 2026', 'Novembro de 2026', 'Dezembro de 2026']);
   });
 
   it('o link dourado da lista tem texto preto (texto branco no ouro reprova no contraste)', () => {
@@ -138,5 +141,41 @@ describe('lista de orçamentos no formato do Invoice Fly', () => {
     const css = readFileSync(path.resolve(__dirname, 'Budgets.css'), 'utf8');
     expect(css).not.toMatch(/grid-template-rows:\s*1\.25rem 1\.25rem/);
     expect(css).toMatch(/budget-list-month-row > th \{[^}]*width: auto/);
+  });
+});
+
+describe('redesenho 05/12: a lista não pula e os filtros ficam recolhidos', () => {
+  it('reserva o espaço do resumo por mês enquanto carrega (era o salto de 123 px)', async () => {
+    let release;
+    api.get.mockReset().mockReturnValue(new Promise((resolve) => { release = resolve; }));
+    const { container } = render(<MemoryRouter><Budgets /></MemoryRouter>);
+    const skeleton = container.querySelector('.budget-list-months.is-skeleton');
+    expect(skeleton).toBeTruthy();
+    expect(skeleton.getAttribute('aria-hidden')).toBe('true');
+    expect(skeleton.children).toHaveLength(3);
+    release({ data: records });
+    await screen.findByRole('table');
+    expect(container.querySelector('.budget-list-months.is-skeleton')).toBeNull();
+    expect(container.querySelectorAll('.budget-list-month-card')).toHaveLength(3);
+    const css = readFileSync(path.resolve(__dirname, '../../styles/redesenho.css'), 'utf8');
+    // O esqueleto e o resumo real ocupam a mesma altura.
+    expect(css).toMatch(/\.budget-list-months[^{]*\{[^}]*min-height: var\(--rd-meses-altura\)/);
+    expect(css).toMatch(/\.budget-list-month-card[^{]*\{[^}]*height: var\(--rd-meses-altura\)/);
+  });
+
+  it('período e ordenação ficam atrás de "Filtrar e ordenar", que mostra quantos filtros estão ativos', async () => {
+    await open();
+    const toggle = screen.getByRole('button', { name: /Filtrar e ordenar/ });
+    const tools = toggle.closest('.budget-list-tools');
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(tools.dataset.filters).toBe('closed');
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(tools.dataset.filters).toBe('open');
+    fireEvent.change(screen.getByRole('combobox', { name: 'Ordenar orçamentos' }), { target: { value: 'highest' } });
+    fireEvent.click(toggle);
+    // Com filtro ativo o painel não some: o usuário vê o que está filtrando.
+    expect(tools.dataset.filters).toBe('open');
+    expect(toggle.textContent).toContain('1');
   });
 });

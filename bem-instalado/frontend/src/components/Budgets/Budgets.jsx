@@ -140,6 +140,9 @@ function BudgetActions({ budget, busy, onApprove, onReject, onDownload, onWhatsA
   </>;
 }
 
+// Soma do grupo como aparece na pagina (rascunho nao tem valor).
+const groupTotal = (group) => group.budgets.reduce((sum, budget) => sum + (budget.status === 'draft' ? 0 : Number(budget.total_amount) || 0), 0);
+
 export default function Budgets() {
   const [params] = useSearchParams();
   const requestedBudget = params.get('orcamento');
@@ -152,6 +155,8 @@ export default function Budgets() {
   const [sort, setSort] = useState('newest');
   const [dateFilter, setDateFilter] = useState(DEFAULT_DATE_FILTER);
   const dateErrorId = useId();
+  const filtersId = useId();
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const [approvalDraft, setApprovalDraft] = useState({ budgetId: null, scheduleDate: '' });
   const [mutatingBudgetId, setMutatingBudgetId] = useState(null);
@@ -275,6 +280,7 @@ export default function Budgets() {
   const start = (normalizedPage - 1) * BUDGETS_PER_PAGE;
   const paginatedBudgets = visibleBudgets.slice(start, start + BUDGETS_PER_PAGE);
   const monthlySummary = useMemo(() => getMonthlySummary(budgets), [budgets]);
+  const activeFilters = (dateFilter.period !== DEFAULT_DATE_FILTER.period ? 1 : 0) + (sort !== 'newest' ? 1 : 0);
   const pageGroups = sort === 'newest' || sort === 'oldest'
     ? groupBudgetsByMonth(paginatedBudgets)
     : [{ key: 'todos', label: null, budgets: paginatedBudgets }];
@@ -314,6 +320,9 @@ export default function Budgets() {
       </header>
 
       <div className="budget-list-overview">
+        {loading ? (
+          <div aria-hidden="true" className="budget-list-months is-skeleton"><span /><span /><span /></div>
+        ) : null}
         {!loading && !loadError && budgets.length ? (
           <ul aria-label="Orçado por mês" className="budget-list-months">
             {monthlySummary.map((month) => {
@@ -350,13 +359,17 @@ export default function Budgets() {
         ))}
       </div>
 
-      <div className="budget-list-tools">
+      <div className="budget-list-tools" data-filters={filtersOpen || activeFilters ? 'open' : 'closed'}>
         <label className="budget-list-search">
           <ListIcon name="search" />
           <span className="sr-only">Buscar por cliente ou número</span>
           <input placeholder="Buscar por cliente ou número" type="search" value={query}
             onChange={(event) => { setQuery(event.target.value); setCurrentPage(1); }} />
         </label>
+        <button aria-controls={filtersId} aria-expanded={filtersOpen || Boolean(activeFilters)} className="budget-list-filter-toggle" onClick={() => setFiltersOpen(!filtersOpen)} type="button">
+          <ListIcon name="chevron" /><span>Filtrar e ordenar</span>{activeFilters ? <span className="budget-list-count">{activeFilters}</span> : null}
+        </button>
+        <div className="budget-list-filter-panel" id={filtersId}>
         <label className="budget-list-filter-field budget-list-period">
           <span>Data de criação</span>
           <span className="budget-list-select">
@@ -393,6 +406,7 @@ export default function Budgets() {
             {invalidDateRange ? <p id={dateErrorId} role="status">A data final não pode ser anterior à inicial.</p> : null}
           </fieldset>
         ) : null}
+        </div>
       </div>
 
       {loading ? <p className="budget-list-feedback painel-estado" data-estado="carregando" role="status">Carregando orçamentos…</p> : null}
@@ -420,7 +434,10 @@ export default function Budgets() {
               {pageGroups.map((group) => [
                 group.label ? (
                   <tr className="budget-list-month-row" key={`mes-${group.key}`} role="row">
-                    <th colSpan={6} role="columnheader" scope="colgroup">{group.label}</th>
+                    <th colSpan={6} role="columnheader" scope="colgroup">
+                      <span className="budget-list-month-row-label">{group.label}</span>
+                      {groupTotal(group) > 0 ? <span className="budget-list-month-row-total">{formatCurrency(groupTotal(group))}</span> : null}
+                    </th>
                   </tr>
                 ) : null,
                 ...group.budgets.map((budget) => (
