@@ -314,6 +314,36 @@ function DashboardContent() {
         {overview ? 'Não foi possível atualizar o painel. Mostrando os últimos dados disponíveis.' : 'Não foi possível carregar os indicadores e a agenda.'}{' '}
         <button className="do-retry" onClick={() => window.dispatchEvent(new Event(PANEL_BADGE_REFRESH_EVENT))} type="button">Tentar de novo</button>
       </p>}
+      <div className="do-operations">
+        <section className="do-card do-operation">
+          <Icon name="calendar" />
+          <div>
+            <h2>Próximas instalações</h2>
+            {overview?.upcoming.length ? (
+              <ul>
+                {overview.upcoming.map((item) => (
+                  <li key={item.id}><time dateTime={item.date}>{appointmentLabel(item.date)}</time> — {item.client_name || 'Cliente não informado'}</li>
+                ))}
+              </ul>
+            ) : <p>{overview ? 'Nenhuma instalação agendada.' : overviewFailed ? 'Agenda indisponível.' : 'Carregando agenda…'}</p>}
+          </div>
+          <Link className="do-button" to="/agenda">Ver agenda <Icon name="arrow" /></Link>
+        </section>
+        <section className="do-card do-operation">
+          <Icon name="target" />
+          <div>
+            <h2>Oportunidades</h2>
+            {opportunities ? (
+              <ul>
+                <li>{opportunities.open} {opportunities.open === 1 ? 'pedido disponível' : 'pedidos disponíveis'}</li>
+                <li>{opportunities.selected} {opportunities.selected === 1 ? 'pedido em que escolheram você' : 'pedidos em que escolheram você'}</li>
+              </ul>
+            ) : <p>{opportunitiesFailed ? 'Oportunidades indisponíveis.' : 'Carregando oportunidades…'}</p>}
+            {opportunities && opportunitiesFailed && <p className="do-note">Última atualização disponível.</p>}
+          </div>
+          <Link className="do-button" to="/opportunities">Ver oportunidades <Icon name="arrow" /></Link>
+        </section>
+      </div>
       <section className="do-indicators" aria-label="Indicadores do mês" aria-busy={!overview && !overviewFailed}>
         {metrics.map(({ label, icon, value, tip }) => (
           <div className={`do-card do-kpi is-${icon}`} key={label} title={tip}>
@@ -345,36 +375,6 @@ function DashboardContent() {
         </div>
       ) : <ProFeatureNotice title="Gráficos no plano Pro">Veja a evolução das vendas e a situação das suas propostas em gráficos.</ProFeatureNotice>}
 
-      <div className="do-operations">
-        <section className="do-card do-operation">
-          <Icon name="calendar" />
-          <div>
-            <h2>Próximas instalações</h2>
-            {overview?.upcoming.length ? (
-              <ul>
-                {overview.upcoming.map((item) => (
-                  <li key={item.id}><time dateTime={item.date}>{appointmentLabel(item.date)}</time> — {item.client_name || 'Cliente não informado'}</li>
-                ))}
-              </ul>
-            ) : <p>{overview ? 'Nenhuma instalação agendada.' : overviewFailed ? 'Agenda indisponível.' : 'Carregando agenda…'}</p>}
-          </div>
-          <Link className="do-button" to="/agenda">Ver agenda <Icon name="arrow" /></Link>
-        </section>
-        <section className="do-card do-operation">
-          <Icon name="target" />
-          <div>
-            <h2>Oportunidades</h2>
-            {opportunities ? (
-              <ul>
-                <li>{opportunities.open} {opportunities.open === 1 ? 'pedido disponível' : 'pedidos disponíveis'}</li>
-                <li>{opportunities.selected} {opportunities.selected === 1 ? 'pedido em que escolheram você' : 'pedidos em que escolheram você'}</li>
-              </ul>
-            ) : <p>{opportunitiesFailed ? 'Oportunidades indisponíveis.' : 'Carregando oportunidades…'}</p>}
-            {opportunities && opportunitiesFailed && <p className="do-note">Última atualização disponível.</p>}
-          </div>
-          <Link className="do-button" to="/opportunities">Ver oportunidades <Icon name="arrow" /></Link>
-        </section>
-      </div>
     </section>
   );
 }

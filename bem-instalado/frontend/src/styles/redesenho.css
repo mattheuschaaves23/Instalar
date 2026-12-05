@@ -1,0 +1,1705 @@
+/*
+ * Redesenho do painel (05/12/2026), por cima da base e do painel.css.
+ * Tokens: docs/.../replica/design/tokens-direcao-a-mais-lista-b.json (40 pares, 0 reprovacao AA no contrast.py).
+ * Regras do sistema: um item por cartao, uma informacao em destaque, no maximo uma acao visivel,
+ * tres pesos de fonte (400, 600, 700), nada abaixo de 12 px, cartao sem borda com sombra leve.
+ */
+
+html:root {
+  --rd-bg: #f3f2ef;
+  --rd-surface: #ffffff;
+  --rd-surface-2: #f8f7f4;
+  --rd-border: #e4e1da;
+  --rd-border-input: #8a857c;
+  --rd-text: #161513;
+  --rd-muted: #5f5b54;
+  --rd-accent: #c9a254;
+  --rd-on-accent: #161513;
+  --rd-accent-text: #7a5a16;
+  --rd-accent-soft: #f6efdf;
+  --rd-danger: #a3262e;
+  --rd-danger-bg: #fbe9e9;
+  --rd-success: #1c6b3f;
+  --rd-success-bg: #e6f3ea;
+  --rd-warning: #7d5200;
+  --rd-warning-bg: #fbf1dc;
+  --rd-tag: #4a463f;
+  --rd-tag-bg: #eeece7;
+  --rd-shadow: 0 1px 2px rgba(22, 21, 19, 0.05), 0 2px 6px rgba(22, 21, 19, 0.06);
+  --rd-raio: 16px;
+  --rd-raio-md: 12px;
+  --rd-meses-altura: 76px;
+}
+
+html[data-site-theme='dark']:root {
+  --rd-bg: #0d0c0a;
+  --rd-surface: #1a1814;
+  --rd-surface-2: #221f19;
+  --rd-border: #2e2a23;
+  --rd-border-input: #8c8371;
+  --rd-text: #f5f3ed;
+  --rd-muted: #b9b4a9;
+  --rd-accent-text: #e0bf78;
+  --rd-accent-soft: #2e2717;
+  --rd-danger: #f2a8a8;
+  --rd-danger-bg: #3a1c1c;
+  --rd-success: #8fd3aa;
+  --rd-success-bg: #17301f;
+  --rd-warning: #e5c78a;
+  --rd-warning-bg: #342c1c;
+  --rd-tag: #d2cdc2;
+  --rd-tag-bg: #2a2721;
+  --rd-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+/* Os tokens do painel (Dias 3 a 5) passam a ler os do redesenho: todas as telas mudam juntas. */
+html:root body :is(.dashboard-reference-layout, .quote-wizard, .quote-client-modal) {
+  --pn-fundo: var(--rd-bg);
+  --pn-cartao: var(--rd-surface);
+  --pn-cartao-suave: var(--rd-surface-2);
+  --pn-linha: var(--rd-border);
+  --pn-linha-forte: var(--rd-border-input);
+  --pn-texto: var(--rd-text);
+  --pn-mudo: var(--rd-muted);
+  --pn-realce: var(--rd-accent-text);
+  --pn-realce-suave: var(--rd-accent-soft);
+}
+
+html:root body .dashboard-reference-layout.aqua-panel-theme :is(.ref-panel-main, .ref-panel-content),
+html:root body .quote-wizard,
+html:root body .quote-wizard .quote-workspace {
+  background: var(--rd-bg) !important;
+}
+
+/* Campo de formulario: a borda agora se enxerga (3:1 contra o fundo; era 1,2 a 2,9). */
+html:root body :is(.dashboard-reference-layout, .quote-wizard, .quote-client-modal) :is(input:not([type='radio']):not([type='checkbox']), select, textarea),
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme :is(.budget-list-search, .budget-list-select, .clients-directory-search, .clients-directory-select, .opp-search, .opp-region, .notifications-type-filter),
+html:root body .quote-wizard :is(.quote-search, .quote-affix) {
+  border-color: var(--rd-border-input) !important;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme :is(.budget-list-search, .opp-search) input,
+html:root body .quote-wizard :is(.quote-search, .quote-affix) input {
+  border-color: transparent !important;
+}
+
+/* ================================================================== Lista de Orcamentos */
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .budget-list {
+  display: grid;
+  gap: 16px;
+  max-width: 880px;
+  margin-inline: auto;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .budget-list .budget-list-heading h1 {
+  font-size: 24px !important;
+  font-weight: 700 !important;
+  line-height: 30px !important;
+  letter-spacing: -0.01em;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .budget-list-overview {
+  display: grid !important;
+  gap: 16px !important;
+  margin: 0 !important;
+}
+
+/* Resumo por mes: faixa rolavel de altura fixa. O esqueleto ocupa o mesmo espaco enquanto carrega. */
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .budget-list-months {
+  display: flex !important;
+  gap: 12px !important;
+  min-height: var(--rd-meses-altura);
+  height: var(--rd-meses-altura) !important;
+  margin: 0 -16px !important;
+  padding: 0 16px !important;
+  overflow-x: auto;
+  scrollbar-width: none;
+  list-style: none;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .budget-list-months > :is(li, span) {
+  flex: 1 0 148px;
+  min-width: 148px;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .budget-list-months.is-skeleton > span {
+  height: var(--rd-meses-altura);
+  border-radius: var(--rd-raio);
+  background: var(--rd-surface);
+  box-shadow: var(--rd-shadow);
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .budget-list-month-card {
+  display: grid !important;
+  align-content: center;
+  gap: 2px !important;
+  width: 100%;
+  height: var(--rd-meses-altura) !important;
+  min-height: 0 !important;
+  padding: 0 16px !important;
+  border: 0 !important;
+  border-radius: var(--rd-raio) !important;
+  background: var(--rd-surface) !important;
+  box-shadow: var(--rd-shadow) !important;
+  text-align: left;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .budget-list-month-card[aria-pressed='true'] {
+  background: var(--rd-accent-soft) !important;
+  box-shadow: inset 0 0 0 2px var(--rd-accent), var(--rd-shadow) !important;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .budget-list-month-name {
+  color: var(--rd-muted) !important;
+  font-size: 13px !important;
+  font-weight: 400 !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .budget-list-month-total {
+  color: var(--rd-text) !important;
+  font-size: 20px !important;
+  font-weight: 700 !important;
+  line-height: 26px !important;
+}
+
+/* Contagem e aprovados saem do cartao (ficam para leitor de tela e no titulo do grupo da lista). */
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .budget-list-month-detail {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .budget-list-new {
+  width: 100% !important;
+  min-height: 48px !important;
+  height: 48px !important;
+  font-size: 16px !important;
+  font-weight: 600 !important;
+}
+
+/* Abas de situacao: pilulas numa linha rolavel. */
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .budget-list-tabs {
+  display: flex !important;
+  gap: 8px !important;
+  margin: 0 -16px !important;
+  padding: 0 16px 2px !important;
+  border: 0 !important;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .budget-list-tabs button {
+  flex: 0 0 auto;
+  min-height: 36px !important;
+  padding: 0 14px !important;
+  border: 1px solid var(--rd-border) !important;
+  border-radius: 999px !important;
+  background: var(--rd-surface) !important;
+  color: var(--rd-muted) !important;
+  font-size: 14px !important;
+  font-weight: 400 !important;
+  box-shadow: none !important;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .budget-list-tabs button::after {
+  display: none !important;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .budget-list-tabs button[aria-pressed='true'] {
+  border-color: var(--rd-text) !important;
+  background: var(--rd-text) !important;
+  color: var(--rd-surface) !important;
+  font-weight: 600 !important;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .budget-list-tabs button :is(span, .budget-list-count) {
+  background: transparent !important;
+  color: inherit !important;
+  font-size: inherit !important;
+  font-weight: inherit !important;
+  padding: 0 !important;
+  min-width: 0 !important;
+}
+
+
+/* Busca visivel; periodo e ordenacao recolhidos atras de "Filtrar e ordenar". */
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .budget-list-tools {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) auto !important;
+  gap: 8px 8px !important;
+  align-items: center;
+  margin: 0 !important;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .budget-list-search {
+  min-height: 48px !important;
+  border: 1px solid var(--rd-border-input) !important;
+  border-radius: var(--rd-raio-md) !important;
+  background: var(--rd-surface) !important;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .budget-list-search input {
+  font-size: 16px !important;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .budget-list-filter-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 1px solid var(--rd-border);
+  border-radius: var(--rd-raio-md);
+  background: var(--rd-surface);
+  color: var(--rd-text);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .budget-list-filter-toggle svg {
+  width: 16px;
+  height: 16px;
+  transition: transform 120ms;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .budget-list-filter-toggle[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .budget-list-filter-toggle .budget-list-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background: var(--rd-accent);
+  color: var(--rd-on-accent);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .budget-list-filter-panel {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  /* Altura reservada tambem para o periodo personalizado: escolher "Personalizado" nao empurra a lista. */
+  min-height: 164px;
+  align-content: start;
+  padding: 16px;
+  border-radius: var(--rd-raio);
+  background: var(--rd-surface);
+  box-shadow: var(--rd-shadow);
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .budget-list-tools[data-filters='closed'] .budget-list-filter-panel {
+  display: none;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .budget-list-filter-panel .budget-list-filter-field > span:first-child {
+  color: var(--rd-muted) !important;
+  font-size: 13px !important;
+  font-weight: 400 !important;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .budget-list-filter-panel .budget-list-date-range {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* A lista: uma superficie branca, grupos por mes com o total, linha de duas colunas. */
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .budget-list-surface {
+  border: 0 !important;
+  border-radius: var(--rd-raio) !important;
+  background: var(--rd-surface) !important;
+  box-shadow: var(--rd-shadow) !important;
+  overflow: visible !important;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .budget-list-table,
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .budget-list-table tbody {
+  display: block !important;
+  width: 100% !important;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .budget-list-table thead {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .budget-list-table tr.budget-list-month-row {
+  display: block !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .budget-list-table tr.budget-list-month-row th {
+  display: flex !important;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 20px 16px 8px !important;
+  border: 0 !important;
+  background: transparent !important;
+  color: var(--rd-muted) !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .budget-list-month-row-total {
+  color: var(--rd-text);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .budget-list-table tbody tr:not(.budget-list-month-row) {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) auto !important;
+  grid-template-areas: 'cliente valor' 'meta estado' 'acoes acoes' !important;
+  gap: 2px 16px !important;
+  align-items: center;
+  padding: 14px 16px 6px !important;
+  border: 0 !important;
+  border-top: 1px solid var(--rd-border) !important;
+  background: transparent !important;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .budget-list-table tbody td {
+  display: block !important;
+  padding: 0 !important;
+  border: 0 !important;
+  min-width: 0;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .budget-list-table td.budget-list-id {
+  display: none !important;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .budget-list-table td.budget-list-client {
+  grid-area: cliente;
+  color: var(--rd-text) !important;
+  font-size: 17px !important;
+  font-weight: 600 !important;
+  line-height: 24px !important;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .budget-list-table td.budget-list-value {
+  grid-area: valor;
+  color: var(--rd-text) !important;
+  font-size: 17px !important;
+  font-weight: 600 !important;
+  line-height: 24px !important;
+  text-align: right !important;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .budget-list-table td.budget-list-date {
+  grid-area: meta;
+  color: var(--rd-muted) !important;
+  font-size: 14px !important;
+  font-weight: 400 !important;
+  line-height: 20px !important;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .budget-list-table .budget-list-mobile-id {
+  display: inline !important;
+  color: inherit !important;
+  font: inherit !important;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .budget-list-table td.budget-list-state {
+  grid-area: estado;
+  justify-self: end;
+}
+
+/* "Cadastro incompleto" vira nota discreta: um ponto e texto pequeno, sem negrito. */
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .budget-list-table .budget-client-incomplete {
+  position: static !important;
+  display: inline-flex !important;
+  align-items: center;
+  gap: 4px;
+  margin-left: 8px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  color: var(--rd-muted) !important;
+  font-size: 12px !important;
+  font-weight: 400 !important;
+  vertical-align: middle;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .budget-list-table .budget-client-incomplete::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--rd-accent);
+}
+
+/* Situacao: etiqueta pequena, cinza por padrao; cor so quando pede atencao. */
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .budget-list-status {
+  display: inline-flex !important;
+  align-items: center;
+  min-height: 22px !important;
+  padding: 0 8px !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: var(--rd-tag-bg) !important;
+  color: var(--rd-tag) !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .budget-list-status[data-status='pending'] {
+  background: var(--rd-warning-bg) !important;
+  color: var(--rd-warning) !important;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .budget-list-status[data-status='approved'] {
+  background: var(--rd-success-bg) !important;
+  color: var(--rd-success) !important;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .budget-list-status[data-status='rejected'] {
+  background: var(--rd-danger-bg) !important;
+  color: var(--rd-danger) !important;
+}
+
+/* Uma acao visivel por linha, como texto; o resto no "...". */
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .budget-list-table td.budget-list-actions {
+  grid-area: acoes;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .budget-list-row-actions {
+  display: flex !important;
+  align-items: center;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  min-height: 44px;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .budget-list-row-actions > :is(.budget-list-button:not(.is-icon), a.budget-list-button) {
+  min-height: 44px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--rd-accent-text) !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .budget-list-row-actions .budget-list-closed {
+  color: var(--rd-muted) !important;
+  font-size: 14px !important;
+  font-weight: 400 !important;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .budget-list-row-actions .budget-list-more {
+  margin-left: auto !important;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .budget-list-row-actions .budget-list-button.is-icon {
+  width: 44px !important;
+  height: 44px !important;
+  min-height: 44px !important;
+  margin-right: -10px;
+  border: 0 !important;
+  background: transparent !important;
+  color: var(--rd-muted) !important;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .budget-list-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 16px;
+  color: var(--rd-muted) !important;
+  font-size: 13px !important;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .budget-list-footer p {
+  margin: 0 !important;
+  font-size: 13px !important;
+}
+
+@media (min-width: 900px) {
+  html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .budget-list-months {
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .budget-list-new {
+    width: auto !important;
+    justify-self: start;
+    padding-inline: 24px !important;
+  }
+}
+
+@media (max-width: 899px) {
+  /* No celular o aviso de cadastro fica so no "..." (Completar cadastro): o nome do cliente tem a linha inteira. */
+  html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .budget-list-table .budget-client-incomplete {
+    display: none !important;
+  }
+}
+
+/* ================================================================== Novo orcamento (4 etapas) */
+
+html:root body .quote-wizard .quote-workspace {
+  max-width: 720px !important;
+  margin-inline: auto !important;
+  padding: 16px 16px 24px !important;
+  display: grid !important;
+  gap: 16px !important;
+  align-content: start;
+}
+
+/* Progresso: "Etapa 2 de 4 · Calculo" e uma barra fina. A lista de etapas fica para leitor de tela. */
+html:root body .quote-wizard .quote-steps {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  clip-path: inset(50%);
+}
+
+html:root body .quote-wizard .quote-progress {
+  display: grid;
+  gap: 8px;
+}
+
+html:root body .quote-wizard .quote-progress-label {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0;
+  color: var(--rd-muted);
+  font-size: 13px;
+  line-height: 16px;
+}
+
+html:root body .quote-wizard .quote-progress-label strong {
+  color: var(--rd-text);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+html:root body .quote-wizard .quote-progress-track {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--rd-border);
+  overflow: hidden;
+}
+
+html:root body .quote-wizard .quote-progress-track > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--rd-accent);
+  transition: width 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+html:root body .quote-wizard .quote-heading {
+  margin: 4px 0 0 !important;
+  padding: 0 !important;
+  text-align: left !important;
+}
+
+html:root body .quote-wizard :is(.quote-heading, .quote-confirmation) h1 {
+  margin: 0 !important;
+  color: var(--rd-text) !important;
+  font-family: var(--fonte-ui) !important;
+  font-size: 24px !important;
+  font-weight: 700 !important;
+  line-height: 30px !important;
+  letter-spacing: -0.01em !important;
+  text-align: left !important;
+}
+
+html:root body .quote-wizard .quote-heading p {
+  margin: 4px 0 0 !important;
+  color: var(--rd-muted) !important;
+  font-size: 16px !important;
+  line-height: 24px !important;
+}
+
+/* Cartao: sem borda, sombra leve. Na etapa 2 cada assunto e um cartao curto (tipo e preco; ambientes; pagamento). */
+html:root body .quote-wizard .quote-card {
+  padding: 16px !important;
+  border: 0 !important;
+  border-radius: var(--rd-raio) !important;
+  background: var(--rd-surface) !important;
+  box-shadow: var(--rd-shadow) !important;
+}
+
+html:root body .quote-wizard .quote-columns {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  gap: 16px !important;
+}
+
+html:root body .quote-wizard .quote-card.quote-sheet {
+  display: grid !important;
+  gap: 16px !important;
+  padding: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+html:root body .quote-wizard .quote-sheet > .quote-group {
+  margin: 0 !important;
+  padding: 16px !important;
+  border: 0 !important;
+  border-radius: var(--rd-raio) !important;
+  background: var(--rd-surface) !important;
+  box-shadow: var(--rd-shadow) !important;
+}
+
+html:root body .quote-wizard .quote-group-head {
+  display: flex !important;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 12px !important;
+  padding: 0 !important;
+  border: 0 !important;
+}
+
+html:root body .quote-wizard :is(.quote-group-head h2, .quote-card > h2, .quote-financial h2) {
+  margin: 0 !important;
+  color: var(--rd-text) !important;
+  font-size: 17px !important;
+  font-weight: 600 !important;
+  line-height: 24px !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+}
+
+html:root body .quote-wizard .quote-action-link {
+  min-height: 44px;
+  color: var(--rd-accent-text) !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  text-decoration: none !important;
+}
+
+html:root body .quote-wizard .quote-field > span:first-child,
+html:root body .quote-wizard .quote-field > label {
+  color: var(--rd-text) !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  line-height: 20px !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+}
+
+html:root body .quote-wizard :is(.quote-help, .quote-info, .quote-confirm-help) {
+  color: var(--rd-muted) !important;
+  font-size: 14px !important;
+  font-weight: 400 !important;
+  line-height: 20px !important;
+}
+
+html:root body .quote-wizard :is(input:not([type='radio']):not([type='checkbox']), select) {
+  font-size: 16px !important;
+}
+
+/* Erro escrito no bloco e no campo, e repetido junto do botao. */
+html:root body .quote-wizard .quote-field-error {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-radius: var(--rd-raio-md);
+  background: var(--rd-danger-bg);
+  color: var(--rd-danger);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+}
+
+html:root body .quote-wizard :is(input, select)[aria-invalid='true'],
+html:root body .quote-wizard .quote-affix:has([aria-invalid='true']) {
+  border-color: var(--rd-danger) !important;
+  box-shadow: 0 0 0 1px var(--rd-danger) !important;
+}
+
+/* Escolha do tipo e lista de clientes: linhas grandes de tocar. */
+html:root body .quote-wizard .quote-pricing-choice {
+  min-height: 72px !important;
+  padding: 12px 16px !important;
+  border: 1px solid var(--rd-border) !important;
+  border-radius: var(--rd-raio-md) !important;
+  background: var(--rd-surface) !important;
+  box-shadow: none !important;
+  text-align: left !important;
+}
+
+html:root body .quote-wizard .quote-pricing-choice strong {
+  color: var(--rd-text) !important;
+  font-size: 17px !important;
+  font-weight: 600 !important;
+}
+
+html:root body .quote-wizard .quote-pricing-choice :is(span, small, p) {
+  color: var(--rd-muted) !important;
+  font-size: 14px !important;
+  font-weight: 400 !important;
+}
+
+/* Resumo do calculo e confirmacao. */
+html:root body .quote-wizard .quote-financial dl :is(dt, dd) {
+  color: var(--rd-muted) !important;
+  font-size: 14px !important;
+  font-weight: 400 !important;
+}
+
+html:root body .quote-wizard .quote-financial dl dd {
+  color: var(--rd-text) !important;
+  font-variant-numeric: tabular-nums;
+}
+
+html:root body .quote-wizard .quote-total {
+  border-top: 1px solid var(--rd-border) !important;
+  background: transparent !important;
+}
+
+html:root body .quote-wizard .quote-total span {
+  color: var(--rd-text) !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+}
+
+html:root body .quote-wizard .quote-total output {
+  color: var(--rd-text) !important;
+  font-size: 20px !important;
+  font-weight: 700 !important;
+}
+
+html:root body .quote-wizard .quote-confirmation {
+  display: grid !important;
+  gap: 16px !important;
+}
+
+html:root body .quote-wizard .quote-confirm-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 0;
+  padding: 16px 0;
+  border-block: 1px solid var(--rd-border);
+}
+
+html:root body .quote-wizard .quote-confirm-line span {
+  color: var(--rd-text);
+  font-size: 17px;
+  font-weight: 600;
+}
+
+html:root body .quote-wizard .quote-confirm-line output {
+  color: var(--rd-text);
+  font-size: 24px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Rodape preso ao pe da tela em qualquer largura: erro, total e os dois botoes. */
+html:root body .quote-wizard .quote-footer:not(.quote-footer--inside) {
+  position: fixed !important;
+  inset: auto 0 0 0 !important;
+  z-index: 30;
+  display: grid !important;
+  grid-template-columns: auto minmax(0, 1fr) !important;
+  gap: 10px 12px !important;
+  align-items: center;
+  margin: 0 !important;
+  padding: 12px max(16px, calc((100vw - 688px) / 2)) calc(12px + env(safe-area-inset-bottom)) !important;
+  border: 0 !important;
+  border-top: 1px solid var(--rd-border) !important;
+  background: var(--rd-surface) !important;
+  box-shadow: 0 -4px 16px rgba(22, 21, 19, 0.06) !important;
+}
+
+html:root body .quote-wizard .quote-wizard-form:has(.quote-footer:not(.quote-footer--inside)) {
+  padding-bottom: calc(150px + env(safe-area-inset-bottom)) !important;
+}
+
+html:root body .quote-wizard .quote-step-error {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: var(--rd-raio-md);
+  background: var(--rd-danger-bg);
+  color: var(--rd-danger);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+}
+
+html:root body .quote-wizard .quote-footer-total {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 0;
+}
+
+html:root body .quote-wizard .quote-footer-total span {
+  color: var(--rd-muted);
+  font-size: 14px;
+}
+
+html:root body .quote-wizard .quote-footer-total output {
+  color: var(--rd-text);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 26px;
+  font-variant-numeric: tabular-nums;
+}
+
+html:root body .quote-wizard .quote-footer :is(.quote-button, .quote-action-link) {
+  min-height: 48px !important;
+  font-size: 16px !important;
+  font-weight: 600 !important;
+}
+
+html:root body .quote-wizard .quote-footer > :is(a.quote-button, button.quote-action-link, button.quote-button:not(.quote-button--primary)) {
+  padding-inline: 16px !important;
+  border: 1px solid var(--rd-border-input) !important;
+  border-radius: 999px !important;
+  background: transparent !important;
+  color: var(--rd-text) !important;
+  white-space: nowrap;
+}
+
+html:root body .quote-wizard .quote-footer .quote-button--primary {
+  width: 100% !important;
+}
+
+html:root body .quote-wizard .quote-footer > :only-child {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+
+/* ================================================================== Inicio */
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .dashboard-overview {
+  display: grid !important;
+  gap: 16px !important;
+  max-width: 880px;
+  margin-inline: auto;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .dashboard-overview .do-header h1 {
+  font-size: 24px !important;
+  font-weight: 700 !important;
+  line-height: 30px !important;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .dashboard-overview .do-card {
+  border: 0 !important;
+  border-radius: var(--rd-raio) !important;
+  background: var(--rd-surface) !important;
+  box-shadow: var(--rd-shadow) !important;
+}
+
+/* Primeiro o que fazer hoje: proximas instalacoes e pedidos, um cartao cada, uma acao em texto. */
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .do-operations {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)) !important;
+  gap: 12px !important;
+  margin: 0 !important;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .do-operation {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  gap: 8px !important;
+  padding: 16px !important;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .do-operation > svg {
+  display: none !important;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .do-operation h2 {
+  margin: 0 0 8px !important;
+  color: var(--rd-muted) !important;
+  font-size: 14px !important;
+  font-weight: 400 !important;
+  line-height: 20px !important;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .do-operation :is(ul, p) {
+  margin: 0 !important;
+  padding: 0 !important;
+  list-style: none !important;
+  color: var(--rd-text) !important;
+  font-size: 16px !important;
+  font-weight: 400 !important;
+  line-height: 24px !important;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .do-operation li {
+  padding: 6px 0 !important;
+  color: var(--rd-text) !important;
+  font-size: 16px !important;
+  line-height: 24px !important;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .do-operation li:first-child {
+  font-size: 17px !important;
+  font-weight: 600 !important;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .do-operation li + li {
+  border-top: 1px solid var(--rd-border) !important;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .do-operation .do-button {
+  justify-self: start;
+  min-height: 44px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  color: var(--rd-accent-text) !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+}
+
+/* Numeros do mes: uma faixa so, 2 x 2, numero grande e rotulo pequeno, sem icone em bolinha. */
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .do-indicators {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 0 !important;
+  border-radius: var(--rd-raio) !important;
+  background: var(--rd-surface) !important;
+  box-shadow: var(--rd-shadow) !important;
+  overflow: hidden;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .do-indicators .do-kpi {
+  display: block !important;
+  min-height: 0 !important;
+  padding: 16px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .do-indicators .do-kpi:nth-child(odd) {
+  border-right: 1px solid var(--rd-border) !important;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .do-indicators .do-kpi:nth-child(n + 3) {
+  border-top: 1px solid var(--rd-border) !important;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .do-indicators .do-kpi > svg {
+  display: none !important;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .do-indicators .do-kpi > div {
+  display: flex !important;
+  flex-direction: column-reverse;
+  gap: 2px;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .do-indicators .do-kpi span {
+  color: var(--rd-muted) !important;
+  font-size: 13px !important;
+  font-weight: 400 !important;
+  line-height: 16px !important;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .do-indicators .do-kpi strong {
+  color: var(--rd-text) !important;
+  font-size: 24px !important;
+  font-weight: 700 !important;
+  line-height: 30px !important;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (min-width: 900px) {
+  html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .do-indicators {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  }
+
+  html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .do-indicators .do-kpi:nth-child(n) {
+    border-top: 0 !important;
+    border-right: 1px solid var(--rd-border) !important;
+  }
+
+  html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .do-indicators .do-kpi:last-child {
+    border-right: 0 !important;
+  }
+}
+
+/* Cota do plano e aviso do Pro: discretos, sem rotulo dourado em caixa alta. */
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme :is(.plan-usage, .pro-feature-notice),
+html:root body .quote-wizard .quote-plan-usage {
+  border: 0 !important;
+  border-radius: var(--rd-raio) !important;
+  background: var(--rd-surface) !important;
+  box-shadow: var(--rd-shadow) !important;
+}
+
+html:root body :is(.dashboard-reference-layout, .quote-wizard) :is(.plan-usage-label, .pro-feature-notice-label, .pro-feature-notice h2, .pro-feature-notice strong) {
+  color: var(--rd-muted) !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+}
+
+/* ================================================================== Clientes */
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .clients-directory-content {
+  display: grid;
+  gap: 16px;
+  max-width: 880px;
+  margin-inline: auto !important;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .clients-directory-head h1 {
+  font-size: 24px !important;
+  font-weight: 700 !important;
+  line-height: 30px !important;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .clients-directory-tabs {
+  display: flex !important;
+  gap: 8px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .clients-directory-tabs button {
+  flex: 0 0 auto;
+  min-height: 36px !important;
+  padding: 0 14px !important;
+  border: 1px solid var(--rd-border) !important;
+  border-radius: 999px !important;
+  background: var(--rd-surface) !important;
+  color: var(--rd-muted) !important;
+  font-size: 14px !important;
+  font-weight: 400 !important;
+  box-shadow: none !important;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .clients-directory-tabs button::after {
+  display: none !important;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .clients-directory-tabs button[aria-pressed='true'] {
+  border-color: var(--rd-text) !important;
+  background: var(--rd-text) !important;
+  color: var(--rd-surface) !important;
+  font-weight: 600 !important;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .clients-directory-tabs .clients-directory-count {
+  margin-left: 6px;
+  padding: 0 !important;
+  background: transparent !important;
+  color: inherit !important;
+  font-size: inherit !important;
+  font-weight: inherit !important;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .clients-directory-list {
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  overflow: visible !important;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .clients-directory-table,
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .clients-directory-table tbody {
+  display: grid !important;
+  gap: 12px !important;
+  width: 100% !important;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .clients-directory-table thead {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* Um cartao por cliente: nome em destaque, contato e cidade em cinza, uma acao em texto. */
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .clients-directory-table tbody tr {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) auto !important;
+  grid-template-areas: 'pessoa pessoa' 'contato contato' 'cidade situacao' 'acoes acoes' !important;
+  gap: 4px 12px !important;
+  padding: 16px 16px 6px !important;
+  border: 0 !important;
+  border-radius: var(--rd-raio) !important;
+  background: var(--rd-surface) !important;
+  box-shadow: var(--rd-shadow) !important;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .clients-directory-table tbody td {
+  display: block !important;
+  padding: 0 !important;
+  border: 0 !important;
+  min-width: 0;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .clients-directory-table tbody td:first-child {
+  grid-area: pessoa;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .clients-directory-person {
+  color: var(--rd-text) !important;
+  font-size: 17px !important;
+  font-weight: 600 !important;
+  line-height: 24px !important;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .clients-directory-avatar {
+  background: var(--rd-accent-soft) !important;
+  color: var(--rd-accent-text) !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .clients-directory-row-contact {
+  grid-area: contato;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .clients-directory-row-city {
+  grid-area: cidade;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme :is(.clients-directory-row-contact, .clients-directory-row-city) {
+  color: var(--rd-muted) !important;
+  font-size: 14px !important;
+  font-weight: 400 !important;
+  line-height: 20px !important;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .clients-directory-row-status {
+  grid-area: situacao;
+  justify-self: end;
+}
+
+/* "Endereco incompleto" em todos os clientes: informacao de segundo plano, sem etiqueta colorida. */
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .clients-directory-status {
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  color: var(--rd-muted) !important;
+  font-size: 12px !important;
+  font-weight: 400 !important;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .clients-directory-status[data-status='complete'] {
+  color: var(--rd-success) !important;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .clients-directory-row-actions {
+  grid-area: acoes;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .clients-directory-row-buttons {
+  display: flex !important;
+  align-items: center;
+  justify-content: space-between !important;
+  min-height: 44px;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .clients-directory-view {
+  min-height: 44px !important;
+  padding: 0 !important;
+  color: var(--rd-accent-text) !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .clients-directory-action-divider {
+  display: none !important;
+}
+
+@media (min-width: 900px) {
+  html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .clients-directory-table tbody {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ------------------------------------------------------------------ acertos da primeira revisao visual */
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .do-operation > :is(div, a, .do-button) {
+  grid-column: 1 !important;
+  grid-row: auto !important;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .do-indicators .do-kpi {
+  grid-column: auto !important;
+  grid-row: auto !important;
+  margin: 0 !important;
+  height: auto !important;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .budget-list-tools > .budget-list-search {
+  grid-column: 1 / -1 !important;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .budget-list-tools > .budget-list-filter-toggle {
+  grid-column: 1 / -1;
+  justify-self: start;
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: var(--rd-accent-text);
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .clients-directory-tabs {
+  flex-wrap: nowrap !important;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .clients-directory-row-buttons > :first-child {
+  margin-right: auto !important;
+}
+
+html:root body .quote-wizard .quote-footer > :is(a.quote-button, button.quote-action-link, button.quote-button:not(.quote-button--primary)) {
+  padding-inline: 14px !important;
+  font-size: 14px !important;
+}
+
+html:root body .quote-wizard .quote-footer .quote-button--primary {
+  white-space: nowrap;
+}
+
+@media (min-width: 900px) {
+  html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .budget-list-tools > .budget-list-search {
+    grid-column: 1 !important;
+  }
+
+  html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .budget-list-tools > .budget-list-filter-toggle {
+    grid-column: 2;
+    padding: 0 14px;
+    border: 1px solid var(--rd-border);
+    background: var(--rd-surface);
+    color: var(--rd-text);
+  }
+}
+
+/* Linhas e cartoes feitos de tabela: a altura vem do conteudo (o CSS antigo fixava a altura das celulas). */
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme :is(.budget-list-table, .clients-directory-table) tbody :is(tr, td) {
+  height: auto !important;
+  min-height: 0 !important;
+  line-height: inherit;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .budget-list-row-actions .budget-list-more {
+  margin-left: auto !important;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .clients-directory-table td.clients-directory-row-actions {
+  width: 100% !important;
+  justify-self: stretch !important;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .clients-directory-row-buttons {
+  width: 100% !important;
+}
+
+/* ================================================================== Agenda */
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .agenda-board {
+  max-width: 880px;
+  margin-inline: auto !important;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .agenda-board-header h1 {
+  font-size: 24px !important;
+  font-weight: 700 !important;
+  line-height: 30px !important;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme :is(.agenda-board-card, .agenda-board-day-panel, .agenda-board-calendar) {
+  border: 0 !important;
+  border-radius: var(--rd-raio) !important;
+  background: var(--rd-surface) !important;
+  box-shadow: var(--rd-shadow) !important;
+}
+
+/* No celular a tela abre no dia (o que ha para fazer); o mes vem depois. */
+@media (max-width: 899px) {
+  html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .agenda-board-columns {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 16px !important;
+  }
+
+  html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .agenda-board-columns > .agenda-board-day-panel {
+    order: -1;
+  }
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .agenda-board-day-heading :is(h2, strong) {
+  color: var(--rd-text) !important;
+  font-size: 17px !important;
+  font-weight: 600 !important;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .agenda-board-appointment {
+  padding: 12px 0 !important;
+  border: 0 !important;
+  border-top: 1px solid var(--rd-border) !important;
+  background: transparent !important;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .agenda-board-appointment time {
+  color: var(--rd-text) !important;
+  font-size: 20px !important;
+  font-weight: 700 !important;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .agenda-board-appointment-copy strong {
+  font-size: 17px !important;
+  font-weight: 600 !important;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .agenda-board-appointment-copy :is(span, p) {
+  color: var(--rd-muted) !important;
+  font-size: 14px !important;
+  font-weight: 400 !important;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .agenda-board-next {
+  border: 0 !important;
+  border-radius: var(--rd-raio-md) !important;
+  background: var(--rd-accent-soft) !important;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .agenda-board-weekday {
+  color: var(--rd-muted) !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  background: transparent !important;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .agenda-board-month :is(td, th, .agenda-board-day) {
+  border-color: transparent !important;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .agenda-board-number {
+  font-size: 15px !important;
+  font-weight: 400 !important;
+}
+
+/* ================================================================== Oportunidades */
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .opp-workspace {
+  max-width: 1040px;
+  margin-inline: auto !important;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .opp-heading h1 {
+  font-size: 24px !important;
+  font-weight: 700 !important;
+  line-height: 30px !important;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .opp-workspace .opp-card {
+  padding: 16px !important;
+  border: 0 !important;
+  border-radius: var(--rd-raio) !important;
+  background: var(--rd-surface) !important;
+  box-shadow: var(--rd-shadow) !important;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .opp-workspace .opp-card[aria-pressed='true'],
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .opp-workspace .opp-card:is(.is-selected, [aria-current='true']) {
+  background: var(--rd-surface) !important;
+  box-shadow: inset 0 0 0 2px var(--rd-accent), var(--rd-shadow) !important;
+}
+
+/* Pedido sem foto: sai a caixa "Sem foto"; ficam titulo, lugar e medidas. */
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .opp-workspace .opp-card .opp-no-photo {
+  display: none !important;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .opp-workspace .opp-card:has(.opp-no-photo) {
+  grid-template-columns: minmax(0, 1fr) !important;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .opp-workspace .opp-card-title {
+  color: var(--rd-text) !important;
+  font-size: 17px !important;
+  font-weight: 600 !important;
+  line-height: 24px !important;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .opp-workspace :is(.opp-card-location, .opp-card-facts, .opp-card-bottom) {
+  color: var(--rd-muted) !important;
+  font-size: 14px !important;
+  font-weight: 400 !important;
+  line-height: 20px !important;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .opp-workspace .opp-card-bottom {
+  font-size: 13px !important;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .opp-workspace .opp-plan-usage {
+  order: 99;
+}
+
+/* ================================================================== Notificacoes */
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .notifications-inbox {
+  max-width: 880px;
+  margin-inline: auto !important;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .notifications-heading h1 {
+  font-size: 24px !important;
+  font-weight: 700 !important;
+  line-height: 30px !important;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .notifications-list {
+  border: 0 !important;
+  border-radius: var(--rd-raio) !important;
+  background: var(--rd-surface) !important;
+  box-shadow: var(--rd-shadow) !important;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .notifications-row {
+  padding: 16px !important;
+  border-color: var(--rd-border) !important;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .notifications-title {
+  color: var(--rd-text) !important;
+  font-size: 16px !important;
+  font-weight: 600 !important;
+  line-height: 24px !important;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .notifications-copy :is(p, span) {
+  color: var(--rd-muted) !important;
+  font-size: 14px !important;
+  font-weight: 400 !important;
+  line-height: 20px !important;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .notifications-time {
+  color: var(--rd-muted) !important;
+  font-size: 12px !important;
+  font-weight: 400 !important;
+}
+
+/* A acao de cada aviso vira texto; botao dourado cheio dentro de todo aviso disputava com o resto. */
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .notifications-row .notifications-action {
+  width: auto !important;
+  min-height: 44px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--rd-accent-text) !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  justify-content: flex-start !important;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme :is(.notifications-list, .notifications-inbox) :is(h2, .notifications-group-title, [class*='notifications-group-']) > :is(h2, span):first-child {
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+}
+
+/* Menu lateral: titulos de grupo sem caixa alta. */
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme :is(.ref-panel-nav-title, .ref-panel-nav-group > :is(p, span, h2):first-child) {
+  color: var(--rd-muted) !important;
+  font-size: 13px !important;
+  font-weight: 400 !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .agenda-board-appointment time {
+  font-size: 17px !important;
+  font-weight: 600 !important;
+  white-space: nowrap;
+  border: 0 !important;
+  padding-right: 12px !important;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .clients-directory-table tbody td:first-child,
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .clients-directory-person {
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .clients-directory-table tbody td::after,
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .clients-directory-table tbody td::before {
+  display: none !important;
+}
+
+/* O total fica so no rodape fixo: o cartao de resumo mostra as parcelas da conta, sem repetir o total. */
+html:root body .quote-wizard .quote-wizard-form:has(.quote-footer-total) .quote-financial .quote-total {
+  display: none !important;
+}
+
+html:root body .quote-wizard .quote-wizard-form[data-step-error] :is(input, select):invalid {
+  border-color: var(--rd-danger) !important;
+  box-shadow: 0 0 0 1px var(--rd-danger) !important;
+}
+
+/* ================================================================== Acertos medidos na auditoria de contraste e de tipo */
+
+/* Tres pares que ainda reprovavam AA: iniciais em Avaliacoes, "Ativar o Pro" e a acao do aviso no tema escuro. */
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .reviews-list-avatar {
+  background: var(--rd-accent-soft) !important;
+  color: var(--rd-accent-text) !important;
+  font-weight: 600 !important;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .subscription-v3-primary,
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .subscription-v3-primary :is(span, strong, svg) {
+  color: var(--rd-on-accent) !important;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .notifications-list .notifications-row .notifications-button.notifications-action,
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .notifications-list .notifications-row .notifications-button.notifications-action :is(span, svg) {
+  background: transparent !important;
+  color: var(--rd-accent-text) !important;
+}
+
+/* Nada abaixo de 12 px nas telas principais. */
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .ref-panel-bottom-tab span {
+  font-size: 12px !important;
+  letter-spacing: -0.01em !important;
+  font-weight: 500 !important;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .ref-panel-bottom-tab.is-active span {
+  font-weight: 600 !important;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .ref-panel-mobile-header em {
+  min-width: 18px !important;
+  height: 18px !important;
+  font-size: 12px !important;
+  line-height: 18px !important;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .ref-panel-nav-block > p {
+  color: var(--rd-muted) !important;
+  font-size: 13px !important;
+  font-weight: 400 !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme :is(.clients-directory-quota, .clients-directory-quota a) {
+  font-size: 13px !important;
+  font-weight: 400 !important;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme :is(.opp-tabs span, .notifications-count) {
+  font-size: 12px !important;
+  font-weight: 600 !important;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .opp-workspace .opp-card-facts span {
+  font-size: 13px !important;
+}
+
+/* Tres pesos: 400 para o texto, 600 para o item, 700 para o numero e o titulo da tela. */
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme :is(.agenda-board-address, .agenda-board-today, .opp-list-heading h2, .agenda-board-month h2, .agenda-board-appointment-copy h3),
+html:root body .quote-wizard :is(.quote-client-tabs button, .quote-payment-detail summary) {
+  font-weight: 600 !important;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .dashboard-overview .eyebrow,
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .pro-feature-notice .eyebrow {
+  color: var(--rd-muted) !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .budget-list-table :is(tbody tr.budget-list-month-row th, td.budget-list-value) {
+  font-weight: 600 !important;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme :is(.do-picker, .do-picker select, .clients-directory-search input, .clients-directory-select select, .budget-list-select select) {
+  border-color: var(--rd-border-input) !important;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme :is(.clients-directory-search, .clients-directory-select) {
+  border-color: transparent !important;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .ref-panel-bottom-tab {
+  overflow: visible !important;
+  padding-inline: 0 !important;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .ref-panel-bottom-tab span {
+  overflow: visible !important;
+  max-width: none !important;
+  text-overflow: clip !important;
+  white-space: nowrap !important;
+  letter-spacing: -0.02em !important;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .notifications-list :is(h2, h3):not(.notifications-title) {
+  color: var(--rd-muted) !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .clients-directory-table tbody th {
+  grid-area: pessoa;
+  display: block !important;
+  width: auto !important;
+  padding: 0 0 4px !important;
+  border: 0 !important;
+  background: transparent !important;
+  text-align: left;
+}
