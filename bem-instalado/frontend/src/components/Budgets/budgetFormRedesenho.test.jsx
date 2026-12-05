@@ -1,0 +1,138 @@
+// @vitest-environment jsdom
+// Redesenho de 05/12/2026: erro escrito na tela (sem aviso flutuante), total fixo no rodape,
+// barra de progresso e etapas 3 e 4 sem repeticao. Nenhuma regra de calculo muda.
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { MemoryRouter } from 'react-router';
+import toast from 'react-hot-toast';
+import BudgetForm from './BudgetForm';
+import api from '../../services/api';
+
+vi.mock('react-hot-toast', () => ({ default: { error: vi.fn(), success: vi.fn() } }));
+vi.mock('../../contexts/SubscriptionContext', () => ({
+  useSubscription: () => ({ isPro: true, refreshSubscription: vi.fn() }),
+}));
+vi.mock('../Layout/panelBadgeCounts', () => ({ notifyPanelBadgeCountsChanged: vi.fn() }));
+vi.mock('../../services/api', () => ({ default: { get: vi.fn(), post: vi.fn(), put: vi.fn() } }));
+
+beforeEach(() => {
+  vi.resetAllMocks();
+  api.get.mockImplementation(async (url) => {
+    if (url === '/clients') return { data: [{ id: 7, name: 'Cliente QA' }] };
+    if (url === '/users/profile') return { data: { default_price_per_roll: 80, default_removal_price: 50 } };
+    if (url === '/products') return { data: [] };
+    return { data: {} };
+  });
+});
+afterEach(cleanup);
+
+const change = (name, value) => fireEvent.change(screen.getByLabelText(name, { exact: true }), { target: { value } });
+const click = (name) => fireEvent.click(screen.getByRole('button', { name, exact: true }));
+const abrir = async () => {
+  const view = render(<MemoryRouter><BudgetForm /></MemoryRouter>);
+  await screen.findByRole('radio', { name: 'Cliente QA' });
+  return view;
+};
+const irParaCalculo = async () => {
+  const view = await abrir();
+  fireEvent.click(screen.getByRole('radio', { name: 'Cliente QA' }));
+  click('Continuar para o cálculo');
+  fireEvent.click(screen.getByRole('button', { name: /^Por m²/ }));
+  return view;
+};
+
+describe('novo orçamento, redesenho 05/12', () => {
+  it('sem cliente escolhido o erro aparece escrito no bloco e junto do botão, sem aviso flutuante', async () => {
+    const { container } = await abrir();
+    click('Continuar para o cálculo');
+    const alerta = screen.getByRole('alert');
+    expect(alerta.textContent).toBe('Escolha o cliente antes de montar o orçamento.');
+    expect(alerta.closest('.quote-footer')).toBeTruthy();
+    expect(container.querySelector('#quote-client-error').textContent).toBe('Escolha o cliente antes de montar o orçamento.');
+    expect(screen.getByRole('radiogroup', { name: 'Clientes cadastrados' }).getAttribute('aria-describedby')).toBe('quote-client-error');
+    expect(toast.error).not.toHaveBeenCalled();
+    expect(screen.getByRole('heading', { name: 'Escolha o cliente' })).toBeTruthy();
+    // escolher o cliente apaga o erro
+    fireEvent.click(screen.getByRole('radio', { name: 'Cliente QA' }));
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('medida incompleta marca os campos de largura e altura e explica no bloco', async () => {
+    const { container } = await irParaCalculo();
+    change('Ambiente', 'Sala');
+    change('Área total (m²)', '12.50');
+    fireEvent.change(screen.getByRole('spinbutton', { name: 'Preço por m²' }), { target: { value: '20' } });
+    change('Largura (m)', '4');
+    click('Revisar orçamento');
+    expect(screen.queryByRole('button', { name: 'Continuar para salvar' })).toBeNull();
+    const texto = 'Preencha o campo Altura (m).';
+    expect(screen.getByRole('alert').textContent).toBe(texto);
+    expect(container.querySelector('#quote-measures-error').textContent).toBe(texto);
+    expect(screen.getByLabelText('Altura (m)').getAttribute('aria-invalid')).toBe('true');
+    expect(screen.getByLabelText('Altura (m)').getAttribute('aria-describedby')).toBe('quote-measures-error');
+    expect(document.activeElement).toBe(screen.getByLabelText('Altura (m)'));
+    expect(container.querySelector('.quote-wizard-form').getAttribute('data-step-error')).toBe('measures');
+    expect(toast.error).not.toHaveBeenCalled();
+    // corrigir o campo apaga o erro e deixa seguir
+    change('Altura (m)', '2');
+    expect(screen.queryByRole('alert')).toBeNull();
+    click('Revisar orçamento');
+    expect(screen.getByRole('button', { name: 'Continuar para salvar' })).toBeTruthy();
+  });
+
+  it('o total acompanha a conta no rodapé das etapas 2 e 3 e some na escolha do tipo e na etapa 1', async () => {
+    const { container } = await abrir();
+    const total = () => container.querySelector('.quote-footer .quote-footer-total');
+    expect(total()).toBeNull();
+    fireEvent.click(screen.getByRole('radio', { name: 'Cliente QA' }));
+    click('Continuar para o cálculo');
+    expect(total()).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /^Por m²/ }));
+    expect(total().textContent).toMatch(/Total estimado.*R\$\s0,00/);
+    change('Área total (m²)', '12.50');
+    fireEvent.change(screen.getByRole('spinbutton', { name: 'Preço por m²' }), { target: { value: '20' } });
+    expect(total().textContent).toMatch(/Total estimado.*R\$\s250,00/);
+    click('Revisar orçamento');
+    expect(total().textContent).toMatch(/Total do orçamento.*R\$\s250,00/);
+  });
+
+  it('mostra em que etapa está, com rótulo e barra', async () => {
+    const { container } = await abrir();
+    const rotulo = () => container.querySelector('.quote-progress-label').textContent;
+    const barra = () => container.querySelector('.quote-progress-track > span').style.width;
+    expect(rotulo()).toMatch(/Etapa 1 de 4\s*Cliente/);
+    expect(barra()).toBe('25%');
+    fireEvent.click(screen.getByRole('radio', { name: 'Cliente QA' }));
+    click('Continuar para o cálculo');
+    expect(rotulo()).toMatch(/Etapa 2 de 4\s*Cálculo/);
+    expect(barra()).toBe('50%');
+    // a lista de etapas continua no documento para leitor de tela
+    expect(within(container.querySelector('.quote-steps')).getAllByRole('listitem')).toHaveLength(4);
+  });
+
+  it('a etapa 4 confirma só cliente e total, sem repetir o resumo, e salva o mesmo corpo de antes', async () => {
+    api.post.mockResolvedValue({ data: { id: 55 } });
+    const { container } = await irParaCalculo();
+    change('Área total (m²)', '12.50');
+    fireEvent.change(screen.getByRole('spinbutton', { name: 'Preço por m²' }), { target: { value: '20' } });
+    click('Revisar orçamento');
+    click('Continuar para salvar');
+    const linha = container.querySelector('.quote-confirm-line');
+    expect(linha.textContent).toMatch(/Cliente QA.*R\$\s250,00/);
+    expect(container.querySelector('.quote-confirm-rows')).toBeNull();
+    expect(container.querySelector('.quote-financial')).toBeNull();
+    click('Salvar orçamento');
+    await waitFor(() => expect(api.post).toHaveBeenCalledWith('/budgets', expect.objectContaining({
+      client_id: 7, pricing_mode: 'square_meter', price_per_square_meter: 20,
+      environments: [expect.objectContaining({ height: null, width: null, area_manual: 12.5 })],
+    })));
+  });
+
+  it('a folha do redesenho prende o rodapé ao pé da tela e reserva o espaço dele', () => {
+    const css = readFileSync('src/styles/redesenho.css', 'utf8');
+    expect(css).toMatch(/\.quote-footer:not\(\.quote-footer--inside\) \{[^}]*position: fixed !important/);
+    expect(css).toMatch(/\.quote-wizard-form:has\(\.quote-footer:not\(\.quote-footer--inside\)\) \{[^}]*padding-bottom: calc\(150px/);
+    expect(css).toMatch(/\[data-filters='closed'\] \.budget-list-filter-panel \{[^}]*display: none/);
+  });
+});
