@@ -1703,3 +1703,13 @@ html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .cl
   background: transparent !important;
   text-align: left;
 }
+
+/* Inicio: os dois cartoes do topo reservam a altura do conteudo tipico, para os numeros nao descerem ao carregar. */
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .do-operation {
+  align-content: start;
+  min-height: 132px;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .do-operation:last-child {
+  min-height: 174px;
+}
