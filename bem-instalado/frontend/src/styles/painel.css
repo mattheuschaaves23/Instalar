@@ -771,3 +771,349 @@ html:root body .notifications-inbox :is(.notifications-empty, .notifications-pre
     font-size: 0.8125rem !important;
   }
 }
+
+/* ================================================================== Dia 4: orcamento, clientes, agenda, oportunidades */
+
+/* Cada tela tinha a sua tabela de cores (--cd-*, --ab-*, --opp-*, --quote-*). Todas passam a
+   apontar para os mesmos tokens do painel: mesmo fundo, mesmo cartao, mesma linha, mesmo texto. */
+html:root body .clients-directory {
+  --cd-page: transparent;
+  --cd-surface: var(--pn-cartao);
+  --cd-head: var(--pn-cartao-suave);
+  --cd-line: var(--pn-linha);
+  --cd-divider: var(--pn-linha);
+  --cd-ink: var(--pn-texto);
+  --cd-muted: var(--pn-mudo);
+  --cd-link: var(--pn-realce);
+  --cd-active: var(--pn-realce);
+  --cd-avatar: var(--pn-realce-suave);
+  --cd-avatar-ink: var(--pn-realce);
+}
+
+html:root body .agenda-board {
+  --ab-bg: transparent;
+  --ab-card: var(--pn-cartao);
+  --ab-head: var(--pn-cartao-suave);
+  --ab-line: var(--pn-linha);
+  --ab-divider: var(--pn-linha);
+  --ab-ink: var(--pn-texto);
+  --ab-muted: var(--pn-mudo);
+  --ab-link: var(--pn-realce);
+  --ab-soft: var(--pn-realce-suave);
+  --ab-hover: var(--pn-cartao-suave);
+}
+
+html:root body .opp-workspace {
+  --opp-canvas: transparent;
+  --opp-surface: var(--pn-cartao);
+  --opp-soft: var(--pn-cartao-suave);
+  --opp-ink: var(--pn-texto);
+  --opp-muted: var(--pn-mudo);
+  --opp-line: var(--pn-linha);
+  --opp-blue: var(--ip-ouro);
+  --opp-blue-hover: var(--ip-ouro-acao);
+  --opp-accent-text: var(--pn-realce);
+  --opp-blue-soft: var(--pn-realce-suave);
+  --opp-blue-line: var(--pn-linha-forte);
+  --opp-focus: var(--cor-foco);
+}
+
+html:root body :is(.quote-wizard, .quote-client-modal) {
+  --pn-fundo: var(--site-bg);
+  --quote-bg: var(--pn-fundo);
+  --quote-surface: var(--pn-cartao);
+  --quote-faint: var(--pn-cartao-suave);
+  --quote-border: var(--pn-linha);
+  --quote-ink: var(--pn-texto);
+  --quote-muted: var(--pn-mudo);
+  --quote-blue: var(--pn-realce);
+  --quote-link: var(--pn-realce);
+  --quote-soft: var(--pn-realce-suave);
+}
+
+.quote-client-modal {
+  --pn-cartao: #ffffff;
+  --pn-cartao-suave: #fbfaf7;
+  --pn-linha: #e3dfd6;
+  --pn-linha-forte: #cfc9bc;
+  --pn-texto: var(--ip-preto);
+  --pn-mudo: #5a564f;
+  --pn-realce: var(--ip-ouro-escuro);
+  --pn-realce-suave: rgba(201, 162, 84, 0.16);
+}
+
+html[data-site-theme='dark'] .quote-client-modal {
+  --pn-cartao: var(--dark-ui-surface);
+  --pn-cartao-suave: var(--dark-ui-subtle);
+  --pn-linha: var(--dark-ui-line);
+  --pn-linha-forte: var(--dark-ui-control);
+  --pn-texto: var(--dark-ui-text);
+  --pn-mudo: var(--dark-ui-muted);
+  --pn-realce: var(--dark-ui-accent);
+  --pn-realce-suave: rgba(213, 170, 85, 0.16);
+}
+
+/* Sem cartao em volta da pagina: Clientes e Agenda embrulhavam tudo num bloco bege. */
+html:root body .dashboard-reference-layout.aqua-panel-theme :is(.clients-directory, .agenda-board, .product-board) {
+  background: transparent !important;
+}
+
+html:root body .dashboard-reference-layout.aqua-panel-theme .clients-directory-content {
+  padding: 0 !important;
+}
+
+html:root body .dashboard-reference-layout.aqua-panel-theme .agenda-board-header {
+  padding-top: 0 !important;
+}
+
+/* Acao principal das telas: a mesma pilula dourada com texto preto da base. */
+html:root body :is(
+  .clients-directory .clients-directory-primary,
+  .agenda-board a.agenda-board-primary,
+  .opp-workspace .opp-primary,
+  .quote-wizard .quote-button--primary,
+  .quote-client-modal .quote-client-button--primary,
+  .budget-list .budget-list-button.is-primary
+) {
+  min-height: var(--toque-minimo);
+  border-color: var(--ip-ouro) !important;
+  border-radius: var(--raio-pilula) !important;
+  background: var(--ip-ouro) !important;
+  box-shadow: none !important;
+  color: var(--ip-preto) !important;
+  font-size: var(--texto-pequeno);
+  font-weight: 600;
+}
+
+html:root body :is(
+  .clients-directory .clients-directory-primary,
+  .agenda-board a.agenda-board-primary,
+  .opp-workspace .opp-primary,
+  .quote-wizard .quote-button--primary,
+  .quote-client-modal .quote-client-button--primary
+):hover:not(:disabled) {
+  border-color: var(--ip-ouro-acao) !important;
+  background: var(--ip-ouro-acao) !important;
+}
+
+html:root body .dashboard-reference-layout.aqua-panel-theme .opp-workspace .opp-primary,
+html:root body .dashboard-reference-layout.aqua-panel-theme .opp-workspace .opp-primary * {
+  color: var(--ip-preto) !important;
+}
+
+/* Acoes secundarias em pilula de contorno. */
+html:root body :is(.opp-workspace .opp-secondary, .quote-wizard .quote-button:not(.quote-button--primary), .quote-client-modal .quote-client-button:not(.quote-client-button--primary)) {
+  min-height: var(--toque-minimo);
+  border-radius: var(--raio-pilula) !important;
+  font-size: var(--texto-pequeno);
+  font-weight: 600;
+}
+
+html:root body .opp-workspace :is(.opp-secondary, .opp-primary) {
+  font-size: var(--texto-pequeno) !important;
+}
+
+html:root body .opp-workspace .opp-tabs button {
+  font-size: 0.8125rem !important;
+}
+
+/* Cartoes de lista e blocos */
+html:root body :is(.clients-directory-list, .agenda-board-card, .quote-wizard .quote-card, .budget-list .budget-list-surface) {
+  border-color: var(--pn-linha) !important;
+  border-radius: var(--raio-card) !important;
+  box-shadow: none !important;
+}
+
+html:root body .budget-list .budget-list-surface {
+  overflow: clip;
+}
+
+/* Campos de busca e filtros: altura de toque e raio da base */
+html:root body :is(
+  .clients-directory-search,
+  .clients-directory-select,
+  .opp-workspace .opp-search,
+  .opp-workspace .opp-region,
+  .quote-wizard .quote-search
+) :is(input, select),
+html:root body :is(.quote-wizard, .quote-client-modal) :is(input:not([type='checkbox'], [type='radio']), select, textarea) {
+  min-height: var(--altura-campo);
+  border-radius: var(--raio-campo) !important;
+  font-size: var(--texto-corpo);
+}
+
+html:root body .quote-wizard .quote-workspace :is(input:not([type='checkbox'], [type='radio']), select) {
+  height: var(--altura-campo) !important;
+}
+
+html:root body :is(.clients-directory-select, .opp-workspace .opp-region) select {
+  font-size: var(--texto-pequeno);
+}
+
+/* ------------------------------------------------------------------ Clientes */
+html:root body .clients-directory .clients-directory-avatar {
+  font-weight: 700;
+}
+
+/* Etiqueta de status com cor e texto: pendente em tom de aviso, completo em tom de sucesso. */
+html:root body .clients-directory .clients-directory-status {
+  border-radius: var(--raio-pilula) !important;
+  background: rgba(201, 162, 84, 0.16) !important;
+  color: var(--ip-aviso) !important;
+  font-size: var(--texto-micro) !important;
+  font-weight: 600 !important;
+}
+
+html:root body .clients-directory .clients-directory-status[data-status='complete'] {
+  background: rgba(46, 125, 79, 0.12) !important;
+  color: var(--ip-sucesso) !important;
+}
+
+html[data-site-theme='dark']:root body .clients-directory .clients-directory-status {
+  color: var(--dark-ui-accent-strong) !important;
+}
+
+html[data-site-theme='dark']:root body .clients-directory .clients-directory-status[data-status='complete'] {
+  color: #8fd3aa !important;
+}
+
+/* ------------------------------------------------------------------ Agenda */
+html:root body .agenda-board .agenda-board-control {
+  min-width: var(--toque-minimo);
+  min-height: var(--toque-minimo);
+  border-color: var(--pn-linha-forte);
+  border-radius: var(--raio-campo);
+}
+
+html:root body .agenda-board .agenda-board-next {
+  border-radius: var(--raio-campo);
+}
+
+/* ------------------------------------------------------------------ Formulario de orcamento */
+html:root body .quote-wizard .quote-heading h1 {
+  color: var(--pn-texto);
+  font-size: var(--texto-h2) !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.02em !important;
+  line-height: 1.2 !important;
+}
+
+html:root body .quote-wizard .quote-heading p {
+  font-size: var(--texto-pequeno) !important;
+}
+
+html:root body .quote-wizard .quote-heading {
+  margin-bottom: var(--espaco-4) !important;
+}
+
+html:root body .quote-wizard .quote-topbar {
+  min-height: 56px !important;
+}
+
+html:root body .quote-wizard .quote-wordmark {
+  font-size: var(--texto-h3) !important;
+}
+
+html:root body .quote-wizard .quote-topbar-title {
+  font-size: var(--texto-corpo) !important;
+  font-weight: 600 !important;
+}
+
+/* Etapas: no desktop os numeros e rotulos cresciam com a largura da janela ate 23 px. */
+html:root body .quote-wizard .quote-steps {
+  width: min(100%, 34rem) !important;
+  margin-bottom: var(--espaco-5) !important;
+}
+
+html:root body .quote-wizard .quote-step {
+  --quote-step-size: 1.75rem;
+  font-size: var(--texto-micro) !important;
+}
+
+html:root body .quote-wizard .quote-step[data-state='active'] {
+  font-weight: 700 !important;
+}
+
+/* Blocos do formulario: titulo do bloco num tamanho so e rotulos de campo pequenos. */
+html:root body .quote-wizard .quote-card h2 {
+  color: var(--pn-texto);
+  font-size: var(--texto-corpo) !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.01em !important;
+}
+
+html:root body .quote-wizard .quote-field {
+  font-size: var(--texto-pequeno) !important;
+  font-weight: 600 !important;
+}
+
+html:root body .quote-wizard :is(.quote-help, .quote-group > p) {
+  color: var(--pn-mudo);
+  font-size: var(--texto-pequeno) !important;
+}
+
+html:root body .quote-wizard .quote-review .quote-group {
+  font-size: var(--texto-pequeno) !important;
+}
+
+html:root body .quote-wizard .quote-action-link {
+  font-size: var(--texto-pequeno) !important;
+  font-weight: 600;
+}
+
+html:root body .quote-wizard .quote-pricing-choice {
+  min-height: var(--toque-minimo);
+  border-color: var(--pn-linha-forte);
+  border-radius: var(--raio-campo);
+}
+
+html:root body .quote-wizard .quote-total {
+  font-size: var(--texto-corpo) !important;
+}
+
+/* Rodape com a acao principal: no celular fica preso ao pe da tela (antes so aparecia no fim da
+   rolagem). "position: sticky" nao serve aqui: o #root tem overflow-x escondido e vira o
+   contêiner de rolagem. O formulario ganha o espaco do rodape para nada ficar por baixo dele. */
+html:root body .quote-wizard .quote-footer:not(.quote-footer--inside) {
+  border-top: 1px solid var(--pn-linha);
+}
+
+@media (max-width: 820px) {
+  html:root body .quote-wizard .quote-footer:not(.quote-footer--inside) {
+    position: fixed;
+    inset: auto 0 0 0;
+    z-index: 20;
+    flex-wrap: nowrap;
+    min-height: 72px;
+    padding: var(--espaco-3) var(--espaco-4) max(var(--espaco-3), env(safe-area-inset-bottom)) !important;
+  }
+
+  html:root body .quote-wizard .quote-wizard-form:has(.quote-footer:not(.quote-footer--inside)) {
+    padding-bottom: calc(72px + env(safe-area-inset-bottom));
+  }
+
+  html:root body .quote-wizard .quote-footer .quote-button {
+    min-height: var(--altura-campo) !important;
+  }
+
+  html:root body .quote-wizard .quote-footer .quote-button--primary {
+    flex: 1 1 auto;
+  }
+}
+
+/* Cadastro de cliente (janela) */
+html:root body .quote-client-modal .quote-client-header h2 {
+  font-size: var(--texto-h3) !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.02em !important;
+}
+
+html:root body .quote-client-modal .quote-client-section h3 {
+  font-size: var(--texto-corpo) !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.01em !important;
+}
+
+html:root body .quote-client-modal .quote-client-field {
+  font-size: var(--texto-pequeno) !important;
+}

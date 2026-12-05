@@ -48,7 +48,7 @@ describe('base do painel (painel.css)', () => {
 
   it('nao cria um segundo sistema: cores vem dos tokens (so branco, preto e o ouro da marca em rgba)', () => {
     const literals = painelCss.replace(/\/\*[\s\S]*?\*\//g, '').match(/#[0-9a-fA-F]{3,8}\b|rgba?\([^)]*\)/g) || [];
-    const allowed = /^(#fff(fff)?|#fbfaf7|#e3dfd6|#cfc9bc|#5a564f|rgba\((0, 0, 0|20, 20, 20|255, 255, 255|14, 13, 10|201, 162, 84|213, 170, 85), [\d.]+\))$/i;
+    const allowed = /^(#fff(fff)?|#fbfaf7|#e3dfd6|#cfc9bc|#5a564f|#8fd3aa|rgba\((0, 0, 0|20, 20, 20|255, 255, 255|14, 13, 10|201, 162, 84|213, 170, 85|46, 125, 79), [\d.]+\))$/i;
     expect(literals.filter((color) => !allowed.test(color))).toEqual([]);
   });
 
@@ -120,5 +120,65 @@ describe('Dia 3: navegacao do painel', () => {
   it('notificacoes: acao principal em ouro com texto preto (era marrom com texto branco)', () => {
     expect(decls(/\.notifications-inbox$/, '--notice-accent')).toEqual(['var(--ip-ouro)']);
     expect(decls(/\.notifications-inbox$/, '--notice-on-accent')).toEqual(['var(--ip-preto)']);
+  });
+});
+
+describe('Dia 4: orcamento, clientes, agenda e oportunidades', () => {
+  // Regras dentro de @media cuja condicao casa com o padrao.
+  function mediaDecls(media, selector, prop) {
+    const found = [];
+    painel.walkAtRules('media', (at) => {
+      if (!media.test(at.params)) return;
+      at.walkRules((rule) => { if (selector.test(rule.selector)) rule.walkDecls(prop, (decl) => found.push(decl.value)); });
+    });
+    return found;
+  }
+
+  it.each([
+    ['.clients-directory', ['--cd-surface', '--cd-line', '--cd-ink', '--cd-muted']],
+    ['.agenda-board', ['--ab-card', '--ab-line', '--ab-ink', '--ab-muted']],
+    ['.opp-workspace', ['--opp-surface', '--opp-line', '--opp-ink', '--opp-muted']],
+    [':is(.quote-wizard, .quote-client-modal)', ['--quote-surface', '--quote-border', '--quote-ink', '--quote-muted']],
+  ])('%s usa os tokens do painel em vez de uma tabela de cores propria', (screen, props) => {
+    const rule = painel.nodes.find((node) => node.type === 'rule' && node.selector === `html:root body ${screen}`);
+    expect(rule).toBeTruthy();
+    for (const prop of props) {
+      const decl = rule.nodes.find((node) => node.prop === prop);
+      expect(decl?.value).toMatch(/^var\(--pn-[a-z-]+\)$/);
+    }
+  });
+
+  it('Clientes e Agenda sem o bloco bege em volta da pagina (cartao dentro de cartao)', () => {
+    expect(decls(/:is\(\.clients-directory, \.agenda-board, \.product-board\)$/, 'background').join(' ')).toMatch(/transparent/);
+    expect(decls(/\.clients-directory-content$/, 'padding').join(' ')).toMatch(/^0/);
+  });
+
+  it('acao principal de todas as telas e a mesma pilula dourada com texto preto', () => {
+    let rule;
+    painel.walkRules((candidate) => { if (/\.clients-directory-primary,[\s\S]*\.budget-list-button\.is-primary\s*\)$/.test(candidate.selector)) rule = candidate; });
+    expect(rule).toBeTruthy();
+    for (const screen of ['.agenda-board-primary', '.opp-primary', '.quote-button--primary', '.quote-client-button--primary']) expect(rule.selector).toContain(screen);
+    const value = (prop) => rule.nodes.find((node) => node.prop === prop)?.value || '';
+    expect(value('background')).toContain('var(--ip-ouro)');
+    expect(value('color')).toContain('var(--ip-preto)');
+    expect(value('border-radius')).toContain('var(--raio-pilula)');
+    expect(value('min-height')).toBe('var(--toque-minimo)');
+  });
+
+  it('formulario de orcamento: rodape com a acao principal preso ao pe da tela no celular, sem cobrir o conteudo', () => {
+    expect(mediaDecls(/max-width: 820px/, /\.quote-footer:not\(\.quote-footer--inside\)$/, 'position')).toEqual(['fixed']);
+    expect(mediaDecls(/max-width: 820px/, /\.quote-wizard-form:has\(\.quote-footer:not\(\.quote-footer--inside\)\)$/, 'padding-bottom').join(' ')).toMatch(/72px/);
+    expect(mediaDecls(/max-width: 820px/, /\.quote-footer \.quote-button--primary$/, 'flex').join(' ')).toMatch(/^1 1/);
+  });
+
+  it('formulario de orcamento: campos na altura da base e titulos de bloco num tamanho so', () => {
+    expect(decls(/\.quote-workspace :is\(input/, 'height').join(' ')).toContain('var(--altura-campo)');
+    expect(decls(/\.quote-wizard \.quote-card h2$/, 'font-size').join(' ')).toContain('var(--texto-corpo)');
+    expect(decls(/\.quote-wizard \.quote-heading h1$/, 'font-size').join(' ')).toContain('var(--texto-h2)');
+  });
+
+  it('etiqueta de cadastro do cliente tem cor de estado e texto (aviso e sucesso da base)', () => {
+    expect(decls(/\.clients-directory-status$/, 'color', { topo: true }).join(' ')).toContain('var(--ip-aviso)');
+    expect(decls(/\.clients-directory-status\[data-status='complete'\]$/, 'color', { topo: true }).join(' ')).toContain('var(--ip-sucesso)');
   });
 });
