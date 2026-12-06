@@ -7,7 +7,8 @@
       "namespace": "android_app",
       "package_name": "br.com.instalapro.instaladores",
       "sha256_cert_fingerprints": [
-        "4B:4F:56:22:FB:36:75:D1:8E:62:22:71:72:D1:9C:12:FD:4E:E1:19:E7:06:0E:8F:FB:6E:1B:23:27:DE:C0:D3"
+        "4B:4F:56:22:FB:36:75:D1:8E:62:22:71:72:D1:9C:12:FD:4E:E1:19:E7:06:0E:8F:FB:6E:1B:23:27:DE:C0:D3",
+        "B9:3C:A0:4A:C4:DC:47:26:75:F0:F8:12:D0:46:0C:03:C1:47:FD:1A:11:D4:AC:EB:06:9C:A3:F3:6B:EA:9C:1D"
       ]
     }
   }
