@@ -260,3 +260,8 @@ html:root body .ini-pagina .ini-plano strong {
     border-left: 1px solid var(--rd-border);
   }
 }
+
+html:root body .ini-pagina .ini-bloco-topo > :is(a, label) {
+  flex: none;
+  white-space: nowrap;
+}

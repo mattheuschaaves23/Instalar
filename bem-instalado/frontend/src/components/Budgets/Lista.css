@@ -81,12 +81,9 @@ html:root body .ol-pagina .ol-mes-total {
 }
 
 html:root body .ol-pagina .ol-mes-detalhe {
-  font-size: 12px;
-  line-height: 16px;
+  font-size: 13px;
+  line-height: 18px;
   color: var(--rd-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 html:root body .ol-pagina .ol-mes-aprovado {
@@ -539,4 +536,12 @@ html:root body .ol-pagina .ol-cabecalho {
 
 html:root body .ol-pagina .ol-cabecalho .tl-acoes {
   margin-right: -8px;
+}
+
+/* 320 a 359 px: as tres celulas do resumo ficam com menos respiro lateral para "orcamentos" caber inteiro. */
+@media (max-width: 359px) {
+  html:root body .ol-pagina .ol-mes {
+    align-content: start;
+    padding-inline: 8px;
+  }
 }

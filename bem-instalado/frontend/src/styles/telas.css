@@ -321,3 +321,17 @@ html:root body .tl-pagina .tl-so-leitor {
     padding: 20px;
   }
 }
+
+/* Telas de 320 a 359 px: em cinco colunas iguais "Oportunidades" invadia "Agenda" na barra inferior.
+   Cada item passa a ocupar a largura do proprio nome. */
+@media (max-width: 359px) {
+  html:root body .dashboard-reference-layout .ref-panel-bottom-nav {
+    grid-template-columns: repeat(5, auto);
+    justify-content: space-between;
+  }
+}
+
+/* Estado vazio do painel: o cinza antigo (#79756c) dava 4,37:1 sobre o cartao do Suporte, abaixo do minimo de 4,5:1. */
+html:root body .dashboard-reference-layout .empty-state {
+  color: var(--rd-muted);
+}

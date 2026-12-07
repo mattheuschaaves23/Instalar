@@ -85,6 +85,19 @@ describe('base das telas refeitas (styles/telas.css)', () => {
     expect(read(arquivo)).toMatch(/className="tl-pagina [a-z]+-pagina"/);
   });
 
+  it('em telas de 320 px a barra inferior dá a cada item a largura do próprio nome ("Oportunidades" invadia "Agenda")', () => {
+    expect(css).toMatch(/@media \(max-width: 359px\) \{\s*html:root body \.dashboard-reference-layout \.ref-panel-bottom-nav \{[^}]*grid-template-columns: repeat\(5, auto\);[^}]*justify-content: space-between/);
+  });
+
+  it('o estado vazio do painel usa o cinza de texto do redesenho (o antigo reprovava no contraste no Suporte)', () => {
+    expect(css).toMatch(/\.dashboard-reference-layout \.empty-state \{\s*color: var\(--rd-muted\)/);
+  });
+
+  it('o resumo por mês não corta texto com reticências', () => {
+    const lista = semComentarios(read('components/Budgets/Lista.css'));
+    expect(lista.match(/\.ol-mes-detalhe \{[^}]*\}/)[0]).not.toMatch(/ellipsis|nowrap/);
+  });
+
   it('o Início não se chama mais "Dashboard" na tela', () => {
     expect(read('components/Dashboard/Dashboard.jsx')).not.toMatch(/>Dashboard</);
   });
