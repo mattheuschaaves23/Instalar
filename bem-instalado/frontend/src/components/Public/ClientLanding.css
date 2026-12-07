@@ -116,6 +116,8 @@ html:root body .vt-botao {
   font-size: 15px;
   line-height: 22px;
   font-weight: 600;
+  box-sizing: border-box;
+  max-width: 100%;
   white-space: nowrap;
   cursor: pointer;
   transition: background-color 0.15s ease, border-color 0.15s ease;
