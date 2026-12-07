@@ -6,6 +6,7 @@ import './styles/marca.css';
 import './styles/entrada.css';
 import './styles/painel.css';
 import './styles/redesenho.css';
+import './styles/telas.css';
 import App from './App';
 import AppErrorBoundary from './components/Layout/AppErrorBoundary';
 import { AuthProvider } from './contexts/AuthContext';

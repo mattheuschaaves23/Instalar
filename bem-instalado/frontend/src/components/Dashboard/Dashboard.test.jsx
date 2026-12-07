@@ -50,7 +50,7 @@ it('mostra o anúncio patrocinado entre o título e os indicadores do dashboard'
     link_url: 'https://example.test/catalogo', cta_label: 'Ver catálogo',
   }];
   open();
-  const title = screen.getByRole('heading', { name: 'Dashboard' });
+  const title = screen.getByRole('heading', { level: 1, name: 'Olá, Instalador' });
   const ad = await screen.findByRole('complementary', { name: 'Patrocinado' });
   expect(title.compareDocumentPosition(ad) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   const indicators = screen.getByRole('region', { name: 'Indicadores do mês' });

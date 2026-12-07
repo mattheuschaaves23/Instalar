@@ -6,8 +6,10 @@ import { useConfirm } from '../../contexts/ConfirmContext';
 import { useSubscription } from '../../contexts/SubscriptionContext';
 import { formatCurrency, formatDateTime, formatStatusLabel } from '../../utils/formatters';
 import { isNativeStoreApp } from '../../utils/nativePlatform';
+import Icone from '../Layout/Icone';
 import SubscriptionOfferPreview from './SubscriptionOfferPreview';
 import './Subscription.css';
+import './Planos.css';
 
 const FREE_ITEMS = [
   '5 interesses por mês',
@@ -47,11 +49,11 @@ function safePaymentView(value) {
 
 function FeatureList({ items }) {
   return (
-    <ul className="subscription-v3-features">
+    <ul className="pl-itens">
       {items.map((item) => (
         <li key={item}>
-          <span aria-hidden="true" />
-          {item}
+          <Icone nome="certo" tamanho={18} />
+          <span>{item}</span>
         </li>
       ))}
     </ul>
@@ -59,6 +61,39 @@ function FeatureList({ items }) {
 }
 
 function UsageMeter({ label, limit, used }) {
+  const normalizedUsed = Number(used || 0);
+  const normalizedLimit = limit === null ? null : Math.max(1, Number(limit || 1));
+  const percent = normalizedLimit === null
+    ? 18
+    : Math.min(100, Math.round((normalizedUsed / normalizedLimit) * 100));
+  const noLimite = normalizedLimit !== null && normalizedUsed >= normalizedLimit;
+
+  return (
+    <li className="pl-uso-item" data-limite={noLimite ? 'sim' : undefined}>
+      <div className="pl-uso-linha">
+        <span>{label}</span>
+        <strong>
+          {normalizedUsed}
+          <small> / {normalizedLimit === null ? 'sem limite' : normalizedLimit}</small>
+        </strong>
+      </div>
+      <div
+        aria-label={`${label}: ${percent}% utilizado`}
+        className="pl-uso-trilho"
+        role="progressbar"
+        aria-valuemax={normalizedLimit || 100}
+        aria-valuemin="0"
+        aria-valuenow={normalizedUsed}
+      >
+        <i style={{ width: `${percent}%` }} />
+      </div>
+      {noLimite ? <p className="tl-status" data-tom="atencao"><Icone nome="aviso" tamanho={16} />Limite do plano atingido</p> : null}
+    </li>
+  );
+}
+
+// Medidor da tela de oferta de teste (marcacao antiga, usada so nela).
+function LegacyUsageMeter({ label, limit, used }) {
   const normalizedUsed = Number(used || 0);
   const normalizedLimit = limit === null ? null : Math.max(1, Number(limit || 1));
   const percent = normalizedLimit === null
@@ -250,9 +285,76 @@ export default function Subscription() {
   const pricing = subscription?.pricing || { amount: 49.9, period: 'mês' };
   const currentPaymentIsPending = payment?.payment?.status === 'pending';
 
-  return (
-    <section className={offerPreview ? 'page-shell subscription-v3 subscription-v3--preview' : 'page-shell subscription-v3'}>
-      {offerPreview ? (
+  const pendingSection = !isStoreApp && currentPaymentIsPending ? (
+    <section className="subscription-v3-pending">
+      <button
+        aria-expanded={showPaymentDetails}
+        className="subscription-v3-pending-toggle"
+        onClick={() => setShowPaymentDetails((current) => !current)}
+        type="button"
+      >
+        <span>
+          <i aria-hidden="true" />
+          {offerPreview ? 'Pagamento anterior em andamento' : 'Existe um pagamento em andamento'}
+        </span>
+        <strong>{showPaymentDetails ? 'Ocultar' : 'Ver detalhes'}</strong>
+      </button>
+
+      {showPaymentDetails ? (
+        <div className="subscription-v3-pending-body">
+          <div>
+            <span>Valor</span>
+            <strong>{formatCurrency(payment?.payment?.amount)}</strong>
+          </div>
+          <div>
+            <span>Status</span>
+            <strong>{formatStatusLabel(payment?.payment?.status)}</strong>
+          </div>
+          <div>
+            <span>Validade</span>
+            <strong>{payment.expirationDate ? formatDateTime(payment.expirationDate) : 'No ambiente de pagamento'}</strong>
+          </div>
+          <div className="subscription-v3-pending-actions">
+            {payment.ticketUrl && !offerPreview ? (
+              <a href={payment.ticketUrl} rel="noreferrer" target="_blank">
+                Continuar pagamento
+              </a>
+            ) : null}
+            <button disabled={isChecking} onClick={handleCheck} type="button">
+              {isChecking ? 'Verificando...' : 'Verificar status'}
+            </button>
+          </div>
+        </div>
+      ) : null}
+    </section>
+  ) : null;
+
+  const usageSection = !isPro ? (
+    <section aria-labelledby="pl-uso-titulo" className="tl-cartao pl-uso">
+      <div className="pl-uso-topo">
+        <h2 className="tl-bloco-titulo" id="pl-uso-titulo">Seu uso no plano Grátis</h2>
+        <p className="tl-apoio">Interesses e orçamentos são renovados automaticamente no primeiro dia de cada mês.</p>
+      </div>
+      <ul className="pl-uso-lista">
+        {usageRows.map(([label, used, limit]) => (
+          <UsageMeter key={label} label={label} limit={limit} used={used} />
+        ))}
+      </ul>
+    </section>
+  ) : (
+    <section className="tl-cartao pl-ativo">
+      <Icone nome="certoCirculo" tamanho={24} />
+      <div>
+        <strong>Seu Pro está ativo</strong>
+        <p>Uso ilimitado e recursos avançados liberados em todos os seus dispositivos.</p>
+      </div>
+    </section>
+  );
+
+  // Oferta de teste (pre-visualizacao): tela propria, mantida como estava.
+  if (offerPreview) {
+    return (
+      <section className="page-shell subscription-v3 subscription-v3--preview">
         <SubscriptionOfferPreview
           offer={offerPreview}
           isPro={isPro}
@@ -262,207 +364,166 @@ export default function Subscription() {
           onCancel={handleCancel}
           onRefresh={loadSubscription}
         />
-      ) : <section className="subscription-v3-hero">
-        <div aria-hidden="true" className="subscription-v3-orbit subscription-v3-orbit-one" />
-        <div aria-hidden="true" className="subscription-v3-orbit subscription-v3-orbit-two" />
-        <div className="subscription-v3-hero-copy">
-          <div className="subscription-v3-kicker">
-            <i aria-hidden="true" />
-            Planos InstalarPro
-          </div>
-          <h1>
-            Comece grátis.
-            <span>Cresça no seu ritmo.</span>
-          </h1>
+        {!isPro ? (
+          <section className="subscription-v3-usage">
+            <div className="subscription-v3-section-copy">
+              <span>Seu uso no plano Grátis</span>
+              <h2>Você ainda tem espaço para trabalhar</h2>
+              <p>Interesses e orçamentos são renovados automaticamente no primeiro dia de cada mês.</p>
+            </div>
+            <div className="subscription-v3-usage-list">
+              {usageRows.map(([label, used, limit]) => (
+                <LegacyUsageMeter key={label} label={label} limit={limit} used={used} />
+              ))}
+            </div>
+          </section>
+        ) : (
+          <section className="subscription-v3-pro-active">
+            <span aria-hidden="true">✓</span>
+            <div>
+              <strong>Seu Pro está ativo</strong>
+              <p>Uso ilimitado e recursos avançados liberados em todos os seus dispositivos.</p>
+            </div>
+          </section>
+        )}
+        {pendingSection}
+      </section>
+    );
+  }
+
+  return (
+    <section className="tl-pagina pl-pagina">
+      <header className="tl-cabecalho pl-cabecalho">
+        <div>
+          <p className="pl-sobre">Planos InstalarPro</p>
+          <h1 className="tl-titulo">Comece grátis. <span>Cresça no seu ritmo.</span></h1>
           {isStoreApp ? (
-            <p>Veja o seu plano e quanto você já usou neste mês.</p>
+            <p className="tl-sub">Veja o seu plano e quanto você já usou neste mês.</p>
           ) : (
-            <>
-              <p>
-                Organize seu trabalho sem pagar nada e ative o Pro quando precisar de mais volume,
-                apresentação e controle.
-              </p>
-              <div className="subscription-v3-hero-points">
-                <span>Sem fidelidade</span>
-                <span>Cancele quando quiser</span>
-                <span>Seus dados continuam salvos</span>
-              </div>
-            </>
+            <p className="tl-sub">
+              Organize seu trabalho sem pagar nada e ative o Pro quando precisar de mais volume,
+              apresentação e controle.
+            </p>
           )}
         </div>
+      </header>
 
-        <div className="subscription-v3-current">
-          <span>Seu plano agora</span>
+      <section aria-label="Seu plano agora" className="tl-cartao pl-atual">
+        <div>
+          <span className="tl-apoio">Seu plano agora</span>
           <strong>{isPro ? 'Pro' : 'Grátis'}</strong>
-          <p>{isPro ? 'Todos os recursos liberados' : 'Acesso permanente, sem cobrança'}</p>
-          <i aria-hidden="true" />
         </div>
-      </section>}
+        <p className="tl-status" data-tom="bom">
+          <Icone nome="certoCirculo" tamanho={16} />
+          {isPro ? 'Todos os recursos liberados' : 'Acesso permanente, sem cobrança'}
+        </p>
+      </section>
 
-      {!offerPreview && <section className="subscription-v3-plans" aria-label="Comparação de planos">
-        <article className={`subscription-v3-plan subscription-v3-plan-free ${!isPro ? 'is-current' : ''}`}>
-          <div className="subscription-v3-plan-head">
+      {pendingSection}
+
+      <section aria-label="Comparação de planos" className="pl-planos">
+        <article className={`tl-cartao pl-plano ${!isPro ? 'is-current' : ''}`}>
+          <header className="pl-plano-topo">
             <div>
-              <span className="subscription-v3-plan-label">Para começar</span>
-              <h2>Grátis</h2>
+              <h2 className="pl-plano-nome">Grátis</h2>
+              <p className="tl-apoio">Para começar</p>
             </div>
-            {!isPro ? <span className="subscription-v3-current-badge">Plano atual</span> : null}
-          </div>
-
-          <div className="subscription-v3-price">
+            {!isPro ? <span className="pl-etiqueta">Plano atual</span> : null}
+          </header>
+          <p className="pl-preco">
             <strong>R$ 0</strong>
             <span>para sempre</span>
-          </div>
-          <p className="subscription-v3-plan-description">
+          </p>
+          <p className="pl-descricao">
             O necessário para receber oportunidades e organizar os primeiros serviços.
           </p>
           <FeatureList items={FREE_ITEMS} />
         </article>
 
-        <article className={`subscription-v3-plan subscription-v3-plan-pro ${isPro ? 'is-current' : ''}`}>
-          <div aria-hidden="true" className="subscription-v3-plan-shine" />
-          <div className="subscription-v3-plan-head">
+        <article className={`tl-cartao pl-plano pl-plano--pro ${isPro ? 'is-current' : ''}`}>
+          <header className="pl-plano-topo">
             <div>
-              <span className="subscription-v3-plan-label">{isStoreApp ? 'Sem limites' : 'Mais escolhido'}</span>
-              <h2>Pro</h2>
+              <h2 className="pl-plano-nome">Pro</h2>
+              <p className="tl-apoio">{isStoreApp ? 'Sem limites' : 'Mais escolhido'}</p>
             </div>
             {isPro || !isStoreApp ? (
-              <span className="subscription-v3-pro-badge">{isPro ? 'Plano atual' : 'Recomendado'}</span>
+              <span className={isPro ? 'pl-etiqueta' : 'pl-etiqueta pl-etiqueta--destaque'}>{isPro ? 'Plano atual' : 'Recomendado'}</span>
             ) : null}
-          </div>
+          </header>
 
           {isStoreApp ? null : (
-            <div className="subscription-v3-price">
+            <p className="pl-preco">
               <strong>{formatCurrency(pricing.amount)}</strong>
               <span>por {pricing.period || 'mês'}</span>
-            </div>
+            </p>
           )}
-          <p className="subscription-v3-plan-description">
+          <p className="pl-descricao">
             Para trabalhar sem limites e apresentar uma operação mais profissional.
           </p>
+
+          {!isPro ? (
+            isStoreApp ? null : (
+              <div className="pl-acao">
+                <button
+                  className="tl-botao tl-botao--primario tl-botao--bloco"
+                  disabled={subscription?.payment_mode === 'disabled' || isPaying}
+                  onClick={handlePay}
+                  type="button"
+                >
+                  {isPaying
+                    ? 'Abrindo pagamento...'
+                    : currentPaymentIsPending
+                      ? 'Continuar pagamento'
+                      : 'Ativar o Pro'}
+                </button>
+                <p className="tl-apoio pl-meios">
+                  <span>Pix mensal</span>
+                  <span>Cartão mensal</span>
+                  <span>Ambiente Asaas</span>
+                </p>
+                {paymentNeedsProfile ? (
+                  <Link className="pl-perfil" to="/profile">
+                    Complete CPF/CNPJ no perfil para continuar
+                  </Link>
+                ) : null}
+              </div>
+            )
+          ) : null}
+
           <FeatureList items={PRO_ITEMS} />
 
-          <div className="subscription-v3-plan-action">
-            {!isPro ? (
-              isStoreApp ? null : (
-                <>
-                  <button
-                    className="subscription-v3-primary"
-                    disabled={subscription?.payment_mode === 'disabled' || isPaying}
-                    onClick={handlePay}
-                    type="button"
-                  >
-                    <span>
-                      {isPaying
-                        ? 'Abrindo pagamento...'
-                        : currentPaymentIsPending
-                          ? 'Continuar pagamento'
-                          : 'Ativar o Pro'}
-                    </span>
-                    <i aria-hidden="true">→</i>
-                  </button>
-                  <div className="subscription-v3-payment-methods">
-                    <span>Pix mensal</span>
-                    <span>Cartão mensal</span>
-                    <span>Ambiente Asaas</span>
-                  </div>
-                  {paymentNeedsProfile ? (
-                    <Link className="subscription-v3-profile-link" to="/profile">
-                      Complete CPF/CNPJ no perfil para continuar
-                    </Link>
-                  ) : null}
-                </>
-              )
-            ) : !isStoreApp && subscription?.access_mode === 'pro' ? (
+          {isPro && !isStoreApp && subscription?.access_mode === 'pro' ? (
+            <div className="pl-acao">
               <button
-                className="subscription-v3-secondary"
+                className="tl-botao tl-botao--bloco"
                 disabled={isCanceling}
                 onClick={handleCancel}
                 type="button"
               >
                 {isCanceling ? 'Cancelando...' : 'Cancelar assinatura'}
               </button>
-            ) : null}
-          </div>
-        </article>
-      </section>}
-
-      {!isPro ? (
-        <section className="subscription-v3-usage">
-          <div className="subscription-v3-section-copy">
-            <span>Seu uso no plano Grátis</span>
-            <h2>Você ainda tem espaço para trabalhar</h2>
-            <p>Interesses e orçamentos são renovados automaticamente no primeiro dia de cada mês.</p>
-          </div>
-          <div className="subscription-v3-usage-list">
-            {usageRows.map(([label, used, limit]) => (
-              <UsageMeter key={label} label={label} limit={limit} used={used} />
-            ))}
-          </div>
-        </section>
-      ) : (
-        <section className="subscription-v3-pro-active">
-          <span aria-hidden="true">✓</span>
-          <div>
-            <strong>Seu Pro está ativo</strong>
-            <p>Uso ilimitado e recursos avançados liberados em todos os seus dispositivos.</p>
-          </div>
-        </section>
-      )}
-
-      {!isStoreApp && currentPaymentIsPending ? (
-        <section className="subscription-v3-pending">
-          <button
-            aria-expanded={showPaymentDetails}
-            className="subscription-v3-pending-toggle"
-            onClick={() => setShowPaymentDetails((current) => !current)}
-            type="button"
-          >
-            <span>
-              <i aria-hidden="true" />
-              {offerPreview ? 'Pagamento anterior em andamento' : 'Existe um pagamento em andamento'}
-            </span>
-            <strong>{showPaymentDetails ? 'Ocultar' : 'Ver detalhes'}</strong>
-          </button>
-
-          {showPaymentDetails ? (
-            <div className="subscription-v3-pending-body">
-              <div>
-                <span>Valor</span>
-                <strong>{formatCurrency(payment?.payment?.amount)}</strong>
-              </div>
-              <div>
-                <span>Status</span>
-                <strong>{formatStatusLabel(payment?.payment?.status)}</strong>
-              </div>
-              <div>
-                <span>Validade</span>
-                <strong>{payment.expirationDate ? formatDateTime(payment.expirationDate) : 'No ambiente de pagamento'}</strong>
-              </div>
-              <div className="subscription-v3-pending-actions">
-                {payment.ticketUrl && !offerPreview ? (
-                  <a href={payment.ticketUrl} rel="noreferrer" target="_blank">
-                    Continuar pagamento
-                  </a>
-                ) : null}
-                <button disabled={isChecking} onClick={handleCheck} type="button">
-                  {isChecking ? 'Verificando...' : 'Verificar status'}
-                </button>
-              </div>
             </div>
           ) : null}
-        </section>
+        </article>
+      </section>
+
+      {usageSection}
+
+      {!isStoreApp && subscription?.provider_error ? (
+        <div className="tl-estado pl-erro" data-estado="erro" role="alert">
+          <Icone nome="aviso" tamanho={24} />
+          <p>{subscription.provider_error}</p>
+        </div>
       ) : null}
 
-      {!isStoreApp && !offerPreview && subscription?.provider_error ? (
-        <div className="subscription-v3-provider-error">{subscription.provider_error}</div>
-      ) : null}
-
-      {isStoreApp || offerPreview ? null : (
-        <footer className="subscription-v3-footer">
-          <span>Pagamento protegido</span>
-          <span>Ativação automática</span>
-          <span>Sem taxa de cancelamento</span>
+      {isStoreApp ? null : (
+        <footer className="pl-garantias">
+          <span><Icone nome="certo" tamanho={16} />Sem fidelidade</span>
+          <span><Icone nome="certo" tamanho={16} />Cancele quando quiser</span>
+          <span><Icone nome="certo" tamanho={16} />Seus dados continuam salvos</span>
+          <span><Icone nome="certo" tamanho={16} />Pagamento protegido</span>
+          <span><Icone nome="certo" tamanho={16} />Ativação automática</span>
+          <span><Icone nome="certo" tamanho={16} />Sem taxa de cancelamento</span>
         </footer>
       )}
     </section>

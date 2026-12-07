@@ -1,0 +1,323 @@
+/*
+ * Telas refeitas em 07/12/2026 (Avaliacoes, Assinatura, Orcamentos, Inicio).
+ * Base unica para as telas do painel: pagina, cartao, botao, estado e esqueleto.
+ * Classes proprias (tl-, av-, pl-, ol-, ini-) para nao herdar as camadas antigas do index.css.
+ * Escala: titulo 24/700, titulo de bloco 17/600, corpo 15/400, apoio 13/400. Espaco em multiplos de 4.
+ * Cores: so os tokens --rd-* do redesenho.css (ja medidos no contraste, tema claro e escuro).
+ */
+
+/* O involucro de cada tela pintava um fundo proprio (#f6f5f4 !important no index.css) por cima do fundo
+   do painel: era o retangulo cinza atras do conteudo. Nenhum involucro pinta fundo. */
+html:root body .dashboard-reference-layout :is(.page-shell, .reviews-dashboard-shell, .settings-page, .agenda-modern-shell,
+  .client-intake-shell, .opportunities-page, .budget-modern-shell, .dashboard-neo-shell, .subscription-v3, .tl-pagina) {
+  background: transparent !important;
+  background-image: none !important;
+}
+
+html:root body .tl-pagina {
+  --tl-raio: 16px;
+  display: grid;
+  gap: 24px;
+  width: 100%;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 0;
+  color: var(--rd-text);
+  font-size: 15px;
+  line-height: 1.45;
+  letter-spacing: 0;
+}
+
+html:root body .tl-pagina :is(h1, h2, h3, p, ul, ol, dl, dd, figure) {
+  margin: 0;
+  padding: 0;
+  letter-spacing: 0;
+}
+
+html:root body .tl-pagina :is(ul, ol) {
+  list-style: none;
+}
+
+html:root body .tl-pagina .tl-icone {
+  flex: none;
+  display: block;
+}
+
+/* Cabecalho da tela */
+html:root body .tl-pagina .tl-cabecalho {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+html:root body .tl-pagina .tl-titulo {
+  font-family: var(--fonte-ui);
+  font-size: 24px;
+  line-height: 32px;
+  font-weight: 700;
+  color: var(--rd-text);
+}
+
+html:root body .tl-pagina .tl-sub {
+  margin-top: 4px;
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 400;
+  color: var(--rd-muted);
+}
+
+html:root body .tl-pagina .tl-acoes {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+
+/* Titulo de bloco */
+html:root body .tl-pagina .tl-bloco-titulo {
+  font-family: var(--fonte-ui);
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: 600;
+  color: var(--rd-text);
+}
+
+html:root body .tl-pagina .tl-apoio {
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 400;
+  color: var(--rd-muted);
+}
+
+/* Cartao */
+html:root body .tl-pagina .tl-cartao {
+  background: var(--rd-surface);
+  border: 0;
+  border-radius: var(--tl-raio);
+  box-shadow: var(--rd-shadow);
+  padding: 16px;
+  min-width: 0;
+}
+
+/* Botoes: 44 px de toque, um unico dourado por tela */
+html:root body .tl-pagina .tl-botao {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid var(--rd-border-input);
+  background: var(--rd-surface);
+  color: var(--rd-text);
+  font: inherit;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: none;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+html:root body .tl-pagina .tl-botao:hover {
+  background: var(--rd-surface-2);
+}
+
+html:root body .tl-pagina .tl-botao:focus-visible,
+html:root body .tl-pagina :is(a, button, select, input, summary):focus-visible {
+  outline: 2px solid var(--rd-accent-text);
+  outline-offset: 2px;
+}
+
+html:root body .tl-pagina .tl-botao[disabled] {
+  opacity: 0.55;
+  cursor: default;
+}
+
+html:root body .tl-pagina .tl-botao--primario {
+  min-height: 48px;
+  border-color: var(--rd-accent);
+  background: var(--rd-accent);
+  color: var(--rd-on-accent);
+}
+
+html:root body .tl-pagina .tl-botao--primario:hover {
+  background: #bd9547;
+  border-color: #bd9547;
+}
+
+html:root body .tl-pagina .tl-botao--quieto {
+  border-color: transparent;
+  background: transparent;
+  color: var(--rd-text);
+}
+
+html:root body .tl-pagina .tl-botao--quieto:hover {
+  background: var(--rd-tag-bg);
+}
+
+html:root body .tl-pagina .tl-botao--icone {
+  width: 44px;
+  padding: 0;
+}
+
+html:root body .tl-pagina .tl-botao--pequeno {
+  min-height: 44px;
+  padding: 0 14px;
+  font-size: 14px;
+}
+
+html:root body .tl-pagina .tl-botao--bloco {
+  width: 100%;
+}
+
+/* Estado em uma linha: icone + texto, cor so quando o estado pede */
+html:root body .tl-pagina .tl-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+  color: var(--rd-muted);
+  white-space: nowrap;
+}
+
+html:root body .tl-pagina .tl-status[data-tom='atencao'] { color: var(--rd-warning); }
+html:root body .tl-pagina .tl-status[data-tom='bom'] { color: var(--rd-success); }
+html:root body .tl-pagina .tl-status[data-tom='ruim'] { color: var(--rd-danger); }
+
+/* Linha de navegacao dentro de cartao (icone, texto, seta): a linha inteira e o alvo de toque */
+html:root body .tl-pagina .tl-linha {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 8px 0;
+  color: var(--rd-text);
+  text-decoration: none;
+  border: 0;
+  border-top: 1px solid var(--rd-border);
+  background: none;
+}
+
+html:root body .tl-pagina .tl-linha:first-child {
+  border-top: 0;
+}
+
+html:root body .tl-pagina .tl-linha > .tl-linha-texto {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+html:root body .tl-pagina .tl-linha strong {
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+  color: var(--rd-text);
+}
+
+html:root body .tl-pagina .tl-linha .tl-seta {
+  color: var(--rd-muted);
+}
+
+/* Vazio e erro: mesmo desenho em todas as telas */
+html:root body .tl-pagina .tl-estado {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 32px 16px;
+  text-align: center;
+  background: var(--rd-surface);
+  border-radius: var(--tl-raio);
+  box-shadow: var(--rd-shadow);
+}
+
+html:root body .tl-pagina .tl-estado > .tl-icone {
+  color: var(--rd-muted);
+  margin-bottom: 4px;
+}
+
+html:root body .tl-pagina .tl-estado[data-estado='erro'] > .tl-icone {
+  color: var(--rd-danger);
+}
+
+html:root body .tl-pagina .tl-estado strong {
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: 600;
+  color: var(--rd-text);
+}
+
+html:root body .tl-pagina .tl-estado p {
+  max-width: 34ch;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--rd-muted);
+}
+
+html:root body .tl-pagina .tl-estado .tl-botao {
+  margin-top: 8px;
+}
+
+/* Carregando: blocos do tamanho do conteudo, a tela nao pula quando os dados chegam */
+html:root body .tl-pagina .tl-osso {
+  display: block;
+  border-radius: 8px;
+  background: var(--rd-tag-bg);
+  animation: tl-pulso 1.4s ease-in-out infinite;
+}
+
+@keyframes tl-pulso {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:root body .tl-pagina .tl-osso { animation: none; }
+}
+
+/* Aviso discreto do plano (uma linha no fim da tela) */
+html:root body .tl-pagina .tl-plano-linha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 16px;
+  padding: 4px 4px 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--rd-muted);
+}
+
+html:root body .tl-pagina .tl-plano-linha a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--rd-accent-text);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+html:root body .tl-pagina .tl-so-leitor {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (min-width: 900px) {
+  html:root body .tl-pagina .tl-cartao {
+    padding: 20px;
+  }
+}

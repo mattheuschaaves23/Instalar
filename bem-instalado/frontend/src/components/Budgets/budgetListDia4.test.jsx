@@ -24,10 +24,10 @@ const records = [
 ];
 
 const now = new Date(2026, 11, 3, 12);
-const table = () => within(screen.getByRole('table', { name: 'Lista de orçamentos' }));
+const table = () => within(screen.getByRole('region', { name: 'Lista de orçamentos' }));
 const open = async () => {
   render(<MemoryRouter><Budgets /></MemoryRouter>);
-  await screen.findByRole('table');
+  await screen.findByRole('region', { name: 'Lista de orçamentos' });
 };
 
 beforeEach(() => {
@@ -106,8 +106,8 @@ describe('lista de orçamentos no formato do Invoice Fly', () => {
     const novo = screen.getByRole('link', { name: 'Novo orçamento' });
     expect(novo.getAttribute('href')).toBe('/budgets/new');
     expect(novo.closest('header')).toBeNull();
-    expect(novo.closest('.budget-list-overview')).toBeTruthy();
-    expect(novo.querySelector('.budget-list-new-short')).toBeNull();
+    expect(novo.closest('.ol-resumo')).toBeTruthy();
+    expect(novo.textContent).toBe('Novo orçamento');
   });
 
   it('o botão Novo aparece mesmo sem nenhum orçamento, e o resumo não', async () => {
@@ -120,27 +120,28 @@ describe('lista de orçamentos no formato do Invoice Fly', () => {
 
   it('separa a lista por mês quando a ordem é por data, e não quando é por valor', async () => {
     await open();
-    const headers = () => table().queryAllByRole('columnheader').filter((th) => th.getAttribute('scope') === 'colgroup');
-    const labels = () => headers().map((h) => h.querySelector('.budget-list-month-row-label').textContent);
+    const headers = () => table().queryAllByRole('heading', { level: 2 });
+    const labels = () => headers().map((h) => h.querySelector('.ol-grupo-mes').textContent);
     expect(labels()).toEqual(['Dezembro de 2026', 'Novembro de 2026', 'Agosto de 2026']);
     // Redesenho 05/12: o total do mes fica no titulo do grupo (rascunho nao soma).
-    expect(headers().map((h) => h.querySelector('.budget-list-month-row-total').textContent.replace(/\s/g, ' '))).toEqual(['R$ 1.250,00', 'R$ 1.250,00', 'R$ 9.999,00']);
+    expect(headers().map((h) => h.querySelector('.ol-grupo-total').textContent.replace(/\s/g, ' '))).toEqual(['R$ 1.250,00', 'R$ 1.250,00', 'R$ 9.999,00']);
     fireEvent.change(screen.getByRole('combobox', { name: 'Ordenar orçamentos' }), { target: { value: 'highest' } });
     expect(headers()).toHaveLength(0);
     fireEvent.change(screen.getByRole('combobox', { name: 'Ordenar orçamentos' }), { target: { value: 'oldest' } });
     expect(labels()).toEqual(['Agosto de 2026', 'Novembro de 2026', 'Dezembro de 2026']);
   });
 
-  it('o link dourado da lista tem texto preto (texto branco no ouro reprova no contraste)', () => {
-    const css = readFileSync(path.resolve(__dirname, 'Budgets.css'), 'utf8');
-    expect(css).not.toMatch(/a\.is-primary\s*\{\s*color:\s*#fff/);
-    expect(css).toMatch(/a\.is-primary\s*\{\s*color:\s*var\(--ip-preto\)/);
+  it('o botão dourado usa o texto escuro do token (texto branco no ouro reprova no contraste)', () => {
+    const css = readFileSync(path.resolve(__dirname, '../../styles/telas.css'), 'utf8');
+    expect(css).toMatch(/\.tl-botao--primario \{[^}]*background: var\(--rd-accent\);[^}]*color: var\(--rd-on-accent\)/);
   });
 
-  it('no celular, "Cadastro incompleto" não fica por cima do número e da data (linha de altura fixa)', () => {
-    const css = readFileSync(path.resolve(__dirname, 'Budgets.css'), 'utf8');
-    expect(css).not.toMatch(/grid-template-rows:\s*1\.25rem 1\.25rem/);
-    expect(css).toMatch(/budget-list-month-row > th \{[^}]*width: auto/);
+  it('"Cadastro incompleto" é uma linha própria do cartão, nunca por cima do número e da data', async () => {
+    api.get.mockResolvedValueOnce({ data: [{ ...records[0], client_profile_complete: false }] });
+    await open();
+    const aviso = table().getByText('Cadastro incompleto');
+    expect(aviso.tagName).toBe('P');
+    expect(aviso.closest('.ol-item-meta')).toBeNull();
   });
 });
 
@@ -149,33 +150,65 @@ describe('redesenho 05/12: a lista não pula e os filtros ficam recolhidos', () 
     let release;
     api.get.mockReset().mockReturnValue(new Promise((resolve) => { release = resolve; }));
     const { container } = render(<MemoryRouter><Budgets /></MemoryRouter>);
-    const skeleton = container.querySelector('.budget-list-months.is-skeleton');
+    const skeleton = container.querySelector('.ol-meses.is-skeleton');
     expect(skeleton).toBeTruthy();
     expect(skeleton.getAttribute('aria-hidden')).toBe('true');
     expect(skeleton.children).toHaveLength(3);
     release({ data: records });
-    await screen.findByRole('table');
-    expect(container.querySelector('.budget-list-months.is-skeleton')).toBeNull();
-    expect(container.querySelectorAll('.budget-list-month-card')).toHaveLength(3);
-    const css = readFileSync(path.resolve(__dirname, '../../styles/redesenho.css'), 'utf8');
-    // O esqueleto e o resumo real ocupam a mesma altura.
-    expect(css).toMatch(/\.budget-list-months[^{]*\{[^}]*min-height: var\(--rd-meses-altura\)/);
-    expect(css).toMatch(/\.budget-list-month-card[^{]*\{[^}]*height: var\(--rd-meses-altura\)/);
+    await screen.findByRole('region', { name: 'Lista de orçamentos' });
+    expect(container.querySelector('.ol-meses.is-skeleton')).toBeNull();
+    expect(container.querySelectorAll('.ol-mes')).toHaveLength(3);
+    const css = readFileSync(path.resolve(__dirname, 'Lista.css'), 'utf8');
+    // O esqueleto e o resumo real ocupam a mesma altura minima (mesma classe, mesmo cartao).
+    expect(css).toMatch(/\.ol-meses \{[^}]*min-height: 88px/);
   });
 
-  it('período e ordenação ficam atrás de "Filtrar e ordenar", que mostra quantos filtros estão ativos', async () => {
+  it('situação e período ficam atrás de "Filtrar", que mostra quantos filtros estão ativos; "Ordenar" fica ao lado', async () => {
     await open();
-    const toggle = screen.getByRole('button', { name: /Filtrar e ordenar/ });
-    const tools = toggle.closest('.budget-list-tools');
+    const toggle = screen.getByRole('button', { name: /^Filtrar/ });
+    const tools = toggle.closest('.ol-ferramentas');
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
     expect(tools.dataset.filters).toBe('closed');
+    // As situações não ficam mais em abas soltas: estão dentro do painel de filtros.
+    expect(screen.getByRole('group', { name: 'Filtrar orçamentos por status' }).closest('.ol-filtros')).toBeTruthy();
     fireEvent.click(toggle);
     expect(toggle.getAttribute('aria-expanded')).toBe('true');
     expect(tools.dataset.filters).toBe('open');
-    fireEvent.change(screen.getByRole('combobox', { name: 'Ordenar orçamentos' }), { target: { value: 'highest' } });
+    fireEvent.click(screen.getByRole('button', { name: /Pendentes/ }));
     fireEvent.click(toggle);
-    // Com filtro ativo o painel não some: o usuário vê o que está filtrando.
-    expect(tools.dataset.filters).toBe('open');
+    // Recolhido com filtro ativo: o botão mostra a contagem e a linha diz o que está filtrado, com "Limpar".
+    expect(tools.dataset.filters).toBe('closed');
     expect(toggle.textContent).toContain('1');
+    expect(within(tools).getByText('Pendentes', { selector: '.ol-ativos span' })).toBeTruthy();
+    fireEvent.click(within(tools).getByRole('button', { name: 'Limpar' }));
+    expect(toggle.textContent).not.toContain('1');
+    // Ordenar é um controle à parte, sempre à mão.
+    expect(screen.getByRole('combobox', { name: 'Ordenar orçamentos' }).closest('.ol-ferramentas-botoes')).toBeTruthy();
+  });
+
+  it('cada orçamento é um cartão com uma única ação visível; o resto fica em "Mais ações"', async () => {
+    await open();
+    const itens = table().getAllByRole('listitem');
+    const acoes = (nome) => {
+      const item = itens.find((li) => li.textContent.includes(nome));
+      return [...item.querySelectorAll('.ol-item-acoes > :is(a, button)')].map((el) => el.textContent);
+    };
+    expect(acoes('Cliente dezembro A')).toEqual(['Baixar PDF']);
+    expect(acoes('Cliente dezembro B')).toEqual(['Aprovar e agendar']);
+    expect(acoes('Rascunho dezembro')).toEqual(['Completar orçamento']);
+    // Rejeitado: a próxima etapa é editar; o item sai do menu para não aparecer duas vezes.
+    expect(acoes('Cliente novembro')).toEqual(['Editar orçamento']);
+    fireEvent.click(screen.getByRole('button', { name: 'Mais ações do orçamento #1990' }));
+    expect(screen.getAllByRole('link', { name: 'Editar orçamento' })).toHaveLength(1);
+  });
+
+  it('a situação é uma linha de texto com ícone, e o rascunho não mostra valor', async () => {
+    await open();
+    const item = (nome) => table().getAllByRole('listitem').find((li) => li.textContent.includes(nome));
+    const status = item('Cliente dezembro B').querySelector('.tl-status');
+    expect(status.textContent).toBe('Pendente');
+    expect(status.querySelector('svg')).toBeTruthy();
+    expect(status.dataset.tom).toBe('atencao');
+    expect(item('Rascunho dezembro').querySelector('.ol-valor')).toBeNull();
   });
 });

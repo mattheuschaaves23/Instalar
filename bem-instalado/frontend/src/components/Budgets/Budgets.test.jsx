@@ -16,10 +16,10 @@ const records = [
   { id: 1034, client_name: 'Pedro Lima', created_at: '2026-11-12T12:00:00Z', status: 'rejected', total_amount: 1250 },
 ];
 
-const table = () => within(screen.getByRole('table', { name: 'Lista de orçamentos' }));
+const table = () => within(screen.getByRole('region', { name: 'Lista de orçamentos' }));
 const open = async () => {
   render(<MemoryRouter><Budgets /></MemoryRouter>);
-  await screen.findByRole('table');
+  await screen.findByRole('region', { name: 'Lista de orçamentos' });
 };
 
 beforeEach(() => {
@@ -33,7 +33,7 @@ describe('lista de orçamentos', () => {
   it('abre com o orçamento indicado no link do aviso', async () => {
     api.get.mockResolvedValueOnce({ data: [...records, { ...records[1], id: 10410, client_name: 'Outro orçamento' }] });
     render(<MemoryRouter initialEntries={['/budgets?orcamento=1041']}><Budgets /></MemoryRouter>);
-    await screen.findByRole('table');
+    await screen.findByRole('region', { name: 'Lista de orçamentos' });
     expect(screen.getByRole('searchbox').value).toBe('#1041');
     expect(table().getByText('Rafael Costa')).toBeTruthy();
     expect(table().queryByText('Pedro Lima')).toBeNull();
@@ -43,13 +43,13 @@ describe('lista de orçamentos', () => {
     await open();
     expect(api.get).toHaveBeenCalledWith('/budgets', { params: { include_drafts: true } });
     expect(screen.getByRole('link', { name: 'Novo orçamento' }).getAttribute('href')).toBe('/budgets/new');
-    const draft = within(table().getByRole('row', { name: /Mariana Silva/ }));
+    const draft = within(table().getAllByRole('listitem').find((item) => item.textContent.includes('Mariana Silva')));
     expect(draft.getByRole('link', { name: 'Completar orçamento' }).getAttribute('href')).toBe('/budgets/1042/complete');
     expect(draft.queryByText(/R\$/)).toBeNull();
     expect(draft.queryByRole('button', { name: /PDF|WhatsApp|Mais ações/ })).toBeNull();
   });
 
-  it('usa só as abas para filtrar por status e só um atalho para a agenda', async () => {
+  it('filtra por status em um grupo só de botões e tem um único atalho para a agenda', async () => {
     await open();
     const filters = within(screen.getByRole('group', { name: 'Filtrar orçamentos por status' }));
     expect(filters.getAllByRole('button')).toHaveLength(5);
@@ -79,8 +79,8 @@ describe('lista de orçamentos', () => {
   it('ordena por valor com rascunhos ao final e abre aprovação sem gravar no clique', async () => {
     await open();
     fireEvent.change(screen.getByRole('combobox', { name: 'Ordenar orçamentos' }), { target: { value: 'highest' } });
-    const rows = table().getAllByRole('row');
-    expect(rows[1].textContent).toContain('Pedro Lima');
+    const rows = table().getAllByRole('listitem');
+    expect(rows[0].textContent).toContain('Pedro Lima');
     expect(rows.at(-1).textContent).toContain('Mariana Silva');
     fireEvent.click(screen.getByRole('button', { name: 'Aprovar e agendar' }));
     expect(screen.getByRole('dialog', { name: 'Agendar instalação' })).toBeTruthy();

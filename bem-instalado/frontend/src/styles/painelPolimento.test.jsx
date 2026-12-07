@@ -184,8 +184,8 @@ describe('Dia 4: orcamento, clientes, agenda e oportunidades', () => {
 });
 
 describe('Dia 5: estados, perfil, assinatura e vitrine', () => {
+  // A lista de orcamentos saiu daqui em 07/12/2026: passou para o padrao tl-estado (styles/telasRefeitas.test.jsx).
   const telas = [
-    ['components/Budgets/Budgets.jsx', 3],
     ['components/Clients/Clients.jsx', 3],
     ['components/Agenda/Agenda.jsx', 3],
     ['components/Notifications/Notifications.jsx', 3],
