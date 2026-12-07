@@ -1348,25 +1348,6 @@ html:root body .dashboard-reference-layout.aqua-panel-theme :is(.settings-v2__ro
   color: var(--pn-realce) !important;
 }
 
-/* ------------------------------------------------------------------ Vitrine publica */
-
-/* "Do pedido a parede" era o unico titulo de secao em Inter pesado; os outros usam a fonte de titulo. */
-html:root body .lp6-process-intro h2 {
-  font-family: var(--fonte-titulo);
-  font-weight: 500;
-  letter-spacing: -0.06em;
-  line-height: 0.95;
-}
-
-/* Cartoes das lojas (e os de reserva): os quatro cantos iguais, no raio da base. */
-html:root body .lp6-store-card .lp6-store-visual {
-  border-radius: var(--raio-card);
-}
-
-html:root body .lp6-store-card .lp6-store-copy {
-  padding-top: var(--espaco-3);
-}
-
 /*
  * Aviso "Confirme seu e-mail" fora do painel (formulario de orcamento em tela cheia): la ele saia
  * sem estilo nenhum. Dentro do painel vale a regra antiga, mais especifica.

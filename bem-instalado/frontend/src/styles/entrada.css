@@ -578,3 +578,81 @@ html[data-site-theme] body .auth-plan-detalhe > summary {
 html[data-site-theme] body :is(.auth-web-login, .auth-shell-wrap) :is(input, select, textarea) {
   scroll-margin-block: 96px;
 }
+
+/* Entrar como cliente no celular (rodada 5, 07/12/2026): mesma estrutura do Entrar do instalador.
+   Sai o bloco escuro de propaganda; fica Voltar, logo, cartao do formulario e o atalho do instalador embaixo. */
+:root .client-login-page .client-login-logo-topo {
+  display: none;
+}
+
+@media (max-width: 980px) {
+  html:root body .client-login-page .client-login-left {
+    display: none !important;
+  }
+
+  html:root body .client-login-page .client-login-frame {
+    display: block !important;
+    min-height: 0 !important;
+    border: 0 !important;
+    background: none !important;
+    box-shadow: none !important;
+  }
+
+  html:root body .client-login-page .client-login-right {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 20px !important;
+    padding: 8px 0 32px !important;
+    background: none !important;
+  }
+
+  html:root body .client-login-page .client-login-logo-topo {
+    display: block;
+    width: 168px;
+    margin: 8px auto 4px;
+  }
+
+  html:root body .client-login-page .client-login-installer-link {
+    position: static !important;
+    inset: auto !important;
+    transform: none !important;
+    order: 3;
+    align-self: center;
+    justify-content: center !important;
+    gap: 6px !important;
+    width: auto !important;
+    min-height: 44px !important;
+    margin: 0 !important;
+    padding: 0 12px !important;
+    border: 0 !important;
+    background: none !important;
+    box-shadow: none !important;
+    font-size: 15px !important;
+    font-weight: 600 !important;
+  }
+
+  html:root body .client-login-page .client-login-installer-link .client-login-installer-icon {
+    display: none !important;
+  }
+
+  html:root body .client-login-page .client-login-card {
+    width: 100% !important;
+    max-width: 440px !important;
+    margin: 0 auto !important;
+    padding: 24px 16px !important;
+    border: 1px solid var(--rd-border) !important;
+    border-radius: 16px !important;
+    background: var(--rd-surface) !important;
+    box-shadow: var(--rd-shadow) !important;
+    box-sizing: border-box !important;
+  }
+
+  html:root body .client-login-page .client-login-avatar {
+    display: none !important;
+  }
+
+  html:root body .client-login-page .client-login-card-head :is(h2, p) {
+    text-align: left !important;
+  }
+}

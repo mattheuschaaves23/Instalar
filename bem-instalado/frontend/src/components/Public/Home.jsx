@@ -713,7 +713,8 @@ export default function Home() {
   const [favorites, setFavorites] = useState({});
   const [requestStep, setRequestStep] = useState(0);
   const [serviceRequest, setServiceRequest] = useState(INITIAL_SERVICE_REQUEST);
-  const [locationQuery, setLocationQuery] = useState('');
+  // A pagina inicial manda o que o cliente digitou em "CEP ou cidade" (?onde=); a etapa do endereco ja abre preenchida.
+  const [locationQuery, setLocationQuery] = useState(() => new URLSearchParams(location.search).get('onde')?.slice(0, 120) || '');
   const [confirmedLocationQuery, setConfirmedLocationQuery] = useState('');
   const [locationOptions, setLocationOptions] = useState([]);
   const [locationSuggestionsOpen, setLocationSuggestionsOpen] = useState(false);

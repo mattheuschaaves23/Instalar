@@ -332,6 +332,12 @@ html:root body .tl-pagina .tl-so-leitor {
     /* Rodada 4: a margem de 10 px perdia para os 4 px do painel.css e "Clientes" quase encostava na borda. */
     padding-left: max(12px, env(safe-area-inset-left)) !important;
     padding-right: max(12px, env(safe-area-inset-right)) !important;
+    /* Rodada 5: a barra era 97% opaca e o texto da lista aparecia por baixo. Agora e opaca, com linha no topo. */
+    background: var(--rd-surface) !important;
+    background-image: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    border-top: 1px solid var(--rd-border) !important;
   }
 
   /* Folga inferior de toda tela do painel = altura da barra (67 px) + respiro (24 px) + area segura.

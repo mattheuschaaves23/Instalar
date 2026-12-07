@@ -435,28 +435,6 @@ html:root body :is(.client-app-ghost-button, .client-app-search-submit) {
   font-weight: 600 !important;
 }
 
-/* Pagina inicial: havia texto de 8 a 12 px. Piso de 13 px no apoio e 15 px no texto e nos botoes; links do rodape com 44 px de toque. */
-html:root body :is(.lp6-eyebrow, .lp6-section-heading > p, .lp6-section-heading > p span, .lp6-process-intro > p, .lp6-store-visual small, .lp6-store-copy p, .lp6-footer span, .lp6-footer small) {
-  font-size: 13px !important;
-  line-height: 18px !important;
-}
-
-html:root body :is(.lp6-hero-summary, .lp6-primary-cta, .lp6-secondary-cta, .lp6-section-heading a, .lp6-final-cta a, .lp6-process-list p, .lp6-step p) {
-  font-size: 15px !important;
-  line-height: 22px !important;
-}
-
-html:root body .lp6-footer a {
-  display: inline-flex !important;
-  align-items: center !important;
-  min-height: 44px !important;
-  font-size: 13px !important;
-}
-
-html:root body .lp6-secondary-cta {
-  min-height: 44px !important;
-}
-
 /* Painel do administrador: mesma escala */
 html:root body .ip-admin-workspace h1,
 html:root body [class*='ip-admin'] h1 {

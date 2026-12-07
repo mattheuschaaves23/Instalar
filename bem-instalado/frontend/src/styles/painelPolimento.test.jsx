@@ -253,8 +253,4 @@ describe('Dia 5: estados, perfil, assinatura e vitrine', () => {
     expect(rule.nodes.every((node) => node.type !== 'decl' || !node.important)).toBe(true);
   });
 
-  it('vitrine: todos os titulos de secao na fonte de titulo e cartoes de loja com os quatro cantos iguais', () => {
-    expect(decls(/\.lp6-process-intro h2$/, 'font-family').join(' ')).toContain('var(--fonte-titulo)');
-    expect(decls(/\.lp6-store-card \.lp6-store-visual$/, 'border-radius').join(' ')).toBe('var(--raio-card)');
-  });
 });

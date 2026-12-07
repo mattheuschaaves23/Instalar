@@ -238,3 +238,132 @@
   .ip-admin-table th, .ip-admin-table td { padding-inline: 4px; }
   .ip-admin-status { font-size: 11px; padding: 2px 5px; }
 }
+
+/* ===== Rodada 5 (07/12/2026): botoes no sistema do painel e tabelas em lista de cartoes no celular =====
+   Antes: botoes marrons e retangulares (raio 7) e tabelas de 4 a 5 colunas espremidas em 390 px
+   ("Erro" quebrava em duas linhas). Referencia: listas do Google Admin e do Stripe no celular
+   (cada registro vira um bloco com titulo e pares rotulo/valor). */
+html:root body .ip-admin .ip-admin-btn,
+html:root body .ip-admin .ip-admin-link {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--rd-border-input);
+  border-radius: 999px;
+  background: var(--rd-surface);
+  color: var(--rd-text);
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 600;
+}
+
+html:root body .ip-admin .ip-admin-btn.is-primary {
+  border-color: transparent;
+  background: var(--rd-accent);
+  color: var(--rd-on-accent);
+}
+
+html:root body .ip-admin .ip-admin-btn.is-primary:hover:not(:disabled) {
+  background: var(--rd-accent);
+  filter: brightness(0.96);
+}
+
+html:root body .ip-admin .ip-admin-btn.is-danger {
+  border-color: var(--rd-danger);
+  color: var(--rd-danger);
+}
+
+html:root body .ip-admin .ip-admin-btn:disabled {
+  opacity: 0.55;
+}
+
+html:root body .ip-admin .ip-admin-icon-btn {
+  min-width: 44px;
+  padding: 0;
+  border-radius: 50%;
+}
+
+html:root body .ip-admin .ip-admin-task-list .ip-admin-link {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--rd-accent-text);
+}
+
+@media (max-width: 720px) {
+  html:root body .ip-admin .ip-admin-table-card {
+    padding: 0;
+    overflow: visible;
+  }
+
+  html:root body .ip-admin .ip-admin-table,
+  html:root body .ip-admin .ip-admin-table :is(tbody, tr, th, td) {
+    display: block;
+    width: auto;
+  }
+
+  /* O cabecalho continua para leitor de tela; os rotulos visiveis vem de data-label em cada celula. */
+  html:root body .ip-admin .ip-admin-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  html:root body .ip-admin .ip-admin-table tbody tr {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 6px;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--rd-border);
+  }
+
+  html:root body .ip-admin .ip-admin-table tbody :is(th, td) {
+    padding: 0;
+    font-size: 15px;
+    line-height: 22px;
+    overflow-wrap: anywhere;
+  }
+
+  html:root body .ip-admin .ip-admin-table tbody th {
+    font-weight: 600;
+  }
+
+  html:root body .ip-admin .ip-admin-table tbody td {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    text-align: right;
+  }
+
+  html:root body .ip-admin .ip-admin-table tbody td::before {
+    content: attr(data-label);
+    flex: none;
+    color: var(--rd-muted);
+    font-size: 13px;
+    line-height: 18px;
+    text-align: left;
+  }
+
+  html:root body .ip-admin .ip-admin-table tbody td:empty {
+    display: none;
+  }
+
+  html:root body .ip-admin .ip-admin-table .ip-admin-row-button {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    min-height: 44px;
+    text-align: left;
+  }
+
+  html:root body .ip-admin .ip-admin-table-footer {
+    padding: 8px 16px 12px;
+  }
+
+  html:root body .ip-admin .ip-admin-toolbar :is(select, .ip-admin-btn) {
+    flex: 1 1 auto;
+  }
+}

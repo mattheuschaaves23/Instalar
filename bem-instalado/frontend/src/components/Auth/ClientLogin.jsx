@@ -282,6 +282,7 @@ export default function ClientLogin() {
         </div>
 
         <div className="client-login-right">
+          <BrandWordmark className="client-login-logo-topo" size="md" surface="auto" />
           <Link className="client-login-installer-link" to="/instalador/entrar">
             <span className="client-login-installer-icon">
               <ClientLoginIcon name="helmet" />

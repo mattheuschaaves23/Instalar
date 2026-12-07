@@ -9,6 +9,7 @@ import { planLinkLabel } from '../../utils/storePlanCopy';
 import pdfDesign from '../../../../shared/pdfBranding.json';
 import { accentInk, tint } from '../../../../shared/pdfColors.mjs';
 import './PdfBranding.css';
+import { EstadoCarregando } from '../Layout/Estado';
 
 const { defaults, basic, templates, accentOptions, appearanceOptions, limits, validityOptions, defaultScope, defaultProductScope, sample, productsSample } = pdfDesign;
 const CURRENCY = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -386,7 +387,7 @@ export default function PdfBranding() {
           </label>
           {exportError && <p className="quote-studio-error" role="alert">{exportError}</p>}
           {/* No celular, em "Personalizar", a previa aparece em miniatura no topo; o toque abre a previa inteira. */}
-          <div className="quote-studio-desk" onClick={() => { if (mobileView === 'edit') setMobileView('preview'); }}>{loading ? <p role="status">Carregando prévia…</p> : <Preview form={preview} owner={owner} sample={previewSample} />}</div>
+          <div className="quote-studio-desk" onClick={() => { if (mobileView === 'edit') setMobileView('preview'); }}>{loading ? <EstadoCarregando embutido linhas={4}>Carregando prévia…</EstadoCarregando> : <Preview form={preview} owner={owner} sample={previewSample} />}</div>
           <p aria-hidden="true" className="quote-studio-miniatura-dica">Toque para ver a prévia inteira</p>
           <p className="quote-studio-preview-note">O download usa as configurações desta prévia, mesmo antes de salvar.</p>
         </section>
