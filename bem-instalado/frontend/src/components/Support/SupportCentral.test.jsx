@@ -5,7 +5,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { MemoryRouter } from 'react-router';
 import api from '../../services/api';
 import SupportChat from './SupportChat';
-import { ASSUNTOS, PERGUNTAS } from './SupportCentral';
+import { ASSUNTOS, PERGUNTAS, quando } from './SupportCentral';
 
 vi.mock('../../contexts/AuthContext', () => ({ useAuth: () => ({ user: { id: 7, is_admin: false } }) }));
 vi.mock('../../contexts/ConfirmContext', () => ({ useConfirm: () => vi.fn() }));
@@ -30,6 +30,8 @@ describe('Suporte: central de ajuda', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Como podemos ajudar?' })).toBeTruthy();
     expect(screen.getByRole('searchbox', { name: 'Buscar ajuda' })).toBeTruthy();
     expect(container.querySelectorAll('.sp-assunto')).toHaveLength(ASSUNTOS.length);
+    expect(container.querySelectorAll('details.tl-acordeao')).toHaveLength(5);
+    fireEvent.click(screen.getByRole('button', { name: /Ver todas as perguntas/ }));
     expect(container.querySelectorAll('details.tl-acordeao')).toHaveLength(PERGUNTAS.length);
     expect(container.querySelector('textarea')).toBeNull();
     const secoes = [...container.querySelectorAll('h2')].map((h) => h.textContent);
@@ -56,7 +58,15 @@ describe('Suporte: central de ajuda', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Agenda' }));
     expect(container.querySelectorAll('details.tl-acordeao')).toHaveLength(PERGUNTAS.filter((p) => p.assunto === 'agenda').length);
     fireEvent.click(screen.getByRole('button', { name: 'Ver todas' }));
-    expect(container.querySelectorAll('details.tl-acordeao')).toHaveLength(PERGUNTAS.length);
+    expect(container.querySelectorAll('details.tl-acordeao')).toHaveLength(5);
+  });
+
+  it('a hora da mensagem sai curta: Hoje, Ontem ou a data completa', () => {
+    const agora = new Date(2026, 11, 7, 15, 0);
+    expect(quando(new Date(2026, 11, 7, 13, 31), agora)).toBe('Hoje, 13:31');
+    expect(quando(new Date(2026, 11, 6, 9, 5), agora)).toBe('Ontem, 09:05');
+    expect(quando(new Date(2026, 11, 1, 9, 5), agora)).toContain('2026');
+    expect(quando('nada', agora)).toBe('');
   });
 
   it('todo assunto tem pergunta e toda pergunta aponta para um assunto que existe', () => {

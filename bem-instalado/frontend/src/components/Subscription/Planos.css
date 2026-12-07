@@ -319,3 +319,44 @@ html:root body .pl-pagina .pl-plano--gratis .pl-preco strong {
   font-size: 28px;
   line-height: 32px;
 }
+
+/* Rodada 1 do lote 1: mesma margem interna dos outros cartoes (16) e garantias em uma linha corrida. */
+html:root body .pl-pagina .pl-plano {
+  padding: 16px;
+}
+
+html:root body .pl-pagina .pl-garantias {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  padding: 0 4px;
+}
+
+html:root body .pl-pagina .pl-garantias span {
+  align-items: center;
+}
+
+@media (min-width: 900px) {
+  html:root body .pl-pagina .pl-plano {
+    padding: 24px;
+  }
+}
+
+/* Rodada 2 do lote 1: garantias como letra miuda em linha corrida, separadas por ponto (em 360 px a grade ficava torta). */
+html:root body .pl-pagina .pl-garantias {
+  display: block;
+  padding: 0 4px;
+  text-align: center;
+}
+
+html:root body .pl-pagina .pl-garantias span {
+  display: inline;
+}
+
+html:root body .pl-pagina .pl-garantias .tl-icone {
+  display: none;
+}
+
+html:root body .pl-pagina .pl-garantias span + span::before {
+  content: ' · ';
+}

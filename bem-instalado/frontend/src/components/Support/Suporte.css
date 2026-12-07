@@ -97,7 +97,11 @@ html:root body .sp-pagina .sp-assunto[aria-pressed='true'] {
 
 /* Conversa */
 html:root body .sp-pagina .sp-conversa-estado {
-  margin-top: 4px;
+  margin-top: 12px;
+}
+
+html:root body .sp-pagina .sp-ver-todas strong {
+  color: var(--rd-accent-text);
 }
 
 html:root body .sp-pagina .sp-mensagens {
@@ -138,6 +142,10 @@ html:root body .sp-pagina .sp-msg-texto {
   color: var(--rd-text);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+html:root body .sp-pagina .sp-msg--eu .sp-msg-hora {
+  justify-self: end;
 }
 
 html:root body .sp-pagina .sp-msg-hora {
@@ -289,4 +297,39 @@ html:root body .sp-pagina .sp-ideia-retorno strong {
   line-height: 18px;
   font-weight: 600;
   color: var(--rd-muted);
+}
+
+@media (max-height: 520px) and (max-width: 1023px) {
+  html:root body .sp-pagina .sp-escrever {
+    bottom: 12px;
+  }
+
+  html:root body .sp-pagina .sp-mensagens {
+    min-height: 0;
+  }
+}
+
+/* No celular o campo de escrever e fixo na janela (um ancestral do painel corta o "sticky"):
+   fica sempre acima da barra inferior e, com o teclado aberto, colado no teclado. */
+@media (max-width: 1023px) {
+  html:root body .sp-pagina .sp-escrever {
+    position: fixed;
+    left: 16px;
+    right: 16px;
+    bottom: calc(80px + env(safe-area-inset-bottom));
+  }
+
+  html:root body .sp-pagina--conversa {
+    padding-bottom: 88px;
+  }
+
+  html:root body .sp-pagina .sp-mensagens {
+    min-height: 0;
+  }
+}
+
+@media (max-height: 520px) and (max-width: 1023px) {
+  html:root body .sp-pagina .sp-escrever {
+    bottom: 8px;
+  }
 }

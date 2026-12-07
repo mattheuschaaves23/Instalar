@@ -587,3 +587,11 @@ html:root body .tl-pagina .tl-chip[aria-pressed='true'] {
   background: var(--rd-text);
   color: var(--rd-surface);
 }
+
+/* Teclado aberto (janela baixa): a barra inferior sai da frente para o campo em foco ficar a vista.
+   Vale para todo formulario do painel; sem isso o campo ficava atras da barra. */
+@media (max-height: 520px) and (max-width: 1023px) {
+  html:root body .dashboard-reference-layout .ref-panel-bottom-nav {
+    display: none !important;
+  }
+}

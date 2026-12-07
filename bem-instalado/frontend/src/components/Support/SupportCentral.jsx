@@ -38,6 +38,7 @@ export const PERGUNTAS = [
     resposta: 'Em Assinatura aparece o seu plano e quanto você já usou neste mês. Interesses e orçamentos são renovados no primeiro dia de cada mês.', para: '/subscription', rotuloPlano: true },
 ];
 
+const PRIMEIRAS = 5;
 const IDEIA_TOM = { done: 'bom', rejected: 'ruim', planned: 'marca' };
 
 function semAcento(texto) {
@@ -49,6 +50,18 @@ function estadoDaConversa(conversation, messages) {
   const ultima = messages.at(-1);
   if (ultima?.is_from_admin) return { rotulo: 'Respondida', tom: 'bom' };
   return { rotulo: 'Aguardando resposta', tom: 'atencao' };
+}
+
+// "Hoje, 13:31" e "Ontem, 09:10" leem mais rapido que a data inteira; mais antigo que isso, a data completa.
+export function quando(valor, agora = new Date()) {
+  const data = new Date(valor);
+  if (Number.isNaN(data.getTime())) return '';
+  const dia = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const diferenca = Math.round((dia(agora) - dia(data)) / 86400000);
+  const hora = new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit' }).format(data);
+  if (diferenca === 0) return `Hoje, ${hora}`;
+  if (diferenca === 1) return `Ontem, ${hora}`;
+  return formatDateTime(valor);
 }
 
 function Voltar({ onClick }) {
@@ -73,8 +86,8 @@ function Conversa({ chat, voltar }) {
         <div>
           <h1 className="tl-titulo">Conversa com o suporte</h1>
           <p className="tl-sub">Quem responde é a equipe do InstalarPro. A resposta chega aqui e nas notificações.</p>
+          {estado ? <p className="sp-conversa-estado"><span className="tl-etiqueta" data-tom={estado.tom}>{estado.rotulo}</span></p> : null}
         </div>
-        {estado ? <span className="tl-etiqueta sp-conversa-estado" data-tom={estado.tom}>{estado.rotulo}</span> : null}
       </header>
 
       {error ? (
@@ -101,9 +114,9 @@ function Conversa({ chat, voltar }) {
           ) : (
             messages.map((message) => (
               <article className={message.is_from_admin ? 'sp-msg' : 'sp-msg sp-msg--eu'} key={message.id}>
-                <p className="sp-msg-quem">{message.is_from_admin ? 'Suporte InstalarPro' : 'Você'}</p>
+                <p className={message.is_from_admin ? 'sp-msg-quem' : 'tl-so-leitor'}>{message.is_from_admin ? 'Suporte InstalarPro' : 'Você'}</p>
                 <p className="sp-msg-texto">{message.body}</p>
-                <time className="sp-msg-hora" dateTime={message.created_at}>{formatDateTime(message.created_at)}</time>
+                <time className="sp-msg-hora" dateTime={message.created_at}>{quando(message.created_at)}</time>
               </article>
             ))
           )}
@@ -216,6 +229,7 @@ function Ideias({ ideas, voltar }) {
 export default function SupportCentral({ view, changeView, chat, ideas }) {
   const [busca, setBusca] = useState('');
   const [assunto, setAssunto] = useState('');
+  const [todas, setTodas] = useState(false);
   const termo = semAcento(busca.trim());
   const perguntas = useMemo(() => PERGUNTAS.filter((item) => {
     if (termo) return semAcento(`${item.pergunta} ${item.resposta}`).includes(termo);
@@ -229,6 +243,8 @@ export default function SupportCentral({ view, changeView, chat, ideas }) {
   const estado = temConversa ? estadoDaConversa(chat.conversation, chat.messages) : null;
   const ultima = temConversa ? chat.messages.at(-1) : null;
   const assuntoAtual = ASSUNTOS.find((item) => item.id === assunto);
+  const recolhidas = !termo && !assunto && !todas && perguntas.length > PRIMEIRAS;
+  const visiveis = recolhidas ? perguntas.slice(0, PRIMEIRAS) : perguntas;
   const ideiasAbertas = ideas.items.filter((item) => ['new', 'reviewing', 'planned'].includes(item.status)).length;
 
   return (
@@ -248,7 +264,7 @@ export default function SupportCentral({ view, changeView, chat, ideas }) {
           <button className="tl-cartao sp-atendimento" onClick={() => changeView('conversa')} type="button">
             <span className="sp-atendimento-topo">
               <span className="tl-etiqueta" data-tom={estado.tom}>{estado.rotulo}</span>
-              <time className="tl-apoio" dateTime={ultima.created_at}>{formatDateTime(ultima.created_at)}</time>
+              <time className="tl-apoio" dateTime={ultima.created_at}>{quando(ultima.created_at)}</time>
             </span>
             <span className="sp-atendimento-texto"><b>{ultima.is_from_admin ? 'Suporte: ' : 'Você: '}</b>{ultima.body}</span>
             <span className="tl-link sp-atendimento-acao">Abrir conversa<Icone nome="seta" tamanho={18} /></span>
@@ -280,7 +296,7 @@ export default function SupportCentral({ view, changeView, chat, ideas }) {
         </div>
         {perguntas.length ? (
           <div className="tl-cartao tl-cartao--linhas">
-            {perguntas.map((item) => (
+            {visiveis.map((item) => (
               <details className="tl-acordeao" key={item.id}>
                 <summary>{item.pergunta}<Icone nome="baixo" tamanho={18} /></summary>
                 <div className="tl-acordeao-corpo">
@@ -289,6 +305,13 @@ export default function SupportCentral({ view, changeView, chat, ideas }) {
                 </div>
               </details>
             ))}
+            {recolhidas ? (
+              <button className="tl-linha sp-ver-todas" onClick={() => setTodas(true)} type="button">
+                <span className="tl-linha-texto"><strong>Ver todas as perguntas</strong></span>
+                <span className="tl-apoio">{perguntas.length}</span>
+                <Icone className="tl-seta" nome="baixo" tamanho={18} />
+              </button>
+            ) : null}
           </div>
         ) : (
           <div className="tl-estado" data-estado="vazio">
