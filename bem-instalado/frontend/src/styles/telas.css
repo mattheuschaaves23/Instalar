@@ -335,3 +335,255 @@ html:root body .tl-pagina .tl-so-leitor {
 html:root body .dashboard-reference-layout .empty-state {
   color: var(--rd-muted);
 }
+
+/* ===== Pecas compartilhadas da rodada 3 (07/12/2026): busca, campo, acordeao, avatar, etiqueta, voltar ===== */
+
+/* Busca: um campo so, icone a esquerda */
+html:root body .tl-pagina .tl-busca {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 1px solid var(--rd-border-input);
+  border-radius: 12px;
+  background: var(--rd-surface);
+  color: var(--rd-muted);
+}
+
+html:root body .tl-pagina .tl-busca:focus-within {
+  outline: 2px solid var(--rd-accent-text);
+  outline-offset: 2px;
+}
+
+html:root body .tl-pagina .tl-busca input {
+  flex: 1;
+  min-width: 0;
+  height: 46px;
+  padding: 0;
+  border: 0 !important;
+  outline: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+  color: var(--rd-text);
+  font: inherit;
+  font-size: 16px;
+}
+
+html:root body .tl-pagina .tl-busca input::placeholder,
+html:root body .tl-pagina .tl-campo :is(input, textarea)::placeholder {
+  color: var(--rd-muted);
+  opacity: 1;
+}
+
+/* Campo de formulario: rotulo em cima, 16 px para o teclado do celular nao dar zoom */
+html:root body .tl-pagina .tl-campo {
+  display: grid;
+  gap: 6px;
+}
+
+html:root body .tl-pagina .tl-campo > :is(label, .tl-rotulo) {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  color: var(--rd-text);
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+html:root body .tl-pagina .tl-campo :is(input, textarea, select) {
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 14px;
+  border: 1px solid var(--rd-border-input) !important;
+  border-radius: 12px !important;
+  background: var(--rd-surface) !important;
+  box-shadow: none !important;
+  color: var(--rd-text);
+  font: inherit;
+  font-size: 16px;
+  line-height: 22px;
+}
+
+html:root body .tl-pagina .tl-campo textarea {
+  min-height: 96px;
+  resize: vertical;
+}
+
+/* Secao: titulo de bloco + conteudo, mesmo respiro em todas as telas */
+html:root body .tl-pagina .tl-secao {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+html:root body .tl-pagina .tl-secao-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 32px;
+}
+
+html:root body .tl-pagina .tl-link {
+  color: var(--rd-accent-text);
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+  text-decoration: none;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+/* Cartao que so guarda linhas: sem respiro vertical, as linhas ja tem o delas */
+html:root body .tl-pagina .tl-cartao--linhas {
+  padding: 4px 16px;
+}
+
+html:root body .tl-pagina button.tl-linha {
+  width: 100%;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+html:root body .tl-pagina .tl-linha > .tl-linha-icone {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--rd-tag-bg);
+  color: var(--rd-text);
+}
+
+/* Acordeao: pergunta na linha, resposta abre embaixo */
+html:root body .tl-pagina .tl-acordeao {
+  border-top: 1px solid var(--rd-border);
+}
+
+html:root body .tl-pagina .tl-acordeao:first-child {
+  border-top: 0;
+}
+
+html:root body .tl-pagina .tl-acordeao > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 56px;
+  padding: 12px 0;
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 600;
+  color: var(--rd-text);
+  cursor: pointer;
+  list-style: none;
+}
+
+html:root body .tl-pagina .tl-acordeao > summary::-webkit-details-marker {
+  display: none;
+}
+
+html:root body .tl-pagina .tl-acordeao > summary > .tl-icone {
+  color: var(--rd-muted);
+  transition: transform 0.15s ease;
+}
+
+html:root body .tl-pagina .tl-acordeao[open] > summary > .tl-icone {
+  transform: rotate(180deg);
+}
+
+html:root body .tl-pagina .tl-acordeao-corpo {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  padding: 0 0 16px;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--rd-muted);
+}
+
+/* Avatar de iniciais */
+html:root body .tl-pagina .tl-avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  background: var(--rd-accent-soft);
+  color: var(--rd-accent-text);
+  font-size: 14px;
+  line-height: 1;
+  font-weight: 700;
+}
+
+/* Etiqueta de estado */
+html:root body .tl-pagina .tl-etiqueta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 24px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--rd-tag-bg);
+  color: var(--rd-tag);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+html:root body .tl-pagina .tl-etiqueta[data-tom='bom'] { background: var(--rd-success-bg); color: var(--rd-success); }
+html:root body .tl-pagina .tl-etiqueta[data-tom='atencao'] { background: var(--rd-warning-bg); color: var(--rd-warning); }
+html:root body .tl-pagina .tl-etiqueta[data-tom='ruim'] { background: var(--rd-danger-bg); color: var(--rd-danger); }
+html:root body .tl-pagina .tl-etiqueta[data-tom='marca'] { background: var(--rd-accent-soft); color: var(--rd-accent-text); }
+
+/* Voltar: no topo de uma tela de segundo nivel */
+html:root body .tl-pagina .tl-voltar {
+  justify-self: start;
+  margin: -8px 0 -12px -12px;
+  padding: 0 12px 0 8px;
+}
+
+html:root body .tl-pagina .tl-voltar > .tl-icone {
+  transform: rotate(180deg);
+}
+
+/* Chips de filtro em uma linha que rola de lado */
+html:root body .tl-pagina .tl-chips {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  margin: 0 -16px;
+  padding: 2px 16px;
+  scrollbar-width: none;
+}
+
+html:root body .tl-pagina .tl-chips::-webkit-scrollbar { display: none; }
+
+html:root body .tl-pagina .tl-chip {
+  appearance: none;
+  flex: none;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--rd-border);
+  border-radius: 999px;
+  background: var(--rd-surface);
+  color: var(--rd-text);
+  font: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+html:root body .tl-pagina .tl-chip[aria-pressed='true'] {
+  border-color: var(--rd-text);
+  background: var(--rd-text);
+  color: var(--rd-surface);
+}

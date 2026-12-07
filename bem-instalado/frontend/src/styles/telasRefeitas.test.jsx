@@ -203,7 +203,7 @@ describe('Assinatura', () => {
     const { container } = abrir(<Subscription />);
     await waitFor(() => expect(api.get).toHaveBeenCalledWith('/subscriptions'));
     const planos = within(screen.getByRole('region', { name: 'Comparação de planos' }));
-    expect(planos.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Grátis', 'Pro']);
+    expect(planos.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Pro', 'Grátis']);
     expect(container.querySelectorAll('.tl-botao--primario')).toHaveLength(1);
     expect(planos.getByRole('button', { name: 'Ativar o Pro' })).toBeTruthy();
     expect(planos.getByText('Plano atual')).toBeTruthy();

@@ -31,6 +31,11 @@ function RatingStars({ value, tamanho = 16 }) {
   );
 }
 
+function iniciais(nome) {
+  const partes = String(nome || '').trim().split(/\s+/).filter(Boolean);
+  return ((partes[0]?.[0] || '') + (partes.length > 1 ? partes.at(-1)[0] : '')).toLocaleUpperCase('pt-BR') || 'C';
+}
+
 function formatPercent(value) {
   const amount = Number(value || 0);
   return `${amount > 0 ? '+' : ''}${amount}%`;
@@ -241,7 +246,7 @@ export default function ReviewsDashboard() {
             <div className="av-nota-lado">
               {rating ? <RatingStars tamanho={22} value={rating.value} /> : null}
               <span className="av-nota-rotulo">
-                {rating ? `${rating.isInitial ? 'Nota inicial' : 'Nota média'} · ${rating.reviewsLabel} de clientes` : 'Nota indisponível'}
+                {rating ? `${rating.isInitial ? 'Nota inicial' : 'Nota média'} · ${rating.reviewsLabel}` : 'Nota indisponível'}
               </span>
             </div>
           </div>
@@ -297,7 +302,7 @@ export default function ReviewsDashboard() {
 
       <section aria-labelledby="av-lista-titulo" className="av-historico">
         <div className="av-historico-topo">
-          <h2 className="tl-bloco-titulo" id="av-lista-titulo">Comentários dos clientes</h2>
+          <h2 className="tl-bloco-titulo" id="av-lista-titulo">{semAvaliacoes ? 'Comentários dos clientes' : `Comentários (${reviews.length})`}</h2>
           {isPro && !semAvaliacoes ? (
             <button aria-controls="av-filtros" aria-expanded={filtersOpen} className="tl-botao tl-botao--pequeno" onClick={() => setFiltersOpen(!filtersOpen)} type="button">
               <Icone nome="filtro" tamanho={18} />
@@ -317,23 +322,30 @@ export default function ReviewsDashboard() {
         ) : null}
 
         {filteredReviews.length ? (
-          <ul className="av-lista">
-            {filteredReviews.map((review) => (
-              <li className="tl-cartao av-item" key={review.id || `${review.reviewer_name}-${review.created_at}`}>
-                <div className="av-item-topo">
-                  <div className="av-item-quem">
-                    <strong className="av-item-nome">{review.reviewer_name || 'Cliente verificado'}</strong>
-                    <span className="tl-apoio">{review.reviewer_region || 'Região não informada'} <span aria-hidden="true">·</span> <time dateTime={review.created_at}>{formatShortDate(review.created_at)}</time></span>
+          <ul className="tl-cartao av-lista">
+            {filteredReviews.map((review) => {
+              const nome = review.reviewer_name || 'Cliente verificado';
+              return (
+                <li className="av-item" key={review.id || `${review.reviewer_name}-${review.created_at}`}>
+                  <div className="av-item-topo">
+                    <span aria-hidden="true" className="tl-avatar">{iniciais(nome)}</span>
+                    <div className="av-item-quem">
+                      <strong className="av-item-nome">{nome}</strong>
+                      <span className="tl-apoio">{review.reviewer_region || 'Região não informada'}</span>
+                    </div>
+                    <ReviewMenu nome={nome}>
+                      <ModerationActions targetType="review" targetId={review.id} authenticated
+                        canBlock={Boolean(review.can_block_author)} onBlocked={() => { toast.success('Conta bloqueada.'); void loadReviews({ silent: true }); }} />
+                    </ReviewMenu>
                   </div>
-                  <ReviewMenu nome={review.reviewer_name || 'Cliente verificado'}>
-                    <ModerationActions targetType="review" targetId={review.id} authenticated
-                      canBlock={Boolean(review.can_block_author)} onBlocked={() => { toast.success('Conta bloqueada.'); void loadReviews({ silent: true }); }} />
-                  </ReviewMenu>
-                </div>
-                <RatingStars tamanho={18} value={review.rating} />
-                <p className={review.comment ? 'av-item-texto' : 'av-item-texto is-vazio'}>{review.comment || 'Avaliação enviada sem comentário adicional.'}</p>
-              </li>
-            ))}
+                  <p className="av-item-nota">
+                    <RatingStars tamanho={16} value={review.rating} />
+                    <time className="tl-apoio" dateTime={review.created_at}>{formatShortDate(review.created_at)}</time>
+                  </p>
+                  <p className={review.comment ? 'av-item-texto' : 'av-item-texto is-vazio'}>{review.comment || 'Avaliação enviada sem comentário adicional.'}</p>
+                </li>
+              );
+            })}
           </ul>
         ) : semAvaliacoes ? (
           <div className="tl-estado" data-estado="vazio">

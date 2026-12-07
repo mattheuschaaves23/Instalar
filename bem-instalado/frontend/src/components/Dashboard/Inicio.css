@@ -265,3 +265,41 @@ html:root body .ini-pagina .ini-bloco-topo > :is(a, label) {
   flex: none;
   white-space: nowrap;
 }
+
+/* Rodada 3 (07/12/2026): data em bloco nas proximas instalacoes e plano em linha discreta, sem caixa. */
+html:root body .ini-pagina .ini-data {
+  flex: none;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  width: 44px;
+  height: 48px;
+  border-radius: 12px;
+  background: var(--rd-accent-soft);
+  color: var(--rd-accent-text);
+}
+
+html:root body .ini-pagina .ini-data b {
+  font-size: 17px;
+  line-height: 20px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+html:root body .ini-pagina .ini-data small {
+  font-size: 12px;
+  line-height: 14px;
+  font-weight: 600;
+  text-transform: lowercase;
+}
+
+html:root body .ini-pagina .ini-agenda li {
+  align-items: center;
+}
+
+html:root body .ini-pagina .ini-plano {
+  padding: 0 4px;
+  border: 0;
+  border-radius: 0;
+  gap: 8px 24px;
+}

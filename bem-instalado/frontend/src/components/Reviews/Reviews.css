@@ -339,3 +339,38 @@ html:root body .av-pagina .av-menu .ip-ms-feedback {
   html:root body .av-pagina > .av-historico { grid-column: 2; }
   html:root body .av-pagina > .tl-plano-linha { grid-column: 2; }
 }
+
+/* Rodada 3 (07/12/2026): lista unica com divisoria, como nas avaliacoes da Google Play e do Airbnb:
+   avatar + nome + menu; estrelas e data na mesma linha; texto. */
+html:root body .av-pagina .av-lista {
+  gap: 0;
+  padding: 0 16px;
+}
+
+html:root body .av-pagina .av-item {
+  gap: 8px;
+  padding: 16px 0;
+  border-top: 1px solid var(--rd-border);
+}
+
+html:root body .av-pagina .av-item:first-child {
+  border-top: 0;
+}
+
+html:root body .av-pagina .av-item-topo {
+  align-items: center;
+}
+
+html:root body .av-pagina .av-item-quem {
+  flex: 1;
+  gap: 0;
+}
+
+html:root body .av-pagina .av-item-nome {
+  font-size: 15px;
+  line-height: 20px;
+}
+
+html:root body .av-pagina .av-item-topo .av-mais {
+  margin: -4px -10px -4px 0;
+}

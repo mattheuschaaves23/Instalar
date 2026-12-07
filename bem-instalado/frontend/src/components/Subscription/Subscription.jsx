@@ -87,9 +87,7 @@ function UsageMeter({ label, limit, used }) {
       >
         <i style={{ width: `${percent}%` }} />
       </div>
-      {noLimite
-        ? <p className="tl-status" data-tom="atencao"><Icone nome="aviso" tamanho={16} />Limite do plano atingido</p>
-        : <p className="tl-apoio">{normalizedLimit === null ? 'Sem limite neste plano' : `${normalizedLimit - normalizedUsed === 1 ? 'Resta' : 'Restam'} ${normalizedLimit - normalizedUsed}`}</p>}
+      {noLimite ? <p className="tl-status" data-tom="atencao"><Icone nome="aviso" tamanho={16} />Limite do plano atingido</p> : null}
     </li>
   );
 }
@@ -397,8 +395,7 @@ export default function Subscription() {
     <section className="tl-pagina pl-pagina">
       <header className="tl-cabecalho pl-cabecalho">
         <div>
-          <p className="pl-sobre">Planos InstalarPro</p>
-          <h1 className="tl-titulo">Comece grátis. <span>Cresça no seu ritmo.</span></h1>
+          <h1 className="tl-titulo">Assinatura</h1>
           {isStoreApp ? (
             <p className="tl-sub">Veja o seu plano e quanto você já usou neste mês.</p>
           ) : (
@@ -419,25 +416,9 @@ export default function Subscription() {
 
       {pendingSection}
 
-      <section aria-label="Comparação de planos" className="pl-planos">
-        <article className={`tl-cartao pl-plano ${!isPro ? 'is-current' : ''}`}>
-          <header className="pl-plano-topo">
-            <div>
-              <h2 className="pl-plano-nome">Grátis</h2>
-              <p className="tl-apoio">Para começar</p>
-            </div>
-            {!isPro ? <span className="pl-etiqueta">Plano atual</span> : null}
-          </header>
-          <p className="pl-preco">
-            <strong>R$ 0</strong>
-            <span>para sempre</span>
-          </p>
-          <p className="pl-descricao">
-            O necessário para receber oportunidades e organizar os primeiros serviços.
-          </p>
-          <FeatureList items={FREE_ITEMS} />
-        </article>
+      {usageSection}
 
+      <section aria-label="Comparação de planos" className="pl-planos">
         <article className={`tl-cartao pl-plano pl-plano--pro ${isPro ? 'is-current' : ''}`}>
           <header className="pl-plano-topo">
             <div>
@@ -503,9 +484,26 @@ export default function Subscription() {
             </div>
           ) : null}
         </article>
+
+        <article className={`tl-cartao pl-plano pl-plano--gratis ${!isPro ? 'is-current' : ''}`}>
+          <header className="pl-plano-topo">
+            <div>
+              <h2 className="pl-plano-nome">Grátis</h2>
+              <p className="tl-apoio">Para começar</p>
+            </div>
+            {!isPro ? <span className="pl-etiqueta">Plano atual</span> : null}
+          </header>
+          <p className="pl-preco">
+            <strong>R$ 0</strong>
+            <span>para sempre</span>
+          </p>
+          <p className="pl-descricao">
+            O necessário para receber oportunidades e organizar os primeiros serviços.
+          </p>
+          <FeatureList items={FREE_ITEMS} />
+        </article>
       </section>
 
-      {usageSection}
 
       {!isStoreApp && subscription?.provider_error ? (
         <div className="tl-estado pl-erro" data-estado="erro" role="alert">

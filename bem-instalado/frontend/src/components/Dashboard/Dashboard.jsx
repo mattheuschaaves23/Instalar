@@ -362,7 +362,7 @@ function DashboardContent({ primeiroNome }) {
             <ul className="ini-agenda">
               {overview.upcoming.map((item) => (
                 <li key={item.id}>
-                  <Icone className="ini-linha-icone" nome="agenda" />
+                  <DataBloco data={item.date} />
                   <span><time dateTime={item.date}>{appointmentLabel(item.date)}</time><span className="tl-apoio">{item.client_name || 'Cliente não informado'}</span></span>
                 </li>
               ))}
@@ -434,11 +434,23 @@ function DashboardContent({ primeiroNome }) {
             ) : null}
             <p className="tl-apoio">Gráficos no plano Pro: veja a evolução das vendas e a situação das suas propostas em gráficos.</p>
           </div>
-          <Link className="tl-botao tl-botao--pequeno" to="/subscription">{planLinkLabel('Ver plano Pro')}</Link>
+          <Link className="tl-link" to="/subscription">{planLinkLabel('Ver plano Pro')}</Link>
         </aside>
       )}
 
     </section>
+  );
+}
+
+// Dia e mes em bloco, como nas agendas de app de servico: o olho acha a data antes de ler a linha.
+function DataBloco({ data }) {
+  const dia = new Date(data);
+  if (Number.isNaN(dia.getTime())) return <Icone className="ini-linha-icone" nome="agenda" />;
+  return (
+    <span aria-hidden="true" className="ini-data">
+      <b>{dia.getDate()}</b>
+      <small>{new Intl.DateTimeFormat('pt-BR', { month: 'short' }).format(dia).replace('.', '')}</small>
+    </span>
   );
 }
 
