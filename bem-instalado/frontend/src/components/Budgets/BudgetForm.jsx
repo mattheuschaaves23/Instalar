@@ -8,6 +8,7 @@ import PlanUsage from '../Subscription/PlanUsage';
 import ClientForm from '../Clients/ClientForm';
 import BudgetClientChoice from './BudgetClientChoice';
 import QuoteProductCatalog from './QuoteProductCatalog';
+import BrandWordmark from '../Layout/BrandWordmark';
 import { notifyPanelBadgeCountsChanged } from '../Layout/panelBadgeCounts';
 import { installmentInfo, installmentConditionsLabel } from '../../../../shared/installmentTerms.mjs';
 import productLimits from '../../../../shared/quoteProducts.json';
@@ -692,17 +693,18 @@ function BudgetEditor({ draft = null, draftId = null, original = null }) {
 
   const payMethod = (method) => {
     const options = upfrontPaymentTerms[method.id];
+    const isPix = method.id === 'pix';
     return (
       <div className="quote-pay-method" key={method.id}>
-        <label className="quote-check">
+        {isPix ? <span className="quote-pay-pix">Pix</span> : <label className="quote-check">
           <input checked={options.enabled} onChange={(event) => updateUpfrontPaymentTerm(method.id, 'enabled', event.target.checked)} type="checkbox" />
           <span>{method.label}</span>
-        </label>
+        </label>}
         {options.enabled && (
-          <label className="quote-field">
-            <span>Desconto no {method.label} (%)</span>
-            <input inputMode="decimal" max="100" min="0" onChange={(event) => updateUpfrontPaymentTerm(method.id, 'discount', event.target.value)} step="0.01" type="number" value={options.discount} />
-          </label>
+          <div className="quote-affix quote-pay-discount">
+            <input aria-label={isPix ? 'Desconto no Pix' : `Desconto: ${method.label}`} inputMode="decimal" max="100" min="0" onChange={(event) => updateUpfrontPaymentTerm(method.id, 'discount', event.target.value)} step="0.01" type="number" value={options.discount} />
+            <span aria-hidden="true">%</span>
+          </div>
         )}
       </div>
     );
@@ -730,7 +732,7 @@ function BudgetEditor({ draft = null, draftId = null, original = null }) {
     <section className="quote-wizard">
       <form className="quote-wizard-form" data-client-picker={activeStep === 1 && !draft ? '' : undefined} onSubmit={handleSubmit} ref={formRef}>
         <header className="quote-topbar">
-          <Link aria-label="InstalarPro: voltar aos orçamentos" className="quote-wordmark" to="/budgets">Instalar<span>Pro</span></Link>
+          <Link aria-label="InstalarPro: voltar aos orçamentos" className="quote-wordmark" to="/budgets"><BrandWordmark size="sm" /></Link>
           <span className="quote-topbar-title">{draft ? 'Completar orçamento' : original ? `Editar orçamento #${original.id}` : 'Novo orçamento'}</span>
         </header>
 
@@ -923,24 +925,22 @@ function BudgetEditor({ draft = null, draftId = null, original = null }) {
                     <div className="quote-payment-top">
                       <label className="quote-check"><input checked={upfrontPaymentTerms.pix.enabled} onChange={(event) => updateUpfrontPaymentTerm('pix', 'enabled', event.target.checked)} type="checkbox" />Pix</label>
                       <label className="quote-check"><input checked={installmentEnabled} onChange={(event) => setInstallmentEnabled(event.target.checked)} type="checkbox" />Aceitar parcelamento</label>
-                      {installmentEnabled && <label className="quote-field"><span className="quote-sr-only">Máximo de parcelas</span><select onChange={(event) => {
+                    </div>
+                    {installmentEnabled && <div className="quote-installment-fields">
+                      <label className="quote-field"><span>Máximo de parcelas</span><select onChange={(event) => {
                         const count = Number(event.target.value);
                         setInstallmentsCount(count);
                         setInterestFreeInstallments((current) => current === installmentsCount ? count : Math.min(current, count));
-                      }} value={installmentsCount}>{INSTALLMENT_OPTIONS.map((option) => <option key={option} value={option}>{option}x{option === installmentsCount && normalizedInterestFreeInstallments === option ? ' sem juros' : ''}</option>)}</select></label>}
-                    </div>
+                      }} value={installmentsCount}>{INSTALLMENT_OPTIONS.map((option) => <option key={option} value={option}>{option}x</option>)}</select></label>
+                      <label className="quote-field"><span>Sem juros até</span><select onChange={(event) => setInterestFreeInstallments(Number(event.target.value))} value={normalizedInterestFreeInstallments}>{INTEREST_FREE_INSTALLMENT_OPTIONS.filter((option) => option <= installmentsCount).map((option) => <option key={option} value={option}>{option}x</option>)}</select></label>
+                      <p className="quote-help">{installmentConditionsLabel(installmentPreview)}</p>
+                    </div>}
                     <details className="quote-payment-detail" onInvalidCapture={(event) => { event.currentTarget.open = true; }}>
                       <summary>Mais opções de pagamento</summary>
                       <div className="quote-pay-options">
-                        {upfrontPaymentTerms.pix.enabled && <label className="quote-field"><span>Desconto no Pix (%)</span><input aria-label="Desconto no Pix" inputMode="decimal" max="100" min="0" onChange={(event) => updateUpfrontPaymentTerm('pix', 'discount', event.target.value)} step="0.01" type="number" value={upfrontPaymentTerms.pix.discount} /></label>}
-                        {UPFRONT_PAYMENT_METHODS.filter((method) => method.id !== 'pix').map(payMethod)}
+                        <div className="quote-pay-head" aria-hidden="true"><span>À vista</span><span>Desconto</span></div>
+                        {UPFRONT_PAYMENT_METHODS.filter((method) => method.id !== 'pix' || upfrontPaymentTerms.pix.enabled).map(payMethod)}
                       </div>
-                      {installmentEnabled && (
-                        <div className="quote-removal-fields">
-                          <label className="quote-field"><span>Sem juros até</span><select onChange={(event) => setInterestFreeInstallments(Number(event.target.value))} value={normalizedInterestFreeInstallments}>{INTEREST_FREE_INSTALLMENT_OPTIONS.filter((option) => option <= installmentsCount).map((option) => <option key={option} value={option}>{option}x</option>)}</select></label>
-                        </div>
-                      )}
-                      {installmentEnabled && <p className="quote-help">{installmentConditionsLabel(installmentPreview)}</p>}
                       {upfrontPaymentTerms.pix.enabled && pixDiscountPercent > 0 && <p className="quote-help">Pix: {formatCurrency(pixPreviewValue)} com {pixDiscountPercent}% de desconto.</p>}
                     </details>
                   </section>

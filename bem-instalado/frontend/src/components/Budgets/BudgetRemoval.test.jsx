@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import BudgetForm from './BudgetForm';
@@ -30,6 +30,27 @@ afterEach(cleanup);
 const change = (name, value) => fireEvent.change(screen.getByLabelText(name, { exact: true }), { target: { value } });
 const click = (name) => fireEvent.click(screen.getByRole('button', { name, exact: true }));
 const selectMode = (name = /^Por rolo/) => fireEvent.click(screen.getByRole('button', { name }));
+
+it('organiza os tipos de cobrança em ordem e mantém os controles de pagamento funcionando', async () => {
+  render(<MemoryRouter><BudgetForm /></MemoryRouter>);
+  fireEvent.click(await screen.findByRole('radio', { name: 'Cliente QA' }));
+  click('Continuar para o cálculo');
+  const choices = within(screen.getByRole('region', { name: 'Tipo de cobrança' })).getAllByRole('button');
+  expect(choices.map((choice) => choice.querySelector('strong').textContent)).toEqual(['Produtos', 'Por rolo', 'Por m²']);
+  selectMode();
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Aceitar parcelamento' }));
+  change('Máximo de parcelas', '5');
+  change('Sem juros até', '2');
+  expect(screen.getByText(/Sem juros até 2x/)).toBeTruthy();
+  const paymentOptions = screen.getByText('Mais opções de pagamento');
+  fireEvent.click(paymentOptions);
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Pix', exact: true }));
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Boleto', exact: true }));
+  change('Desconto no Pix', '5');
+  change('Desconto: Boleto', '2');
+  expect(screen.getByLabelText('Desconto no Pix').value).toBe('5');
+  expect(screen.getByLabelText('Desconto: Boleto').value).toBe('2');
+});
 
 it('calcula por m² pela área informada, sem exigir largura e altura ou um valor fechado', async () => {
   api.post.mockResolvedValue({ data: { id: 55 } });
