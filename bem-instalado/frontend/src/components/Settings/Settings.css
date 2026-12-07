@@ -181,3 +181,79 @@
   .settings-v2__row-value { font-size: 12px; }
   .settings-v2__delete-form > div { grid-template-columns: minmax(0,1fr); }
 }
+
+/* ===== Rodada 3, lote 3 (07/12/2026): Configuracoes como lista agrupada =====
+   Referencia de layout: tela de Ajustes do celular (Android/iOS) e Configuracoes do WhatsApp:
+   grupos com titulo pequeno, linhas com icone, valor atual a direita e seta; cada linha abre a sua pagina.
+   No celular as abas de cima repetiam a lista: somem, e cada pagina interna ganha um "Voltar". */
+html:root body .settings-v2 .settings-v2__voltar {
+  display: none;
+}
+
+html:root body .settings-v2 .settings-v2__grupo h2 {
+  font-size: 13px !important;
+  line-height: 18px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.02em !important;
+  color: var(--rd-muted) !important;
+}
+
+html:root body .settings-v2 .settings-v2__row-icon {
+  background: var(--rd-tag-bg) !important;
+  color: var(--rd-text) !important;
+}
+
+html:root body .settings-v2 .settings-v2__row strong {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+html:root body .settings-v2 .settings-v2__row-value {
+  font-size: 15px;
+  color: var(--rd-muted);
+}
+
+html:root body .settings-v2 .settings-v2__restaurar {
+  justify-self: start;
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--rd-accent-text);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+@media (max-width: 1023px) {
+  html:root body .settings-v2 .settings-v2__tabs {
+    display: none;
+  }
+
+  html:root body .settings-v2:not([data-aba='geral']) .settings-v2__heading {
+    display: none;
+  }
+
+  html:root body .settings-v2 .settings-v2__voltar {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    justify-self: start;
+    color: var(--rd-text);
+    font-size: 15px;
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  html:root body .settings-v2 .settings-v2__voltar svg {
+    transform: rotate(180deg);
+  }
+
+  html:root body .settings-v2 .settings-v2__panel {
+    border: 0;
+    border-radius: 16px;
+    background: var(--rd-surface);
+    box-shadow: var(--rd-shadow);
+  }
+}

@@ -470,3 +470,131 @@ html:root body .profile-tutorial-backdrop .gold-button {
   background: var(--rd-accent);
   color: var(--rd-on-accent);
 }
+
+/* ===== Editor do perfil (rodada 3, lote 3 - 07/12/2026) =====
+   Referencia de layout: "Editar perfil" de app social (Instagram, LinkedIn): voltar e titulo no topo, secoes em uma
+   linha de abas, campos com rotulo normal (nao caixa alta) e salvar sempre a mao no pe da tela. */
+html:root body .profile-editor-page .profile-editor-heading h1 {
+  font-family: var(--fonte-ui);
+  font-size: 24px;
+  line-height: 32px;
+  font-weight: 700;
+  letter-spacing: 0;
+  color: var(--rd-text);
+}
+
+html:root body .profile-editor-page .profile-editor-heading p {
+  margin-top: 4px;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--rd-muted);
+}
+
+html:root body .profile-editor-page .profile-editor-ajuda {
+  flex: none;
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--rd-accent-text);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+html:root body .profile-editor-page .profile-editor-fields :is(label > span:first-child, legend, .field-label) {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--rd-text);
+}
+
+@media (max-width: 899px) {
+  html:root body .profile-editor-page .profile-editor-heading {
+    align-items: flex-start;
+  }
+
+  html:root body .profile-editor-page .profile-edit-sections {
+    display: flex;
+    gap: 0;
+    padding: 0;
+    border: 0;
+    border-bottom: 1px solid var(--rd-border);
+    border-radius: 0;
+    background: none;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  html:root body .profile-editor-page .profile-edit-sections button {
+    flex: none;
+    min-height: 48px;
+    padding: 0 12px;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    border-radius: 0;
+    background: none;
+    color: var(--rd-muted);
+    font-size: 15px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  html:root body .profile-editor-page .profile-edit-sections button svg {
+    display: none;
+  }
+
+  html:root body .profile-editor-page .profile-edit-sections button.is-current {
+    border-bottom-color: var(--rd-accent);
+    background: none;
+    color: var(--rd-text);
+  }
+
+  html:root body .profile-editor-page .profile-editor-form {
+    border: 0;
+    border-radius: 16px;
+    background: var(--rd-surface);
+    box-shadow: var(--rd-shadow);
+  }
+
+  html:root body .profile-editor-page .profile-editor-footer {
+    position: fixed;
+    left: 16px;
+    right: 16px;
+    bottom: calc(80px + env(safe-area-inset-bottom));
+    z-index: 5;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 8px;
+    padding: 8px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--rd-surface);
+    box-shadow: 0 4px 16px rgba(22, 21, 19, 0.16);
+  }
+
+  html:root body .profile-editor-page .profile-editor-form {
+    padding-bottom: 80px;
+  }
+
+  html:root body .profile-editor-page .profile-editor-footer :is(.ghost-button, .gold-button) {
+    min-height: 44px;
+    border-radius: 999px;
+  }
+
+  html:root body .profile-editor-page .profile-editor-footer .gold-button {
+    border: 0;
+    background: var(--rd-accent) !important;
+    background-image: none !important;
+    color: var(--rd-on-accent) !important;
+    box-shadow: none !important;
+  }
+}
+
+@media (max-height: 520px) and (max-width: 899px) {
+  html:root body .profile-editor-page .profile-editor-footer {
+    bottom: 8px;
+  }
+}

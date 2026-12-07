@@ -187,3 +187,115 @@ html[data-site-theme] .opp-workspace .marketplace-proposal :is(input, textarea) 
   .opp-plan-usage .ghost-button { font-size: 11px; }
 }
 @media (prefers-reduced-motion: reduce) { .opp-workspace *, .opp-workspace *::before, .opp-workspace *::after { scroll-behavior: auto; transition: none; animation: none; } }
+
+/* ===== Rodada 3, lote 3 (07/12/2026): menos controles antes do primeiro pedido =====
+   Eram 7 (dois botoes, tres abas, busca, regiao, filtros, uso do plano, ordenacao). Agora no celular:
+   titulo com Atualizar em icone, abas, busca + filtros na mesma linha; a regiao abre junto dos filtros;
+   o uso do plano e o link para clientes ficam depois da lista. */
+html:root body .opp-workspace .opp-rodape {
+  margin: 16px 0 0;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--rd-muted);
+}
+
+html:root body .opp-workspace .opp-rodape a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--rd-accent-text);
+  font-weight: 600;
+}
+
+@media (max-width: 760px) {
+  html:root body .opp-workspace {
+    display: flex;
+    flex-direction: column;
+  }
+
+  html:root body .opp-workspace .opp-heading {
+    flex-wrap: nowrap;
+    align-items: flex-start;
+    justify-content: space-between;
+  }
+
+  html:root body .opp-workspace .opp-atualizar {
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    padding: 0;
+    border-radius: 999px;
+    justify-content: center;
+  }
+
+  html:root body .opp-workspace .opp-atualizar span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  html:root body .opp-workspace .opp-toolbar {
+    grid-template-columns: minmax(0, 1fr) auto !important;
+  }
+
+  html:root body .opp-workspace .opp-toolbar .opp-search {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  html:root body .opp-workspace .opp-toolbar > .opp-secondary {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  html:root body .opp-workspace .opp-toolbar .opp-region {
+    display: none;
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  html:root body .opp-workspace .opp-toolbar:has(> .opp-secondary.is-active) .opp-region,
+  html:root body .opp-workspace .opp-toolbar .opp-region:has(option:checked:not([value=''])) {
+    display: flex;
+  }
+
+  html:root body .opp-workspace .opp-plan-usage {
+    order: 5;
+    margin: 16px 0 0;
+  }
+
+  html:root body .opp-workspace .opp-rodape {
+    order: 6;
+  }
+}
+
+html:root body .dashboard-reference-layout .opp-workspace .opp-rodape a {
+  color: var(--rd-accent-text) !important;
+}
+
+/* Detalhe do pedido: sem foto, uma linha discreta em vez de um bloco cinza de 150 px. */
+html:root body .opp-workspace .opp-cover.opp-cover-empty {
+  display: flex !important;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  min-height: 0 !important;
+  height: auto !important;
+  aspect-ratio: auto !important;
+  padding: 10px 12px !important;
+  border-radius: 12px !important;
+  background: var(--rd-tag-bg) !important;
+  color: var(--rd-muted) !important;
+  font-size: 13px !important;
+}
+
+html:root body .opp-workspace .opp-cover.opp-cover-empty svg {
+  width: 18px;
+  height: 18px;
+}
+
+html:root body .opp-workspace .opp-cover.opp-cover-empty p {
+  margin: 0;
+}

@@ -433,3 +433,120 @@ html:root body .quote-studio :is(.quote-studio-editor, .quote-studio-preview) {
   border-radius: 16px;
   box-shadow: var(--rd-shadow);
 }
+
+/* ===== Rodada 3, lote 3 (07/12/2026): estrutura do editor no celular =====
+   Referencia de layout: geradores de fatura (Zoho Invoice, Invoice Simple): o documento fica a vista enquanto se edita
+   e a acao de salvar/baixar fica sempre a mao. Antes a previa ficava escondida atras de uma aba
+   e o "Salvar modelo" no fim de uma folha longa. */
+html:root body .quote-studio .quote-studio-miniatura-dica {
+  display: none;
+}
+
+html:root body .quote-studio .quote-studio-top .quote-studio-button {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--rd-accent-text);
+}
+
+@media (max-width: 900px) {
+  html:root body .quote-studio .quote-studio-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  html:root body .quote-studio[data-mobile-view='edit'] .quote-studio-preview {
+    display: block;
+    order: -1;
+    padding: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  html:root body .quote-studio[data-mobile-view='edit'] .quote-studio-preview > :not(.quote-studio-desk, .quote-studio-miniatura-dica) {
+    display: none;
+  }
+
+  html:root body .quote-studio[data-mobile-view='edit'] .quote-studio-desk {
+    position: relative;
+    max-height: 190px;
+    padding: 12px 12px 0;
+    border-radius: 16px;
+    overflow: hidden;
+    cursor: pointer;
+  }
+
+  html:root body .quote-studio[data-mobile-view='edit'] .quote-studio-desk .quote-paper {
+    zoom: 0.55;
+    pointer-events: none;
+  }
+
+  html:root body .quote-studio[data-mobile-view='edit'] .quote-studio-desk::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 0;
+    height: 48px;
+    background: linear-gradient(to bottom, transparent, var(--studio-desk));
+  }
+
+  html:root body .quote-studio[data-mobile-view='edit'] .quote-studio-miniatura-dica {
+    display: block;
+    margin: 6px 0 0;
+    text-align: center;
+    font-size: 13px;
+    color: var(--rd-muted);
+  }
+
+  /* Salvar sempre a mao, acima da barra inferior (fixo: o painel corta o "sticky").
+     So para quem pode salvar; no Gratis o botao fica no fim da folha, como estava. */
+  html:root body .quote-studio[data-pro='sim'][data-mobile-view='edit'] .quote-studio-save {
+    position: fixed;
+    left: 16px;
+    right: 16px;
+    bottom: calc(80px + env(safe-area-inset-bottom));
+    z-index: 5;
+    flex-wrap: nowrap;
+    padding: 8px 8px 8px 16px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--rd-surface);
+    box-shadow: 0 4px 16px rgba(22, 21, 19, 0.16);
+  }
+
+  html:root body .quote-studio[data-pro='sim'][data-mobile-view='edit'] .quote-studio-editor {
+    padding-bottom: 72px;
+  }
+
+  html:root body .quote-studio[data-mobile-view='edit'] .quote-studio-desk .quote-paper {
+    width: 100%;
+  }
+}
+
+@media (max-height: 520px) and (max-width: 900px) {
+  html:root body .quote-studio[data-pro='sim'][data-mobile-view='edit'] .quote-studio-save {
+    bottom: 8px;
+  }
+}
+
+@media (max-width: 900px) {
+  html:root body .quote-studio[data-mobile-view='edit'] .quote-studio-preview,
+  html:root body .quote-studio[data-mobile-view='edit'] .quote-studio-desk {
+    width: 100%;
+    max-width: none;
+    box-sizing: border-box;
+  }
+
+  html:root body .quote-studio[data-mobile-view='edit'] .quote-studio-desk .quote-paper {
+    min-width: 0;
+    margin: 0;
+  }
+}
+
+html:root body .dashboard-reference-layout .quote-studio .quote-studio-top .quote-studio-button {
+  border: 0 !important;
+  background: none !important;
+  color: var(--rd-accent-text) !important;
+}

@@ -256,7 +256,7 @@ export default function PdfBranding() {
   }
 
   return (
-    <div className="quote-studio" data-mobile-view={mobileView}>
+    <div className="quote-studio" data-mobile-view={mobileView} data-pro={isPro ? 'sim' : 'nao'}>
       <header className="quote-studio-top">
         <div><h1>PDF profissional</h1><p>Deixe a proposta de instalação com a identidade do seu negócio.</p></div>
         <Link to="/budgets" className="quote-studio-button"><Icon name="file" /> Ver orçamentos</Link>
@@ -385,7 +385,9 @@ export default function PdfBranding() {
             </select>
           </label>
           {exportError && <p className="quote-studio-error" role="alert">{exportError}</p>}
-          <div className="quote-studio-desk">{loading ? <p role="status">Carregando prévia…</p> : <Preview form={preview} owner={owner} sample={previewSample} />}</div>
+          {/* No celular, em "Personalizar", a previa aparece em miniatura no topo; o toque abre a previa inteira. */}
+          <div className="quote-studio-desk" onClick={() => { if (mobileView === 'edit') setMobileView('preview'); }}>{loading ? <p role="status">Carregando prévia…</p> : <Preview form={preview} owner={owner} sample={previewSample} />}</div>
+          <p aria-hidden="true" className="quote-studio-miniatura-dica">Toque para ver a prévia inteira</p>
           <p className="quote-studio-preview-note">O download usa as configurações desta prévia, mesmo antes de salvar.</p>
         </section>
       </div>

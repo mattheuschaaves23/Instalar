@@ -86,30 +86,27 @@ function PreferenceRow({ id, icon, label, value, tone }) {
   </Link>;
 }
 
-function GeneralSettings({ preferences, isAdmin }) {
+// Rodada 3, lote 3: lista agrupada como a tela de Ajustes do celular. Cada linha abre a sua pagina;
+// no celular as abas de cima somem (repetiam a lista) e cada pagina ganha um "Voltar".
+function GeneralSettings({ preferences, isAdmin, onRestore }) {
   return <>
-    <div className="settings-v2__split">
-      <section className="settings-v2__panel"><h2>Preferências</h2>
-        <div className="settings-v2__rows">
-          <PreferenceRow id="tema" icon="theme" label="Tema" value={preferences.theme === 'dark' ? 'Escuro' : 'Claro'} />
-          <PreferenceRow id="espacamento" icon="spacing" tone="purple" label="Espaçamento" value={preferences.density === 'compact' ? 'Compacto' : 'Espaçoso'} />
-          <PreferenceRow id="animacoes" icon="motion" tone="green" label="Animações" value={preferences.motion === 'reduced' ? 'Reduzidas' : 'Suaves'} />
-        </div>
-      </section>
-      <section className="settings-v2__panel"><h2>Neste dispositivo</h2>
-        <div className="settings-v2__autosave">
-          <span className="settings-v2__row-icon" data-icon-tone="green"><SettingsIcon name="check" /></span>
-          <div><h3>Salvo automaticamente</h3><p>As preferências ficam neste navegador.</p></div>
-        </div>
-      </section>
-    </div>
-    <section className="settings-v2__panel"><h2>Privacidade da conta</h2>
+    <section className="settings-v2__panel settings-v2__grupo"><h2>Aparência</h2>
+      <div className="settings-v2__rows">
+        <PreferenceRow id="tema" icon="theme" label="Tema" value={preferences.theme === 'dark' ? 'Escuro' : 'Claro'} />
+        <PreferenceRow id="espacamento" icon="spacing" tone="purple" label="Espaçamento" value={preferences.density === 'compact' ? 'Compacto' : 'Espaçoso'} />
+        <PreferenceRow id="animacoes" icon="motion" tone="green" label="Animações" value={preferences.motion === 'reduced' ? 'Reduzidas' : 'Suaves'} />
+      </div>
+      <p className="settings-v2__small">Salvo automaticamente neste aparelho.</p>
+    </section>
+    <section className="settings-v2__panel settings-v2__grupo"><h2>Conta e privacidade</h2>
       <div className="settings-v2__rows">
         <PreferenceRow id="meus-dados" icon="user" label="Meus dados" />
+        <PreferenceRow id="bloqueios" icon="lock" tone="neutral" label="Contas bloqueadas" />
         <PreferenceRow id="exclusao" icon={isAdmin ? 'lock' : 'trash'} tone="neutral" label="Exclusão da conta"
           value={isAdmin ? 'Protegida no ADM' : undefined} />
       </div>
     </section>
+    <button className="settings-v2__button settings-v2__restaurar" onClick={onRestore} type="button"><SettingsIcon name="reset" size={17} />Restaurar padrão</button>
   </>;
 }
 
@@ -288,14 +285,14 @@ export default function Settings() {
     }
   };
 
-  return <section className="settings-v2">
-    <header className="settings-v2__heading">
-      <div><h1>Configurações</h1><p>Preferências do dispositivo e dados da sua conta.</p></div>
-      {tab === 'geral' ? <button className="settings-v2__button" onClick={restore} type="button"><SettingsIcon name="reset" size={17} />Restaurar padrão</button> : null}
+  return <section className="settings-v2" data-aba={tab}>
+    {tab !== 'geral' ? <Link className="settings-v2__voltar" to="/settings"><SettingsIcon name="arrow" size={17} />Configurações</Link> : null}
+    <header className="settings-v2__heading" data-aba={tab}>
+      <div><h1>Configurações</h1><p>Aparência do painel neste aparelho e dados da sua conta.</p></div>
     </header>
     <SettingsTabs active={tab} />
     <div className="settings-v2__content">
-      {tab === 'geral' ? <GeneralSettings preferences={preferences} isAdmin={isAdmin} /> : null}
+      {tab === 'geral' ? <GeneralSettings preferences={preferences} isAdmin={isAdmin} onRestore={restore} /> : null}
       {tab === 'tema' ? <PreferenceChoices key={tab} groupId="tema" heading="Tema do painel"
         description="Escolha como o painel aparece neste dispositivo." options={themeOptions} value={preferences.theme}
         onChange={(value) => selectPreference('theme', value)} preview={(value) => <ThemePreview theme={value} />}

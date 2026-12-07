@@ -1360,7 +1360,8 @@ html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme :is
   box-shadow: var(--rd-shadow) !important;
 }
 
-/* No celular a tela abre no dia (o que ha para fazer); o mes vem depois. */
+/* Rodada 3, lote 3: no celular o mes vem primeiro, compacto, e o dia escolhido logo abaixo (como no Google Agenda).
+   Antes o dia vinha primeiro e, vazio, empurrava o calendario para fora da primeira tela. */
 @media (max-width: 899px) {
   html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .agenda-board-columns {
     display: flex !important;
@@ -1369,7 +1370,7 @@ html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme :is
   }
 
   html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .agenda-board-columns > .agenda-board-day-panel {
-    order: -1;
+    order: 1;
   }
 }
 

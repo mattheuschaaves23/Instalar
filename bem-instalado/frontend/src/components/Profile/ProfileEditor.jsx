@@ -498,7 +498,7 @@ export default function ProfileEditor({ active, initialProfile, initialSection, 
       <div inert={tutorialOpen ? true : undefined}>
       <header className="profile-editor-heading">
         <div><button className="profile-inline-button profile-editor-back" disabled={busy} onClick={cancelEditing} type="button"><ProfileSocialIcon name="arrow" size={17} /> Meu perfil</button><h1>Editar perfil</h1><p>Personalize sua apresentação e mostre seus melhores trabalhos.</p></div>
-        <button className="ghost-button" disabled={busy} onClick={() => setTutorialOpen(true)} type="button">Ver tutorial</button>
+        <button className="ghost-button profile-editor-ajuda" disabled={busy} onClick={() => setTutorialOpen(true)} type="button">Ver tutorial</button>
       </header>
       <div className="profile-editor-layout">
       <nav aria-label="Seções de edição" className="profile-edit-sections">
@@ -512,7 +512,7 @@ export default function ProfileEditor({ active, initialProfile, initialSection, 
         {!emailVerified ? <div className="profile-editor-email-note">Confirme seu e-mail antes de salvar.{editStep !== 0 ? <button className="profile-inline-button" disabled={busy} onClick={() => changeStep(0)} type="button">Ver dados para pedidos</button> : null}</div> : null}
         <fieldset className="profile-editor-fields" disabled={editStep !== 0 || busy} hidden={editStep !== 0}>
           <legend className="sr-only">Dados para pedidos</legend>
-            <div className="profile-editor-full"><ProfileReadiness profile={savedProfile} /></div>
+            <div className="profile-editor-full tl-pagina pf-pagina"><ProfileReadiness profile={savedProfile} /></div>
             <label className="block">
               <span className="field-label">Nome do responsável · essencial</span>
               <input className="field-input" name="name" onChange={handleChange} value={form.name || ''} />

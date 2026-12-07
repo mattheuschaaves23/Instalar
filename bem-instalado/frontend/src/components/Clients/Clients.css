@@ -630,3 +630,67 @@ html[data-site-theme] .clients-directory .clients-directory-tabs button[aria-pre
     text-align: start;
   }
 }
+
+/* ===== Rodada 3, lote 3 (07/12/2026): lista de contatos =====
+   Referencia de layout: Google Contatos no celular (busca no topo, lista simples: foto ou iniciais, nome, uma linha de apoio).
+   Sai um cartao por cliente: e uma lista so, com divisoria. O telefone aparece formatado. */
+@media (max-width: 899px) {
+  html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .clients-directory .clients-directory-table tbody {
+    gap: 0 !important;
+    border-radius: var(--rd-raio);
+    background: var(--rd-surface);
+    box-shadow: var(--rd-shadow);
+    overflow: hidden;
+  }
+
+  html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .clients-directory .clients-directory-table tbody tr {
+    grid-template-columns: 40px minmax(0, 1fr) auto !important;
+    grid-template-areas: 'pessoa pessoa acoes' '. contato acoes' '. cidade acoes' '. situacao acoes' !important;
+    gap: 0 12px !important;
+    padding: 12px 8px 12px 16px !important;
+    border-radius: 0 !important;
+    background: none !important;
+    box-shadow: none !important;
+  }
+
+  html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .clients-directory .clients-directory-table tbody tr + tr {
+    border-top: 1px solid var(--rd-border) !important;
+  }
+
+  html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .clients-directory .clients-directory-person {
+    display: grid !important;
+    grid-template-columns: 40px minmax(0, 1fr);
+    gap: 12px;
+    align-items: center;
+    font-size: 15px !important;
+    line-height: 22px !important;
+  }
+
+  html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .clients-directory .clients-directory-avatar {
+    width: 40px !important;
+    height: 40px !important;
+  }
+
+  html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .clients-directory .clients-directory-table tbody th {
+    grid-area: pessoa;
+    padding: 0 !important;
+    border: 0 !important;
+  }
+
+  html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .clients-directory .clients-directory-row-status {
+    justify-self: start;
+  }
+
+  html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .clients-directory .clients-directory-status:not([data-status='complete']) {
+    color: var(--rd-warning) !important;
+    font-size: 13px !important;
+  }
+
+  html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .clients-directory .clients-directory-row-actions {
+    align-self: center;
+  }
+
+  html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .clients-directory .clients-directory-row-buttons {
+    gap: 4px;
+  }
+}

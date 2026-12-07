@@ -242,8 +242,8 @@ export default function Opportunities() {
       <header className="opp-heading">
         <div><h1>Oportunidades</h1><p>{linkedId ? `Pedido #${linkedId} aberto pela notificação.` : 'Encontre seu próximo serviço na sua região.'}</p></div>
         <div className="opp-heading-actions">
-          <Link className="opp-secondary" to={linkedId ? '/opportunities' : '/profile#link-para-clientes'}>{linkedId ? 'Ver todos os pedidos' : 'Link para clientes'}</Link>
-          <button className="opp-secondary" disabled={result.loading} onClick={reload} type="button"><OpportunityIcon name="refresh" />Atualizar</button>
+          {linkedId ? <Link className="opp-secondary" to="/opportunities">Ver todos os pedidos</Link> : null}
+          <button className="opp-secondary opp-atualizar" disabled={result.loading} onClick={reload} title="Atualizar" type="button"><OpportunityIcon name="refresh" /><span>Atualizar</span></button>
         </div>
       </header>
       {linkedId ? null : <><div className="opp-tabs" role="tablist" aria-label="Situação das oportunidades">{TABS.map((item, index) => <button key={item.value} ref={(node) => { tabRefs.current[index] = node; }} role="tab" id={'opp-tab-' + item.value} aria-selected={filters.status === item.value} aria-controls="opp-results" tabIndex={filters.status === item.value ? 0 : -1} type="button" onClick={() => changeTab(item.value)} onKeyDown={(event) => {
@@ -252,7 +252,7 @@ export default function Opportunities() {
         event.preventDefault(); changeTab(TABS[next].value); tabRefs.current[next]?.focus();
       }}>{item.label}<span>{result.stats[item.value] ?? '—'}</span></button>)}</div>
       <div className="opp-toolbar">
-        <label className="opp-search"><OpportunityIcon name="search" /><input aria-label="Buscar por bairro ou serviço" placeholder="Buscar por bairro ou serviço" value={search} onChange={(event) => setSearch(event.target.value)} type="search" /></label>
+        <label className="opp-search"><OpportunityIcon name="search" /><input aria-label="Buscar por bairro ou serviço" placeholder="Bairro ou serviço" value={search} onChange={(event) => setSearch(event.target.value)} type="search" /></label>
         <label className="opp-region"><OpportunityIcon name="map" /><select aria-label="Filtrar por cidade" value={filters.region} onChange={(event) => changeFilter({ region: event.target.value })}><option value="">{filters.status === 'open' ? 'Minha região' : 'Todas as cidades'}</option>{result.regions.map((region) => <option key={region.city + region.state} value={region.city + '|' + region.state}>{region.city}, {region.state}</option>)}</select></label>
         <button className={'opp-secondary' + (showFilters ? ' is-active' : '')} type="button" aria-expanded={showFilters} aria-controls="opp-more-filters" onClick={() => setShowFilters((current) => !current)}><OpportunityIcon name="filter" />Filtros{filterCount ? <span className="opp-filter-count">{filterCount}</span> : null}</button>
       </div>
@@ -271,6 +271,7 @@ export default function Opportunities() {
         </div>
         {!result.error && selected ? <OpportunityDetail key={selected.id} item={selected} eligibility={result.eligibility} sending={sendingId === selected.id} onInterest={handleInterest} onClose={() => { if (linkedId) navigate('/opportunities'); else { setSelectedId(null); setDetailOpen(false); } }} onUpdated={reload} titleRef={detailTitle} /> : <div className="opp-detail-placeholder"><OpportunityIcon name="briefcase" size={32} /><p>Selecione um pedido para ver os detalhes.</p></div>}
       </section>
+      {linkedId ? null : <p className="opp-rodape">Tem cliente que chega por fora? <Link to="/profile#link-para-clientes">Link para clientes</Link></p>}
     </div>
   );
 }

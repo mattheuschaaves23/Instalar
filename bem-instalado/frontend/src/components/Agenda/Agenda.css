@@ -471,3 +471,68 @@ html[data-site-theme] .agenda-board .agenda-board-dialog-actions button.agenda-b
     margin-inline-start: 0.7rem;
   }
 }
+
+/* ===== Rodada 3, lote 3 (07/12/2026) =====
+   Referencia de layout: Google Agenda no celular (mes no topo, compromissos do dia em lista logo abaixo, hora a esquerda).
+   "Criar orcamento" deixa de ser a acao principal da Agenda: vira botao quieto. */
+html:root body .agenda-board a.agenda-board-primary {
+  min-height: 44px !important;
+  padding: 0 16px !important;
+  border: 1px solid var(--rd-border-input) !important;
+  background: var(--rd-surface) !important;
+  color: var(--rd-text) !important;
+  box-shadow: none !important;
+  font-size: 15px !important;
+  font-weight: 600 !important;
+}
+
+@media (max-width: 899px) {
+  html:root body .agenda-board .agenda-board-header {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: flex-start !important;
+    justify-content: space-between !important;
+    gap: 12px !important;
+  }
+
+  html:root body .agenda-board a.agenda-board-primary {
+    flex: none;
+    width: auto !important;
+  }
+
+  html:root body .agenda-board .agenda-board-day {
+    min-height: 40px !important;
+    height: 40px !important;
+    aspect-ratio: auto !important;
+  }
+
+  html:root body .agenda-board .agenda-board-legend {
+    display: none !important;
+  }
+
+  html:root body .agenda-board .agenda-board-empty {
+    min-height: 0 !important;
+    padding: 12px 0 !important;
+    text-align: left !important;
+    justify-items: start !important;
+    align-items: flex-start !important;
+  }
+
+  html:root body .agenda-board .agenda-board-empty::before {
+    display: none !important;
+  }
+}
+
+html:root body .dashboard-reference-layout.aqua-panel-theme .agenda-board a.agenda-board-primary,
+html:root body .dashboard-reference-layout.aqua-panel-theme .agenda-board a.agenda-board-primary:hover {
+  border: 1px solid var(--rd-border-input) !important;
+  background: var(--rd-surface) !important;
+  color: var(--rd-text) !important;
+  box-shadow: none !important;
+}
+
+@media (max-width: 899px) {
+  html:root body .agenda-board .agenda-board-empty.painel-estado::after {
+    display: none !important;
+  }
+}
