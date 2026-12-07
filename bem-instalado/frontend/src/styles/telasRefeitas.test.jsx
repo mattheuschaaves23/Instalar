@@ -103,6 +103,23 @@ describe('base das telas refeitas (styles/telas.css)', () => {
   });
 });
 
+describe('teclado aberto no celular', () => {
+  it('a barra inferior sai da frente quando a janela fica baixa (o campo em foco ficava atrás dela)', () => {
+    const css = semComentarios(read('styles/telas.css'));
+    const regra = css.match(/@media \(max-height: 520px\) and \(max-width: 1023px\)\s*\{[^}]*\.ref-panel-bottom-nav\s*\{([^}]*)\}/);
+    expect(regra).toBeTruthy();
+    expect(regra[1]).toContain('display: none');
+  });
+
+  it('o campo de escrever do suporte é fixo na janela no celular, acima da barra inferior', () => {
+    const css = semComentarios(read('components/Support/Suporte.css'));
+    const regra = css.match(/@media \(max-width: 1023px\)\s*\{[^}]*\.sp-escrever\s*\{([^}]*)\}/);
+    expect(regra).toBeTruthy();
+    expect(regra[1]).toContain('position: fixed');
+    expect(regra[1]).toMatch(/bottom: calc\(80px/);
+  });
+});
+
 describe('Avaliações', () => {
   it('falha ao carregar mostra o erro na tela com "Tentar de novo" (antes era só um aviso que sumia e a tela ficava zerada)', async () => {
     api.get.mockRejectedValueOnce(new Error('offline')).mockResolvedValue({ data: painel });
