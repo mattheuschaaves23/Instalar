@@ -50,7 +50,7 @@ export default function PaginationControls({
         onClick={() => canGoPrevious && onPageChange(currentPage - 1)}
         type="button"
       >
-        {'<'} Anterior
+        Anterior
       </button>
 
       <div className="pagination-numbers">
@@ -85,7 +85,7 @@ export default function PaginationControls({
         onClick={() => canGoNext && onPageChange(currentPage + 1)}
         type="button"
       >
-        Próxima {'>'}
+        Próxima
       </button>
     </div>
   );

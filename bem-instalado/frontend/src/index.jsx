@@ -7,6 +7,7 @@ import './styles/entrada.css';
 import './styles/painel.css';
 import './styles/redesenho.css';
 import './styles/telas.css';
+import './styles/refino.css';
 import App from './App';
 import AppErrorBoundary from './components/Layout/AppErrorBoundary';
 import { AuthProvider } from './contexts/AuthContext';
@@ -15,7 +16,9 @@ import { NotificationProvider } from './contexts/NotificationContext';
 import { SubscriptionProvider } from './contexts/SubscriptionContext';
 import { applyStoredSitePreferences } from './utils/sitePreferences';
 import { initializeSentry } from './services/sentry';
+import { instalarCampoAVista } from './utils/campoAVista';
 
+instalarCampoAVista();
 const root = ReactDOM.createRoot(document.getElementById('root'));
 const isInstallerApp = process.env.REACT_APP_INSTALLER_APP === 'true';
 

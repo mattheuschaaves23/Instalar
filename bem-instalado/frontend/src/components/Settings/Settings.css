@@ -257,3 +257,8 @@ html:root body .settings-v2 .settings-v2__restaurar {
     box-shadow: var(--rd-shadow);
   }
 }
+
+/* Teclado: o campo de confirmacao da exclusao ficava a 2 px da borda da janela; folga para o campo e o botao abaixo. */
+html:root body .settings-v2 :is(input, select, textarea) {
+  scroll-margin-block: 96px 120px;
+}
