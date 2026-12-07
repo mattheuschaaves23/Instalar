@@ -92,3 +92,16 @@ describe('Salvar sempre à mão no celular (editor do perfil e PDF)', () => {
     expect(ler('components/PdfBranding/PdfBranding.jsx')).toContain("if (mobileView === 'edit') setMobileView('preview');");
   });
 });
+
+describe('Consistência entre as telas do painel', () => {
+  const css = ler('styles/telas.css');
+
+  it('um título só (24/700) e a mesma margem lateral (16 px) em todas as telas do painel', () => {
+    expect(css).toMatch(/main\.ref-panel-content h1 \{\s*margin-top: 0 !important;[^}]*font-size: 24px !important;[^}]*font-weight: 700 !important;/);
+    expect(css).toMatch(/@media \(max-width: 767px\) \{\s*html:root body \.dashboard-reference-layout main\.ref-panel-content \{\s*padding-inline: 16px !important;/);
+  });
+
+  it('o tema escuro não promete azul (os destaques são dourados)', () => {
+    expect(ler('components/Settings/Settings.jsx')).not.toContain('destaques em azul');
+  });
+});

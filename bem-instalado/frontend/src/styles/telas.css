@@ -600,3 +600,40 @@ html:root body .tl-pagina .tl-chip[aria-pressed='true'] {
     display: none !important;
   }
 }
+
+/* ===== Passada de consistencia (rodada 3, 07/12/2026) =====
+   Medido tela a tela: o titulo saia em 24 ou 26 px, a 14 ou 16 px da borda e a 87, 91 ou 93 px do topo.
+   Uma regra so para o painel: mesma margem lateral, mesmo titulo, mesma altura de partida. */
+html:root body .dashboard-reference-layout.aqua-panel-theme main.ref-panel-content h1,
+html:root body .dashboard-reference-layout main.ref-panel-content h1 {
+  margin-top: 0 !important;
+  font-family: var(--fonte-ui) !important;
+  font-size: 24px !important;
+  line-height: 32px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0 !important;
+}
+
+html:root body .dashboard-reference-layout main.ref-panel-content h1 + p {
+  margin-top: 4px !important;
+  font-size: 15px !important;
+  line-height: 22px !important;
+}
+
+@media (max-width: 767px) {
+  html:root body .dashboard-reference-layout main.ref-panel-content {
+    padding-inline: 16px !important;
+  }
+
+  html:root body .dashboard-reference-layout main.ref-panel-content > :is(section, div) {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin-inline: 0 !important;
+  }
+
+  html:root body .dashboard-reference-layout main.ref-panel-content :is(.tl-cabecalho, .quote-heading, .budget-list-heading) {
+    align-items: flex-start !important;
+    margin-top: 0 !important;
+    padding-top: 0 !important;
+  }
+}

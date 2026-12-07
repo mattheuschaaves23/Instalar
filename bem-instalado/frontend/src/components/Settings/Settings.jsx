@@ -19,7 +19,7 @@ const sections = [
 
 const themeOptions = [
   { value: 'light', label: 'Claro', detail: 'Fundo claro para ambientes bem iluminados.' },
-  { value: 'dark', label: 'Escuro', detail: 'Fundo preto e destaques em azul.' },
+  { value: 'dark', label: 'Escuro', detail: 'Fundo escuro, para pouca luz ou uso à noite.' },
 ];
 const densityOptions = [
   { value: 'comfortable', label: 'Espaçoso', detail: 'Mais espaço entre os itens.' },
