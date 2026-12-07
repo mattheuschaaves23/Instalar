@@ -167,6 +167,7 @@ html:root body .vt-apoio {
 
 html:root body .vt-pedido {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
   margin-top: 20px;
   padding: 16px;
@@ -619,7 +620,7 @@ html:root body .vt-abertura > * {
   }
 
   html:root body .vt-pedido {
-    grid-template-columns: 1fr auto;
+    grid-template-columns: minmax(0, 1fr) auto;
     align-items: end;
   }
 
