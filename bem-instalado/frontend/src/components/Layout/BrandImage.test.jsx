@@ -20,9 +20,11 @@ describe('nova identidade InstalarPro', () => {
     }
   });
 
-  it('evita slogan ilegível em cabeçalhos pequenos e preserva logo completa em tamanhos maiores', () => {
-    expect(renderToStaticMarkup(<BrandWordmark size="sm" />)).toContain('wordmark-light.png');
-    expect(renderToStaticMarkup(<BrandWordmark size="lg" surface="dark" />)).toContain('logo-dark.png');
+  it('usa o mesmo desenho sem slogan em todos os tamanhos de cabeçalho', () => {
+    for (const size of ['sm', 'md', 'lg']) {
+      expect(renderToStaticMarkup(<BrandWordmark size={size} />)).toContain('wordmark-light.png');
+      expect(renderToStaticMarkup(<BrandWordmark size={size} surface="dark" />)).toContain('wordmark-dark.png');
+    }
     expect(renderToStaticMarkup(<BrandMark />)).toContain('mark-light.png');
   });
 
