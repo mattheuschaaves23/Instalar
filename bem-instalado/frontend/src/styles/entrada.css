@@ -374,3 +374,207 @@ html[data-site-theme='dark'] body .client-login-installer-link :is(span, svg) {
 :root :is(.installer-login-socials, .client-login-socials) {
   grid-template-columns: minmax(0, 1fr);
 }
+
+/* ===== Rodada 3, lote 2 (07/12/2026): Entrar, Cadastro e Recuperar senha =====
+   Referencia: telas de entrada e cadastro do Workana, 99Freelas, Thumbtack e Airbnb em 390 px:
+   logo, um titulo, os campos, uma acao dourada e o link secundario. Nada de propaganda no caminho.
+   Uma fonte so (a do painel): a serifada dos titulos sai. */
+html[data-site-theme] body .auth-shell-wrap :is(.hero-title, .page-title, .auth-visual-title) {
+  font-family: var(--fonte-ui) !important;
+  font-weight: 700 !important;
+  letter-spacing: 0 !important;
+}
+
+html[data-site-theme] body .entrada-logo {
+  display: none;
+}
+
+html[data-site-theme] body .auth-plan-detalhe > summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--rd-accent-text);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+@media (max-width: 899px) {
+  /* Entrar: so o formulario. O bloco escuro de propaganda e a faixa de tres itens ficam para a tela larga. */
+  html[data-site-theme] body .auth-web-login .installer-login-left,
+  html[data-site-theme] body .auth-web-login .installer-login-trust-bar {
+    display: none !important;
+  }
+
+  html[data-site-theme] body .auth-web-login {
+    background: var(--rd-bg) !important;
+  }
+
+  html[data-site-theme] body .auth-web-login .installer-login-frame {
+    display: block !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: none !important;
+    box-shadow: none !important;
+  }
+
+  html[data-site-theme] body .auth-web-login .installer-login-right {
+    display: grid !important;
+    gap: 24px;
+    padding: 8px 0 32px !important;
+    background: none !important;
+  }
+
+  html[data-site-theme] body .auth-web-login .entrada-logo {
+    display: block;
+    justify-self: center;
+    width: 190px;
+  }
+
+  html[data-site-theme] body .auth-web-login .entrada-logo img {
+    width: 100%;
+    height: auto;
+  }
+
+  html[data-site-theme] body .auth-web-login .installer-login-card {
+    margin: 0 !important;
+    padding: 24px 16px !important;
+    border: 0 !important;
+    border-radius: 16px !important;
+    background: var(--rd-surface) !important;
+    box-shadow: var(--rd-shadow) !important;
+  }
+
+  html[data-site-theme] body .auth-web-login .installer-login-avatar {
+    display: none !important;
+  }
+
+  html[data-site-theme] body .auth-web-login .installer-login-card-head {
+    text-align: left !important;
+  }
+
+  html[data-site-theme] body .auth-web-login .installer-login-card-head h2 {
+    font-size: 24px !important;
+    line-height: 32px !important;
+    font-weight: 700 !important;
+  }
+
+  html[data-site-theme] body .auth-web-login .installer-login-register {
+    display: block;
+    text-align: center;
+  }
+
+  /* Cadastro e Recuperar senha: logo, um titulo, o formulario. Sem cartao dentro de cartao e sem titulo repetido. */
+  html[data-site-theme] body .auth-shell-wrap {
+    padding: 16px !important;
+    background: var(--rd-bg) !important;
+  }
+
+  html[data-site-theme] body .auth-shell-wrap .auth-shell-grid {
+    display: grid !important;
+    gap: 16px !important;
+    min-height: 0 !important;
+  }
+
+  html[data-site-theme] body .auth-shell-wrap .auth-visual-panel {
+    display: block !important;
+    order: 0 !important;
+    padding: 8px 0 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: none !important;
+    box-shadow: none !important;
+  }
+
+  html[data-site-theme] body .auth-shell-wrap .auth-visual-panel :is(.auth-orb, .eyebrow, .auth-visual-extra) {
+    display: none !important;
+  }
+
+  html[data-site-theme] body .auth-shell-wrap .auth-visual-panel .brand-wordmark {
+    display: block;
+    width: 190px;
+    margin: 0 auto 20px !important;
+  }
+
+  html[data-site-theme] body .auth-shell-wrap .auth-visual-panel .brand-wordmark img {
+    width: 100%;
+    height: auto;
+  }
+
+  html[data-site-theme] body .auth-shell-wrap .auth-visual-title {
+    margin: 0 !important;
+    font-size: 24px !important;
+    line-height: 32px !important;
+    color: var(--rd-text) !important;
+  }
+
+  html[data-site-theme] body .auth-shell-wrap .auth-visual-panel .page-copy {
+    margin: 4px 0 0 !important;
+    font-size: 15px !important;
+    line-height: 22px !important;
+    color: var(--rd-muted) !important;
+  }
+
+  html[data-site-theme] body .auth-shell-wrap .auth-form-panel {
+    order: 1 !important;
+    max-width: none !important;
+    padding: 20px 16px !important;
+    border: 0 !important;
+    border-radius: 16px !important;
+    background: var(--rd-surface) !important;
+    box-shadow: var(--rd-shadow) !important;
+  }
+
+  html[data-site-theme] body .auth-shell-wrap .auth-form-head {
+    display: none !important;
+  }
+
+  html[data-site-theme] body .auth-shell-wrap .auth-form-panel > div:not(.auth-form-head) {
+    margin-top: 0 !important;
+  }
+
+  html[data-site-theme] body .auth-shell-wrap .auth-plan-box {
+    padding: 12px 14px !important;
+    border: 0 !important;
+    border-radius: 12px !important;
+    background: var(--rd-surface-2) !important;
+  }
+
+  html[data-site-theme] body .auth-shell-wrap .auth-helper-card {
+    padding: 0 !important;
+    border: 0 !important;
+    background: none !important;
+    box-shadow: none !important;
+    text-align: center;
+  }
+}
+
+/* Links das telas de entrada: a mesma cor de link do painel (dourado escuro), sublinhado so no toque. */
+@media (max-width: 899px) {
+  html[data-site-theme] body .auth-web-login :is(.installer-login-register a, .installer-login-forgot),
+  html[data-site-theme] body .auth-shell-wrap :is(.auth-helper-card a, .auth-form-panel a) {
+    color: var(--rd-accent-text) !important;
+    font-weight: 600 !important;
+  }
+
+  html[data-site-theme] body .auth-web-login .installer-login-input-wrap,
+  html[data-site-theme] body .auth-shell-wrap .field-input {
+    border-color: var(--rd-border-input) !important;
+  }
+
+  html[data-site-theme] body .auth-web-login .auth-login-back {
+    min-height: 44px;
+    padding: 0 4px !important;
+    border: 0 !important;
+    background: none !important;
+    box-shadow: none !important;
+    color: var(--rd-text) !important;
+  }
+}
+
+/* Teclado aberto: o campo em foco para com folga acima do teclado, sem ficar cortado na borda. */
+html[data-site-theme] body :is(.auth-web-login, .auth-shell-wrap) :is(input, select, textarea) {
+  scroll-margin-block: 96px;
+}

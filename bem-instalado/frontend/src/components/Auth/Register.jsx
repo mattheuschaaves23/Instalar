@@ -123,7 +123,7 @@ export default function Register() {
         </label>
 
         <label className="block">
-          <span className="field-label">Email</span>
+          <span className="field-label">E-mail</span>
           <input
             className="field-input"
             name="email"
@@ -169,13 +169,16 @@ export default function Register() {
           <p className="mt-1 text-sm text-[var(--muted)]">
             {isNativeStoreApp()
               ? 'Comece sem cobrança.'
-              : `Comece sem cobrança. Quando precisar de mais volume, assine o Pro por R$ ${PLAN_PRICE.toFixed(2)}/mês.`}
+              : `Comece sem cobrança. Quando precisar de mais volume, assine o Pro por R$ ${PLAN_PRICE.toFixed(2).replace('.', ',')} por mês.`}
           </p>
-          <ul className="auth-plan-list">
-            {planBenefits.map((benefit) => (
-              <li key={benefit}>{benefit}</li>
-            ))}
-          </ul>
+          <details className="auth-plan-detalhe">
+            <summary>O que vem no plano Grátis</summary>
+            <ul className="auth-plan-list">
+              {planBenefits.map((benefit) => (
+                <li key={benefit}>{benefit}</li>
+              ))}
+            </ul>
+          </details>
         </section>
 
         <Turnstile

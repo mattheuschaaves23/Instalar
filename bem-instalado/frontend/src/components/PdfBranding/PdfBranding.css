@@ -350,3 +350,86 @@ html[data-site-theme] .dashboard-reference-layout.aqua-panel-theme .quote-studio
   .quote-paper-editorial-close .quote-paper-total { padding-inline: 4px; }
   .quote-paper-editorial-close .quote-paper-total strong { font-size: 1.35em; }
 }
+
+/* ===== Rodada 3, lote 2 (07/12/2026): a moldura da tela usa as cores do painel =====
+   O azul era da moldura (botoes, aviso, abas), nao do documento. A cor do PDF continua sendo a que o instalador escolhe.
+   Referencia de layout: editores de documento no celular (Invoice Generator, Canva): alternancia editar/previa em pilula,
+   modelos em miniatura, uma acao de salvar. */
+html:root:not([data-site-theme='dark']) body .quote-studio {
+  --studio-ink: var(--rd-text);
+  --studio-muted: var(--rd-muted);
+  --studio-line: var(--rd-border);
+  --studio-panel: var(--rd-surface);
+  --studio-field: var(--rd-surface);
+  --studio-desk: var(--rd-tag-bg);
+  --studio-soft: var(--rd-accent-soft);
+  --studio-accent: var(--rd-accent-text);
+  --studio-action: var(--rd-accent);
+}
+
+html:root body .quote-studio .quote-studio-top h1 {
+  font-size: 24px;
+  line-height: 32px;
+  font-weight: 700;
+}
+
+html:root body .quote-studio .quote-studio-top p {
+  font-size: 15px;
+  line-height: 22px;
+}
+
+html:root body .quote-studio .quote-studio-button {
+  min-height: 44px;
+  border-radius: 999px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+html:root body .quote-studio .quote-studio-button.quote-studio-primary {
+  border-color: transparent;
+  background: var(--rd-accent);
+  color: var(--rd-on-accent);
+}
+
+html:root body .quote-studio .quote-studio-notice {
+  border: 0;
+  border-radius: 12px;
+  background: var(--rd-accent-soft);
+  color: var(--rd-text);
+  font-size: 15px;
+  line-height: 22px;
+}
+
+html:root body .quote-studio .quote-studio-notice a {
+  color: var(--rd-accent-text);
+  font-weight: 600;
+}
+
+html:root body .quote-studio .quote-studio-mobile-views {
+  padding: 4px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--rd-tag-bg);
+}
+
+html:root body .quote-studio .quote-studio-mobile-views button {
+  min-height: 40px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--rd-muted);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+html:root body .quote-studio .quote-studio-mobile-views button[aria-pressed='true'] {
+  background: var(--rd-surface);
+  color: var(--rd-text);
+  box-shadow: var(--rd-shadow);
+}
+
+html:root body .quote-studio :is(.quote-studio-editor, .quote-studio-preview) {
+  border: 0;
+  border-radius: 16px;
+  box-shadow: var(--rd-shadow);
+}

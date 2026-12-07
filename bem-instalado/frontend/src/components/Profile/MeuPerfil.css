@@ -1,0 +1,472 @@
+/* Meu perfil (rodada 3, lote 2 - 07/12/2026).
+   Referencia de layout: cabecalho de perfil do Behance (foto, nome, local e UMA acao logo abaixo, abas, grade)
+   e a lista de profissionais do Thumbtack (nota em destaque, fatos em linhas com icone, sem caixinhas).
+   Ordem: o perfil primeiro; o que e do plano Pro (link para clientes) vem depois dele.
+   A cor da capa e dos detalhes continua sendo a que o instalador escolheu; a acao "Editar perfil" e do app, dourada. */
+html:root body .pf-pagina {
+  max-width: 720px;
+}
+
+html:root body .pf-pagina .profile-readiness {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+html:root body .pf-pagina .pf-pronto {
+  border-top: 0;
+}
+
+html:root body .pf-pagina .pf-pronto > summary {
+  min-height: 44px;
+  padding: 0;
+}
+
+html:root body .pf-pagina .pf-pronto .tl-acordeao-corpo {
+  padding: 8px 0 0;
+  justify-items: stretch;
+}
+
+html:root body .pf-pagina .pf-falta {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+}
+
+html:root body .pf-pagina .pf-progresso {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--rd-tag-bg);
+  overflow: hidden;
+}
+
+html:root body .pf-pagina .pf-progresso span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--rd-accent);
+}
+
+html:root body .pf-pagina .pf-requisitos {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+html:root body .pf-pagina .pf-requisitos li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--rd-text);
+}
+
+html:root body .pf-pagina .pf-requisitos li > span {
+  flex: 1;
+}
+
+html:root body .pf-pagina .pf-requisitos li small {
+  font-size: 13px;
+  color: var(--rd-muted);
+}
+
+html:root body .pf-pagina .pf-requisitos li[data-complete='true'] .tl-icone {
+  color: var(--rd-success);
+}
+
+html:root body .pf-pagina .pf-requisitos li[data-complete='false'] .tl-icone,
+html:root body .pf-pagina .pf-requisitos li[data-complete='false'] small {
+  color: var(--rd-warning);
+}
+
+/* ---- A previa do perfil: um cartao so, letras legiveis ---- */
+html:root body .pf-pagina .ig-profile-owner-preview .ig-profile-shell {
+  border: 0 !important;
+  border-radius: 16px !important;
+  background: var(--rd-surface) !important;
+  box-shadow: var(--rd-shadow) !important;
+  overflow: hidden;
+}
+
+html:root body .pf-pagina .ig-profile-owner-preview .ig-profile-cover {
+  border-radius: 0 !important;
+  margin: 0 !important;
+}
+
+html:root body .pf-pagina .ig-profile-owner-preview .ig-profile-cover > span {
+  display: none;
+}
+
+html:root body .ig-installer-profile .ig-profile-hero-card {
+  margin: 0 !important;
+  padding: 0 16px 16px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+}
+
+html:root body .ig-installer-profile .ig-profile-name-row h1 {
+  font-family: var(--fonte-ui);
+  font-size: 20px !important;
+  line-height: 26px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0 !important;
+  color: var(--rd-text) !important;
+}
+
+html:root body .ig-installer-profile .ig-profile-role {
+  font-size: 15px !important;
+  line-height: 22px !important;
+  color: var(--rd-muted) !important;
+}
+
+html:root body .ig-installer-profile .ig-profile-meta,
+html:root body .ig-installer-profile .ig-profile-meta :is(span, a, small, strong) {
+  font-size: 13px !important;
+  line-height: 18px !important;
+}
+
+html:root body .ig-installer-profile .ig-profile-hero-actions {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px !important;
+  width: 100%;
+}
+
+html:root body .ig-installer-profile .ig-profile-availability {
+  justify-self: start;
+  min-height: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: none !important;
+  font-size: 13px !important;
+  color: var(--rd-muted) !important;
+}
+
+html:root body .pf-pagina .ig-profile-owner-preview .ig-profile-hero-actions .ig-profile-primary-action {
+  order: -1;
+  display: flex !important;
+  justify-content: center;
+  width: 100%;
+  min-height: 48px;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: var(--rd-accent) !important;
+  color: var(--rd-on-accent, #161513) !important;
+  font-size: 15px !important;
+  font-weight: 600 !important;
+  box-shadow: none !important;
+}
+
+html:root body .ig-installer-profile .ig-profile-bio-block strong {
+  font-size: 13px !important;
+  color: var(--rd-muted) !important;
+}
+
+html:root body .ig-installer-profile .ig-profile-bio-block p {
+  font-size: 15px !important;
+  line-height: 22px !important;
+  color: var(--rd-text) !important;
+}
+
+html:root body .ig-installer-profile .ig-profile-stats strong {
+  font-size: 20px !important;
+  line-height: 26px !important;
+  color: var(--rd-text) !important;
+}
+
+html:root body .ig-installer-profile .ig-profile-stats span {
+  font-size: 13px !important;
+  color: var(--rd-muted) !important;
+}
+
+/* Destaques: de quatro caixinhas para linhas com icone dentro do mesmo cartao */
+html:root body .ig-installer-profile .ig-profile-trust-grid {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  gap: 0 !important;
+  margin: 0 16px !important;
+  padding: 4px 0 !important;
+  border-top: 1px solid var(--rd-border);
+}
+
+html:root body .ig-installer-profile .ig-profile-trust-grid article {
+  display: flex !important;
+  align-items: center;
+  gap: 12px !important;
+  min-height: 56px;
+  padding: 8px 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+}
+
+html:root body .ig-installer-profile .ig-profile-trust-grid article + article {
+  border-top: 1px solid var(--rd-border) !important;
+}
+
+html:root body .ig-installer-profile .ig-profile-trust-grid .ig-trust-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px !important;
+  height: 36px !important;
+  border-radius: 10px !important;
+  background: var(--rd-tag-bg) !important;
+  color: var(--rd-text) !important;
+}
+
+html:root body .ig-installer-profile .ig-profile-trust-grid .ig-trust-icon svg {
+  width: 20px;
+  height: 20px;
+}
+
+html:root body .ig-installer-profile .ig-profile-trust-grid div {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 12px !important;
+  flex: 1;
+  align-items: baseline;
+}
+
+html:root body .ig-installer-profile .ig-profile-trust-grid strong {
+  font-size: 15px !important;
+  line-height: 22px !important;
+  font-weight: 600 !important;
+  color: var(--rd-text) !important;
+}
+
+html:root body .ig-installer-profile .ig-profile-trust-grid b {
+  grid-column: 2;
+  grid-row: 1;
+  font-size: 15px !important;
+  font-weight: 400 !important;
+  color: var(--rd-text) !important;
+  text-align: right;
+}
+
+html:root body .ig-installer-profile .ig-profile-trust-grid small {
+  grid-column: 1 / -1;
+  font-size: 13px !important;
+  line-height: 18px !important;
+  color: var(--rd-muted) !important;
+}
+
+/* Abas e paineis */
+html:root body .ig-installer-profile .ig-profile-tabs {
+  margin: 0 !important;
+  padding: 0 8px !important;
+  gap: 0 !important;
+  border-top: 1px solid var(--rd-border);
+  border-bottom: 1px solid var(--rd-border);
+  background: none !important;
+}
+
+html:root body .ig-installer-profile .ig-profile-tabs button {
+  flex-direction: column;
+  gap: 2px !important;
+  min-height: 56px !important;
+  border: 0 !important;
+  border-bottom: 2px solid transparent !important;
+  border-radius: 0 !important;
+  background: none !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  color: var(--rd-muted) !important;
+}
+
+html:root body .ig-installer-profile .ig-profile-tabs button[aria-selected='true'] {
+  border-bottom-color: var(--rd-accent) !important;
+  color: var(--rd-text) !important;
+}
+
+html:root body .ig-installer-profile .ig-profile-panel {
+  margin: 0 !important;
+  padding: 16px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+}
+
+html:root body .ig-installer-profile .ig-panel-heading h2 {
+  font-family: var(--fonte-ui);
+  font-size: 17px !important;
+  line-height: 24px !important;
+  font-weight: 600 !important;
+  color: var(--rd-text) !important;
+}
+
+html:root body .ig-installer-profile .ig-panel-heading > div > span {
+  display: none !important;
+}
+
+html:root body .ig-installer-profile .ig-panel-heading a {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  font-size: 15px !important;
+  font-weight: 600 !important;
+  color: var(--rd-accent-text) !important;
+}
+
+html:root body .ig-installer-profile :is(.ig-profile-note, .ig-profile-panel p, .ig-profile-panel li, .ig-profile-panel dd, .ig-profile-panel dt) {
+  font-size: 15px;
+  line-height: 22px;
+}
+
+/* Parceiro: sem degrade azul; uma linha quieta no fim do cartao */
+html:root body .ig-installer-profile .ig-profile-store {
+  display: grid !important;
+  gap: 8px !important;
+  margin: 0 !important;
+  padding: 16px !important;
+  border: 0 !important;
+  border-top: 1px solid var(--rd-border) !important;
+  border-radius: 0 !important;
+  background: var(--rd-surface-2, #faf9f7) !important;
+  box-shadow: none !important;
+}
+
+html:root body .ig-installer-profile .ig-profile-store span {
+  font-size: 12px !important;
+  letter-spacing: 0.04em !important;
+  color: var(--rd-muted) !important;
+}
+
+html:root body .ig-installer-profile .ig-profile-store h2 {
+  font-family: var(--fonte-ui);
+  font-size: 15px !important;
+  line-height: 22px !important;
+  font-weight: 600 !important;
+  color: var(--rd-text) !important;
+}
+
+html:root body .ig-installer-profile .ig-profile-store p {
+  font-size: 13px !important;
+  line-height: 18px !important;
+  color: var(--rd-muted) !important;
+}
+
+html:root body .ig-installer-profile .ig-profile-store small {
+  display: none !important;
+}
+
+html:root body .ig-installer-profile .ig-profile-store > a {
+  justify-self: start;
+  min-height: 44px;
+  padding: 0 !important;
+  border: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+  font-size: 15px !important;
+  font-weight: 600 !important;
+  color: var(--rd-accent-text) !important;
+}
+
+/* ---- Link para clientes: cartao simples, depois do perfil ---- */
+html:root body .pf-pagina .profile-client-link {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--rd-surface);
+  box-shadow: var(--rd-shadow);
+}
+
+html:root body .pf-pagina .profile-client-link h3 {
+  margin: 0 0 4px;
+  font-family: var(--fonte-ui);
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: 600;
+  color: var(--rd-text);
+}
+
+html:root body .pf-pagina .profile-client-link p {
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--rd-muted);
+}
+
+html:root body .pf-pagina .profile-client-link-state {
+  display: grid;
+  gap: 4px;
+  padding-top: 12px;
+  border-top: 1px solid var(--rd-border);
+}
+
+html:root body .pf-pagina .profile-client-link button.profile-client-link-button {
+  width: 100%;
+  min-height: 48px;
+  border-radius: 999px;
+  background: var(--rd-accent);
+  color: var(--rd-on-accent, #161513);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+html:root body .pf-pagina :is(.profile-inline-button) {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--rd-accent-text);
+}
+
+html:root body .pf-pagina .ig-profile-owner-preview .ig-profile-shell {
+  padding-bottom: 0 !important;
+}
+
+html:root body .ig-installer-profile .ig-profile-store {
+  margin-bottom: 0 !important;
+}
+
+/* O perfil publico (o que o cliente abre) usa as mesmas regras acima: a previa do dono e a pagina real tem de ser iguais.
+   La a acao principal continua na cor que o instalador escolheu. */
+html:root body .ig-installer-profile:not(.ig-profile-owner-preview) .ig-profile-hero-card {
+  padding: 0 16px 16px !important;
+}
+
+html:root body .ig-installer-profile:not(.ig-profile-owner-preview) .ig-profile-trust-grid,
+html:root body .ig-installer-profile:not(.ig-profile-owner-preview) .ig-profile-store {
+  margin-inline: 16px !important;
+  border-radius: 16px !important;
+}
+
+html:root body .ig-installer-profile:not(.ig-profile-owner-preview) .ig-profile-trust-grid {
+  margin-block: 16px !important;
+  padding: 4px 16px !important;
+  border: 0;
+  background: var(--rd-surface);
+  box-shadow: var(--rd-shadow);
+}
+
+html:root body .ig-installer-profile:not(.ig-profile-owner-preview) .ig-profile-store {
+  margin-block: 16px !important;
+  border-top: 0 !important;
+  background: var(--rd-surface) !important;
+  box-shadow: var(--rd-shadow) !important;
+}
+
+/* Guia do editor: o titulo recebe o foco por codigo (leitor de tela); o contorno preto em volta dele nao e para aparecer. */
+html:root body .profile-tutorial-backdrop h2:focus {
+  outline: none;
+}
+
+html:root body .profile-tutorial-backdrop .gold-button {
+  background: var(--rd-accent);
+  color: var(--rd-on-accent);
+}

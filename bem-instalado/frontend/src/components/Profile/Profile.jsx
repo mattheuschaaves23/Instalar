@@ -10,6 +10,8 @@ import ClientProfileLink from './ClientProfileLink';
 import { getProfileEditSection } from './profileEditing';
 import { buildOwnerProfilePreview } from './profilePresentation';
 import './Profile.css';
+import '../../styles/telas.css';
+import './MeuPerfil.css';
 
 export default function Profile() {
   const { user } = useAuth();
@@ -64,13 +66,15 @@ export default function Profile() {
   return <>
     {editing || editorMounted ? <ProfileEditor active={editing} initialProfile={profile} initialSection={getProfileEditSection(params.get('secao'))} onBack={closeEditor} onResume={restoreEditor} onCancel={showProfile} onSaved={(savedProfile) => { setProfile(savedProfile); setPublicPreview(null); showProfile(); }} /> : null}
     {!editing ? (
-    <div className="page-shell profile-owner-page">
-      <header className="profile-owner-heading"><div><h2>Meu perfil</h2><p>Veja sua apresentação como o cliente vê. Para mudar os dados, toque em Editar perfil.</p></div></header>
-      <ClientProfileLink key={profile.id} />
+    <section className="tl-pagina pf-pagina profile-owner-page">
+      <header className="tl-cabecalho profile-owner-heading">
+        <div><h1 className="tl-titulo">Meu perfil</h1><p className="tl-sub">É assim que o cliente vê você.</p></div>
+      </header>
       <ProfileReadiness profile={profile} onEdit={openRequiredData} />
-      {previewUnavailable ? <p className="profile-visibility-note">Não foi possível atualizar avaliações ou agenda. <button className="profile-inline-button" onClick={retryPreview} type="button">Atualizar prévia</button></p> : null}
+      {previewUnavailable ? <p className="tl-apoio">Não foi possível atualizar avaliações ou agenda. <button className="tl-link" onClick={retryPreview} type="button">Atualizar prévia</button></p> : null}
       <InstallerProfile ownerPreview={preview} />
-    </div>
+      <ClientProfileLink key={profile.id} />
+    </section>
     ) : null}
   </>;
 }

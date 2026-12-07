@@ -8,6 +8,7 @@ import { resolveProfileImage } from '../Profile/profileMedia';
 import DecoratingWallLoader from '../Layout/DecoratingWallLoader';
 import BrandWordmark from '../Layout/BrandWordmark';
 import './InstallerProfile.css';
+import '../Profile/MeuPerfil.css';
 import { normalizeProfileAppearance, profileAppearanceStyle } from '../../../../shared/profileAppearance.mjs';
 import linkContract from '../../../../shared/installerClientLink.json';
 import { formatCurrency, formatLongDate, formatShortDate } from '../../utils/formatters';

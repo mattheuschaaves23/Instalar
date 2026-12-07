@@ -351,6 +351,7 @@ export default function Login() {
             </div>
           ) : null}
 
+          {!IS_INSTALLER_APP ? <BrandWordmark className="entrada-logo" size="md" /> : null}
           <form
             className={`installer-login-card${IS_INSTALLER_APP ? ' installer-app-login-card' : ''}`}
             onSubmit={handleSubmit}
