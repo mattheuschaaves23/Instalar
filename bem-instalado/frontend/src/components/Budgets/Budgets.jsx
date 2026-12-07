@@ -1,3 +1,4 @@
+import { EstadoCarregando, EstadoErro, EstadoVazio } from '../Layout/Estado';
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { Capacitor } from '@capacitor/core';
@@ -426,24 +427,16 @@ export default function Budgets() {
 
       <div className="ol-corpo">
       {loading ? (
-        <div className="ol-lista" role="status">
-          <span className="tl-so-leitor">Carregando orçamentos…</span>
-          {[0, 1, 2].map((item) => (
-            <div aria-hidden="true" className="tl-cartao ol-item" key={item}>
-              <span className="tl-osso" style={{ width: '60%', height: 24 }} />
-              <span className="tl-osso" style={{ width: '40%', height: 18 }} />
-              <span className="tl-osso" style={{ width: 160, height: 44, borderRadius: 999 }} />
-            </div>
-          ))}
-        </div>
+        <EstadoCarregando className="ol-lista" embutido esqueleto={[0, 1, 2].map((item) => (
+          <div aria-hidden="true" className="tl-cartao ol-item" key={item}>
+            <span className="tl-osso" style={{ width: '60%', height: 24 }} />
+            <span className="tl-osso" style={{ width: '40%', height: 18 }} />
+            <span className="tl-osso" style={{ width: 160, height: 44, borderRadius: 999 }} />
+          </div>
+        ))}>Carregando orçamentos…</EstadoCarregando>
       ) : null}
       {loadError ? (
-        <div className="tl-estado" data-estado="erro" role="alert">
-          <Icone nome="aviso" tamanho={32} />
-          <strong>Não deu para carregar</strong>
-          <p>{loadError}</p>
-          <button className="tl-botao" onClick={loadBudgets} type="button">Tentar novamente</button>
-        </div>
+        <EstadoErro onTentar={loadBudgets}>{loadError}</EstadoErro>
       ) : null}
 
       {paginatedBudgets.length ? (
@@ -482,17 +475,11 @@ export default function Budgets() {
           ))}
         </div>
       ) : (!loading && !loadError ? (
-        <div className="tl-estado" data-estado="vazio">
-          <Icone nome="documento" tamanho={32} />
-          {budgets.length ? <>
-            <strong>Nenhum orçamento encontrado.</strong>
-            <p>Nenhum orçamento combina com a busca e os filtros de agora.</p>
-            <button className="tl-botao" onClick={clearFilters} type="button">Limpar filtros</button>
-          </> : <>
-            <strong>Nenhum orçamento cadastrado ainda.</strong>
-            <p>Crie o primeiro em poucos passos: cliente, cálculo e envio.</p>
-          </>}
-        </div>
+        <EstadoVazio
+          acao={budgets.length ? <button className="tl-botao" onClick={clearFilters} type="button">Limpar filtros</button> : null}
+          icone="documento"
+          titulo={budgets.length ? 'Nenhum orçamento encontrado.' : 'Nenhum orçamento cadastrado ainda.'}
+        >{budgets.length ? 'Nenhum orçamento combina com a busca e os filtros de agora.' : 'Crie o primeiro em poucos passos: cliente, cálculo e envio.'}</EstadoVazio>
       ) : null)}
 
       {!loading && !loadError ? (

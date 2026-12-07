@@ -1,6 +1,7 @@
 import { Link } from 'react-router';
 import BrandWordmark from '../Layout/BrandWordmark';
 import PageMetadata from './PageMetadata';
+import '../../styles/leitura.css';
 import { useCanonicalLegalUrl } from '../../utils/canonicalLegalUrl';
 
 const deletionSections = [
@@ -34,13 +35,13 @@ export default function AccountDeletionPage() {
         description="Saiba como excluir sua conta e solicitar a remoção dos seus dados no InstalarPro." />
       <header className="legal-page-header">
         <Link aria-label="InstalarPro - início" className="legal-page-brand" to="/">
-          <BrandWordmark className="legal-page-wordmark" size="sm" surface="dark" />
+          <BrandWordmark className="legal-page-wordmark" size="sm" surface="auto" />
         </Link>
         <Link className="legal-page-back" to="/">Voltar ao início</Link>
       </header>
 
       <article className="legal-page-card account-deletion-card">
-        <p className="legal-page-eyebrow">CONTROLE DOS SEUS DADOS</p>
+        <p className="legal-page-eyebrow">Controle dos seus dados</p>
         <h1>Excluir conta e dados</h1>
         <p className="legal-page-intro">
           Você pode excluir definitivamente sua conta InstalarPro diretamente nas configurações.

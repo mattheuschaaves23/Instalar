@@ -86,7 +86,7 @@ describe('base das telas refeitas (styles/telas.css)', () => {
   });
 
   it('no celular a barra inferior dá a cada item a largura do próprio nome ("Oportunidades" encostava em "Agenda" de 320 a 414 px)', () => {
-    expect(css).toMatch(/@media \(max-width: 1023px\) \{\s*html:root body \.dashboard-reference-layout \.ref-panel-bottom-nav \{[^}]*grid-template-columns: repeat\(5, auto\) !important;[^}]*justify-content: space-between/);
+    expect(css).toMatch(/@media \(max-width: 1023px\) \{\s*html:root body \.dashboard-reference-layout\.aqua-panel-theme \.ref-panel-bottom-nav,\s*html:root body \.dashboard-reference-layout \.ref-panel-bottom-nav \{[^}]*grid-template-columns: repeat\(5, auto\) !important;[^}]*justify-content: space-between/);
     expect(css).not.toMatch(/@media \(max-width: 359px\)/);
     expect(css).toMatch(/\.ref-panel-bottom-nav \.ref-panel-bottom-tab \{\s*min-width: 48px/);
   });
@@ -123,13 +123,13 @@ describe('teclado aberto no celular', () => {
 });
 
 describe('Avaliações', () => {
-  it('falha ao carregar mostra o erro na tela com "Tentar de novo" (antes era só um aviso que sumia e a tela ficava zerada)', async () => {
+  it('falha ao carregar mostra o erro na tela com "Tentar novamente" (antes era só um aviso que sumia e a tela ficava zerada)', async () => {
     api.get.mockRejectedValueOnce(new Error('offline')).mockResolvedValue({ data: painel });
     abrir(<ReviewsDashboard />);
     const alerta = await screen.findByRole('alert');
     expect(alerta.textContent).toContain('Não foi possível carregar as avaliações.');
     expect(screen.queryByText('Nota indisponível')).toBeNull();
-    fireEvent.click(within(alerta).getByRole('button', { name: 'Tentar de novo' }));
+    fireEvent.click(within(alerta).getByRole('button', { name: 'Tentar novamente' }));
     expect(await screen.findByText('Juliana M.')).toBeTruthy();
     expect(screen.queryByRole('alert')).toBeNull();
   });

@@ -104,13 +104,13 @@ describe('Suporte: central de ajuda', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Como podemos ajudar?' })).toBeTruthy();
   });
 
-  it('erro ao carregar a conversa vira estado de erro com "Tentar de novo"', async () => {
+  it('erro ao carregar a conversa vira estado de erro com "Tentar novamente"', async () => {
     api.get.mockImplementation((url) => url === '/support/me'
       ? Promise.reject({ response: { data: { error: 'Falha de rede.' } } }) : Promise.resolve({ data: { ideas: [] } }));
     abrir('/support?ver=conversa');
     const alerta = await screen.findByRole('alert');
     expect(alerta.textContent).toContain('Falha de rede.');
-    expect(within(alerta).getByRole('button', { name: 'Tentar de novo' })).toBeTruthy();
+    expect(within(alerta).getByRole('button', { name: 'Tentar novamente' })).toBeTruthy();
   });
 
   it('sugestões: formulário com rótulo ligado ao campo, lista com o andamento e a resposta da equipe', async () => {

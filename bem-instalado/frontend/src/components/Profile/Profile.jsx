@@ -1,3 +1,4 @@
+import { EstadoErro } from '../Layout/Estado';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import api from '../../services/api';
@@ -61,7 +62,7 @@ export default function Profile() {
   const restoreEditor = useCallback(() => navigate('/profile?editar=1'), [navigate]);
   const closeEditor = useCallback(() => setEditorMounted(false), []);
   const showProfile = useCallback(() => { closeEditor(); navigate('/profile', { replace: true }); }, [closeEditor, navigate]);
-  if (error) return <section className="page-shell profile-owner-page profile-load-error" role="alert"><h1>Seu perfil não carregou</h1><p>{error}</p><button className="gold-button" onClick={() => setAttempt((value) => value + 1)} type="button">Tentar novamente</button></section>;
+  if (error) return <section className="tl-pagina pf-pagina profile-owner-page profile-load-error"><header className="tl-cabecalho"><div><h1 className="tl-titulo">Meu perfil</h1></div></header><EstadoErro onTentar={() => setAttempt((value) => value + 1)} titulo="Seu perfil não carregou">{error}</EstadoErro></section>;
   if (!profile) return <DecoratingWallLoader embedded phrase="Abrindo seu perfil profissional." />;
   return <>
     {editing || editorMounted ? <ProfileEditor active={editing} initialProfile={profile} initialSection={getProfileEditSection(params.get('secao'))} onBack={closeEditor} onResume={restoreEditor} onCancel={showProfile} onSaved={(savedProfile) => { setProfile(savedProfile); setPublicPreview(null); showProfile(); }} /> : null}

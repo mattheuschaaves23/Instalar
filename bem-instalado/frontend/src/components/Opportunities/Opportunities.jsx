@@ -1,3 +1,4 @@
+import { EstadoCarregando, EstadoErro, EstadoVazio } from '../Layout/Estado';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { Capacitor } from '@capacitor/core';
@@ -237,6 +238,7 @@ export default function Opportunities() {
     } finally { pendingInterest.current = false; if (alive.current) setSendingId(null); }
   };
 
+  const essenciaisFaltando = ['PROFILE_LOCATION_REQUIRED', 'PROFILE_ESSENTIALS_REQUIRED', 'EMAIL_VERIFICATION_REQUIRED'].includes(result.error?.code);
   return (
     <div className="opp-workspace" data-detail-open={showDetail && Boolean(selected)}>
       <header className="opp-heading">
@@ -263,10 +265,20 @@ export default function Opportunities() {
       <section role={linkedId ? undefined : 'tabpanel'} id="opp-results" aria-label={linkedId ? 'Pedido da notificação' : undefined} aria-labelledby={linkedId ? undefined : 'opp-tab-' + filters.status} className="opp-results" aria-busy={result.loading}>
         <div className="opp-browser-list">
           <div className="opp-list-heading"><h2>{linkedId ? 'Pedido da notificação' : tab.heading}{!result.loading && !linkedId ? <span> ({result.total})</span> : null}</h2>{!linkedId ? <select aria-label="Ordenar pedidos" value={filters.sort} onChange={(event) => changeFilter({ sort: event.target.value })}><option value="newest">Mais recentes</option><option value="nearest">Mais próximos</option><option value="oldest">Mais antigos</option></select> : null}</div>
-          {result.error ? <div className="opp-empty" role="alert"><OpportunityIcon name="briefcase" size={32} /><h3>{['PROFILE_LOCATION_REQUIRED', 'PROFILE_ESSENTIALS_REQUIRED', 'EMAIL_VERIFICATION_REQUIRED'].includes(result.error.code) ? 'Revise os dados essenciais do perfil' : 'Não foi possível abrir os pedidos'}</h3><p>{result.error.message}</p>{['PROFILE_LOCATION_REQUIRED', 'PROFILE_ESSENTIALS_REQUIRED', 'EMAIL_VERIFICATION_REQUIRED'].includes(result.error.code) ? <Link className="opp-primary" to="/profile">Revisar meu perfil</Link> : <button className="opp-secondary" onClick={reload} type="button">Tentar novamente</button>}</div>
-            : result.loading && !result.items.length ? <div className="opp-list-loading" role="status"><OpportunityIcon name="refresh" /><span>Buscando pedidos...</span></div>
-              : linkedId && !selected ? <div className="opp-empty" role="status"><h3>Este pedido não está mais disponível.</h3><p>Ele pode ter sido encerrado ou não estar disponível para a sua conta.</p><Link className="opp-secondary" to="/opportunities">Voltar para oportunidades</Link></div>
-              : !result.items.length ? <div className="opp-empty"><OpportunityIcon name="briefcase" size={32} /><h3>{hasSearch ? 'Nenhum pedido com esses filtros.' : tab.empty}</h3><p>{hasSearch ? 'Tente outro bairro, cidade ou serviço, ou limpe os filtros.' : tab.hint}</p>{hasSearch ? <button type="button" className="opp-secondary" onClick={clearFilters}>Limpar filtros</button> : filters.status !== 'open' ? <button type="button" className="opp-secondary" onClick={() => changeTab('open')}>Ver novas oportunidades</button> : null}</div>
+          {result.error ? <EstadoErro
+            acao={essenciaisFaltando ? <Link className="tl-botao tl-botao--primario" to="/profile">Revisar meu perfil</Link> : null}
+            onTentar={reload}
+            titulo={essenciaisFaltando ? 'Revise os dados essenciais do perfil' : 'Não foi possível abrir os pedidos'}
+            tituloComo="h3"
+          >{result.error.message}</EstadoErro>
+            : result.loading && !result.items.length ? <EstadoCarregando>Buscando pedidos...</EstadoCarregando>
+              : linkedId && !selected ? <EstadoVazio acao={<Link className="tl-botao" to="/opportunities">Voltar para oportunidades</Link>} icone="pedido" role="status" titulo="Este pedido não está mais disponível." tituloComo="h3">Ele pode ter sido encerrado ou não estar disponível para a sua conta.</EstadoVazio>
+              : !result.items.length ? <EstadoVazio
+                acao={hasSearch ? <button type="button" className="tl-botao" onClick={clearFilters}>Limpar filtros</button> : filters.status !== 'open' ? <button type="button" className="tl-botao" onClick={() => changeTab('open')}>Ver novas oportunidades</button> : null}
+                icone="pedido"
+                titulo={hasSearch ? 'Nenhum pedido com esses filtros.' : tab.empty}
+                tituloComo="h3"
+              >{hasSearch ? 'Tente outro bairro, cidade ou serviço, ou limpe os filtros.' : tab.hint}</EstadoVazio>
                 : <><div className="opp-list">{result.items.map((item) => <OpportunityCard key={item.id} item={item} selected={selected?.id === item.id} onSelect={(event) => { lastCard.current = event.currentTarget; setSelectedId(item.id); setDetailOpen(true); }} />)}</div><div className="opp-pagination"><p aria-live="polite">Mostrando {result.items.length} de {result.total} {result.total === 1 ? 'pedido' : 'pedidos'}</p>{result.hasMore ? <button className="opp-secondary" type="button" disabled={result.loading} onClick={() => setFilters((current) => ({ ...current, offset: result.items.length }))}>{result.loading ? 'Carregando...' : 'Carregar mais'}</button> : null}</div></>}
         </div>
         {!result.error && selected ? <OpportunityDetail key={selected.id} item={selected} eligibility={result.eligibility} sending={sendingId === selected.id} onInterest={handleInterest} onClose={() => { if (linkedId) navigate('/opportunities'); else { setSelectedId(null); setDetailOpen(false); } }} onUpdated={reload} titleRef={detailTitle} /> : <div className="opp-detail-placeholder"><OpportunityIcon name="briefcase" size={32} /><p>Selecione um pedido para ver os detalhes.</p></div>}

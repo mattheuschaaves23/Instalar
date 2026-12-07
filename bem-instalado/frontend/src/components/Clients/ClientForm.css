@@ -122,3 +122,284 @@
   .quote-client-modal :is(input:not([type='checkbox']), select) { font-size: 1rem; }
   .quote-client-footer .quote-client-button--primary { flex: 1 1 auto; }
 }
+
+/* ===== Rodada 4 (07/12/2026): formulario em grupos. Referencia: "novo contato" do Google Contatos
+   (essenciais primeiro, cada grupo com icone, o resto em "mais campos"). ===== */
+html:root body dialog.quote-client-modal {
+  font-family: var(--fonte-ui, inherit);
+  border: 0;
+  border-radius: 16px;
+  background: var(--rd-surface);
+  color: var(--rd-text);
+}
+
+html:root body dialog.quote-client-modal .quote-client-header h2 {
+  font-size: 24px;
+  line-height: 32px;
+  font-weight: 700;
+  letter-spacing: 0;
+  color: var(--rd-text);
+}
+
+html:root body dialog.quote-client-modal .quote-client-header p {
+  margin-top: 4px;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--rd-muted);
+}
+
+html:root body dialog.quote-client-modal .quote-client-close {
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  color: var(--rd-text);
+}
+
+html:root body dialog.quote-client-modal .quote-client-type {
+  gap: 4px;
+  margin: 16px 0 0;
+  padding: 4px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--rd-tag-bg);
+}
+
+html:root body dialog.quote-client-modal .quote-client-type button {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 40px;
+  margin: 0;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--rd-muted);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+html:root body dialog.quote-client-modal .quote-client-type button[aria-pressed='true'] {
+  background: var(--rd-surface);
+  color: var(--rd-text);
+  box-shadow: var(--rd-shadow);
+}
+
+html:root body dialog.quote-client-modal .cf-grupos {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  padding: 8px 0 0;
+}
+
+html:root body dialog.quote-client-modal .cf-grupo {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+  padding: 20px 0;
+  border: 0;
+  border-top: 1px solid var(--rd-border);
+}
+
+html:root body dialog.quote-client-modal .cf-grupo:first-child {
+  border-top: 0;
+}
+
+html:root body dialog.quote-client-modal .cf-grupo > h3,
+html:root body dialog.quote-client-modal .cf-recolhido > summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--rd-text);
+}
+
+html:root body dialog.quote-client-modal .cf-grupo > h3 > .tl-icone,
+html:root body dialog.quote-client-modal .cf-recolhido > summary > .tl-icone:first-child {
+  flex: none;
+  color: var(--rd-muted);
+}
+
+html:root body dialog.quote-client-modal .cf-recolhido {
+  gap: 0;
+  padding: 0;
+}
+
+html:root body dialog.quote-client-modal .cf-recolhido > summary {
+  min-height: 64px;
+  list-style: none;
+  cursor: pointer;
+}
+
+html:root body dialog.quote-client-modal .cf-recolhido > summary::-webkit-details-marker {
+  display: none;
+}
+
+html:root body dialog.quote-client-modal .cf-recolhido > summary > span {
+  flex: none;
+}
+
+html:root body dialog.quote-client-modal .cf-recolhido > summary > small {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 400;
+  color: var(--rd-muted);
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+html:root body dialog.quote-client-modal .cf-recolhido > summary > .cf-seta {
+  flex: none;
+  color: var(--rd-muted);
+  transition: transform 0.15s ease;
+}
+
+html:root body dialog.quote-client-modal .cf-recolhido[open] > summary > .cf-seta {
+  transform: rotate(180deg);
+}
+
+html:root body dialog.quote-client-modal .cf-recolhido-corpo {
+  display: grid;
+  gap: 16px;
+  padding: 0 0 20px;
+}
+
+html:root body dialog.quote-client-modal .quote-client-field {
+  gap: 6px;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  color: var(--rd-text);
+}
+
+html:root body dialog.quote-client-modal :is(input:not([type='checkbox']), select) {
+  height: 48px;
+  padding: 0 14px;
+  border: 1px solid var(--rd-border-input);
+  border-radius: 12px;
+  background: var(--rd-surface);
+  color: var(--rd-text);
+  font-size: 16px;
+  font-weight: 400;
+  scroll-margin-block: 96px;
+}
+
+html:root body dialog.quote-client-modal :is(input:not([type='checkbox']), select):focus {
+  border-color: var(--rd-accent-text);
+  box-shadow: inset 0 0 0 1px var(--rd-accent-text);
+  outline: none;
+}
+
+html:root body dialog.quote-client-modal :is(button, summary, input[type='checkbox']):focus-visible {
+  outline: 2px solid var(--rd-accent-text);
+  outline-offset: 2px;
+}
+
+html:root body dialog.quote-client-modal .quote-client-check {
+  min-height: 44px;
+  gap: 12px;
+  font-size: 15px;
+  color: var(--rd-text);
+}
+
+html:root body dialog.quote-client-modal .quote-client-check input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--rd-accent-text);
+}
+
+html:root body dialog.quote-client-modal .quote-client-cep-row {
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  width: 100%;
+}
+
+html:root body dialog.quote-client-modal .quote-client-address-row {
+  grid-template-columns: minmax(0, 1fr) 96px;
+  gap: 12px;
+}
+
+html:root body dialog.quote-client-modal .quote-client-button {
+  min-height: 48px;
+  padding: 0 20px;
+  border: 1px solid var(--rd-border-input);
+  border-radius: 999px;
+  background: var(--rd-surface);
+  color: var(--rd-text);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+html:root body dialog.quote-client-modal .quote-client-button--primary {
+  border-color: transparent;
+  background: var(--rd-accent);
+  color: var(--rd-on-accent);
+}
+
+html:root body dialog.quote-client-modal .quote-client-footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  flex-wrap: nowrap;
+  gap: 8px;
+  margin-inline: calc(var(--contact-padding) * -1);
+  padding: 12px var(--contact-padding) calc(12px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--rd-border);
+  background: var(--rd-surface);
+}
+
+html:root body dialog.quote-client-modal .quote-client-error {
+  margin: 0 0 12px;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--rd-danger);
+}
+
+@media (min-width: 900px) {
+  html:root body dialog.quote-client-modal:not(.quote-client-modal--quick) {
+    width: min(100% - 2rem, 40rem);
+  }
+}
+
+@media (max-width: 570px) {
+  /* No celular o cadastro e uma tela inteira, como "novo contato": nada do painel aparece por tras. */
+  html:root body dialog.quote-client-modal:not(.quote-client-modal--quick) {
+    --contact-padding: 16px;
+    width: 100vw;
+    max-width: 100vw;
+    height: 100dvh;
+    max-height: 100dvh;
+    margin: 0;
+    border-radius: 0;
+  }
+
+  html:root body dialog.quote-client-modal .quote-client-header {
+    padding-top: 16px;
+  }
+
+  html:root body dialog.quote-client-modal .quote-client-close {
+    inset: 8px 8px auto auto;
+  }
+
+  html:root body dialog.quote-client-modal .quote-client-footer .quote-client-button--primary {
+    flex: 1 1 auto;
+  }
+}
+
+html:root body dialog.quote-client-modal .cf-sem-cep {
+  justify-self: start;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--rd-accent-text);
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

@@ -192,14 +192,13 @@ describe('Dia 5: estados, perfil, assinatura e vitrine', () => {
     ['components/Products/Products.jsx', 2],
   ];
 
-  it.each(telas)('%s marca vazio, erro e carregando com o padrao painel-estado', (file, minimo) => {
+  // Rodada 4 (07/12/2026): as telas deixaram de marcar o estado na mao e usam o componente unico (Layout/Estado.jsx).
+  it.each(telas)('%s mostra vazio, erro e carregando pelo componente unico de estado', (file) => {
     const source = read(file);
-    const marcados = source.match(/painel-estado" data-estado="(vazio|erro|carregando)"/g) || [];
-    expect(marcados.length).toBeGreaterThanOrEqual(minimo);
-    expect(source).toMatch(/data-estado="carregando"/);
-    expect(source).toMatch(/data-estado="vazio" data-icone="[a-z]+"/);
-    // Nenhum estado fica sem dizer qual e (sem data-estado o icone cai no generico).
-    expect(source).not.toMatch(/painel-estado"(?! data-estado=)/);
+    expect(source).toContain('<EstadoCarregando');
+    expect(source).toContain('<EstadoErro');
+    expect(source).toContain('<EstadoVazio');
+    expect(source).not.toContain('painel-estado');
   });
 
   it('o padrao dos estados tem icone num disco, texto centrado e a proxima acao em pilula de 44 px', () => {

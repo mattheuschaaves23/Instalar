@@ -325,10 +325,20 @@ html:root body .tl-pagina .tl-so-leitor {
 /* Barra inferior do celular: em cinco colunas iguais "Oportunidades" encostava em "Agenda" (320 a 414 px).
    Cada item ocupa a largura do proprio nome, com alvo de toque minimo de 48 px, e o espaco sobra entre eles. */
 @media (max-width: 1023px) {
+  html:root body .dashboard-reference-layout.aqua-panel-theme .ref-panel-bottom-nav,
   html:root body .dashboard-reference-layout .ref-panel-bottom-nav {
     grid-template-columns: repeat(5, auto) !important;
     justify-content: space-between !important;
-    padding-inline: 10px !important;
+    /* Rodada 4: a margem de 10 px perdia para os 4 px do painel.css e "Clientes" quase encostava na borda. */
+    padding-left: max(12px, env(safe-area-inset-left)) !important;
+    padding-right: max(12px, env(safe-area-inset-right)) !important;
+  }
+
+  /* Folga inferior de toda tela do painel = altura da barra (67 px) + respiro (24 px) + area segura.
+     Nenhum conteudo termina atras da barra. */
+  html:root body .dashboard-reference-layout.aqua-panel-theme main.ref-panel-content,
+  html:root body .dashboard-reference-layout main.ref-panel-content {
+    padding-bottom: calc(67px + 24px + env(safe-area-inset-bottom)) !important;
   }
 
   html:root body .dashboard-reference-layout .ref-panel-bottom-nav .ref-panel-bottom-tab {
@@ -636,4 +646,132 @@ html:root body .dashboard-reference-layout main.ref-panel-content h1 + p {
     margin-top: 0 !important;
     padding-top: 0 !important;
   }
+}
+
+/* ===== Estados de tela (rodada 4): vazio, carregando e erro com um desenho so, dentro ou fora de .tl-pagina ===== */
+html:root body .tl-estado {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 32px 16px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--rd-surface);
+  box-shadow: var(--rd-shadow);
+  color: var(--rd-muted);
+  text-align: center;
+}
+
+html:root body .tl-estado[data-embutido='sim'] {
+  padding: 24px 8px;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+html:root body .tl-estado > .tl-icone {
+  box-sizing: content-box;
+  width: 28px;
+  height: 28px;
+  margin-bottom: 4px;
+  padding: 10px;
+  border-radius: 999px;
+  background: var(--rd-tag-bg);
+  color: var(--rd-muted);
+}
+
+html:root body .tl-estado[data-estado='erro'] > .tl-icone {
+  color: var(--rd-danger);
+}
+
+html:root body .tl-estado > .tl-estado-titulo {
+  margin: 0 !important;
+  font-family: var(--fonte-ui) !important;
+  font-size: 17px !important;
+  line-height: 24px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0 !important;
+  color: var(--rd-text) !important;
+}
+
+html:root body .tl-estado > p {
+  max-width: 34ch;
+  margin: 0 !important;
+  font-size: 15px !important;
+  line-height: 22px !important;
+  font-weight: 400 !important;
+  color: var(--rd-muted) !important;
+}
+
+html:root body .tl-estado > :is(button, a) {
+  margin-top: 8px;
+}
+
+html:root body .tl-estado[data-estado='carregando'] {
+  justify-items: stretch;
+  gap: 16px;
+  padding: 20px 16px;
+  text-align: left;
+}
+
+html:root body .tl-estado .tl-estado-linha {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+}
+
+html:root body .tl-estado .tl-estado-linha-texto {
+  display: grid;
+  gap: 8px;
+}
+
+html:root body .tl-osso {
+  display: block;
+  border-radius: 8px;
+  background: var(--rd-tag-bg);
+  animation: tl-pulso 1.4s ease-in-out infinite;
+}
+
+html:root body .tl-so-leitor {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Botao padrao fora de .tl-pagina (estados em telas antigas) */
+html:root body .tl-estado > .tl-botao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 20px;
+  border: 1px solid var(--rd-border-input);
+  border-radius: 999px;
+  background: var(--rd-surface);
+  color: var(--rd-text);
+  font: 600 15px/22px var(--fonte-ui);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+html:root body .tl-estado > .tl-botao.tl-botao--primario {
+  border-color: transparent;
+  background: var(--rd-accent);
+  color: var(--rd-on-accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:root body .tl-osso {
+    animation: none;
+  }
+}
+
+html:root body .tl-estado[data-embutido='sim'][data-estado='carregando'] {
+  padding: 0;
 }

@@ -1,5 +1,5 @@
 export const PROFILE_EDIT_SECTIONS = [
-  { id: 'dados', icon: 'checklist', title: 'Dados para pedidos', description: 'Confira o que precisa estar completo para aceitar instalações.' },
+  { id: 'dados', icon: 'checklist', title: 'Dados para pedidos', short: 'Dados', description: 'Confira o que precisa estar completo para aceitar instalações.' },
   { id: 'perfil', icon: 'user', title: 'Perfil', description: 'Escolha como você se apresenta aos clientes.' },
   { id: 'atendimento', icon: 'clock', title: 'Atendimento', description: 'Ajuste sua região, horários e valores.' },
   { id: 'publicacoes', icon: 'photos', title: 'Publicações', description: 'Mostre as instalações que você já fez no seu portfólio.' },

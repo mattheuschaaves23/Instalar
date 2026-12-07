@@ -1,3 +1,4 @@
+import { EstadoCarregando, EstadoErro, EstadoVazio } from '../Layout/Estado';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import toast from 'react-hot-toast';
@@ -360,12 +361,9 @@ export default function Agenda() {
             <h2 id="agenda-day-title">{capitalize(dayFormatter.format(selectedDate))}</h2>
             {!loading && !loadError && <p>{installationCount(installationTotal)}</p>}
           </div>
-          {loading ? <p className="agenda-board-empty painel-estado" data-estado="carregando" role="status">Carregando compromissos…</p> : null}
+          {loading ? <EstadoCarregando embutido linhas={2}>Carregando compromissos…</EstadoCarregando> : null}
           {!loading && loadError && (
-            <div className="agenda-board-empty painel-estado" data-estado="erro">
-              <p role="alert">{loadError}</p>
-              <button className="agenda-board-control" type="button" onClick={refreshAgenda}>Tentar novamente</button>
-            </div>
+            <EstadoErro embutido onTentar={refreshAgenda}>{loadError}</EstadoErro>
           )}
           {!loading && !loadError && (
             selectedItems.length ? (
@@ -394,7 +392,7 @@ export default function Agenda() {
                   );
                 })}
               </ul>
-            ) : <p className="agenda-board-empty painel-estado" data-estado="vazio" data-icone="agenda">Nenhuma instalação neste dia. Escolha uma data no calendário.</p>
+            ) : <EstadoVazio embutido icone="agenda" titulo="Nenhuma instalação neste dia">Escolha outra data no calendário.</EstadoVazio>
           )}
           {!loading && !loadError && nextAppointment && (
             <button className="agenda-board-next" type="button" onClick={() => selectDay(nextAppointment.parsedDate)}>

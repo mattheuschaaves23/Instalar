@@ -95,7 +95,7 @@ it('instalador Pro pode copiar o link com perfil oculto e sem certificado', asyn
   vi.stubGlobal('navigator', Object.assign(Object.create(window.navigator), { clipboard: { writeText } }));
   openOwner();
   const section = within(await screen.findByRole('region', { name: 'Link para clientes' }));
-  expect(section.getByText(/cliente preenche o pedido sem criar conta/i)).toBeTruthy();
+  expect(section.getByText(/cliente pede sem criar conta/i)).toBeTruthy();
   expect(section.getByText(/chega só para você/i)).toBeTruthy();
   const copy = await section.findByRole('button', { name: 'Copiar link para clientes' });
   expect(screen.getAllByRole('button', { name: /copiar link/i })).toHaveLength(1);

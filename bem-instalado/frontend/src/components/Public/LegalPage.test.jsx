@@ -44,11 +44,14 @@ describe('documentos legais atuais', () => {
     expect(document.title).toContain('Excluir conta');
     expect(document.head.querySelector('link[rel="canonical"]').href).toBe(`${window.location.origin}/excluir-conta`);
   });
-  it.each(['privacy', 'terms', 'deletion'])('a logo é legível no fundo escuro fixo, mesmo com tema global claro: %s', (type) => {
-    document.documentElement.dataset.siteTheme = 'light';
+  // Rodada 4 (07/12/2026): as paginas legais deixaram de ter fundo escuro fixo e seguem o tema do site;
+  // a logo acompanha o fundo nos dois temas (logo clara em fundo claro era o defeito que este teste guarda).
+  it.each([['privacy', 'light'], ['terms', 'light'], ['deletion', 'light'], ['privacy', 'dark'], ['deletion', 'dark']])('a logo acompanha o fundo da página: %s no tema %s', (type, tema) => {
+    document.documentElement.dataset.siteTheme = tema;
     if (type === 'deletion') render(<MemoryRouter><AccountDeletionPage /></MemoryRouter>);
     else open(type);
-    expect(screen.getByRole('img', { name: 'Logo InstalarPro' }).getAttribute('data-brand-surface')).toBe('dark');
+    expect(screen.getByRole('img', { name: 'Logo InstalarPro' }).getAttribute('data-brand-surface')).toBe(tema);
+    document.documentElement.dataset.siteTheme = 'light';
   });
 });
 

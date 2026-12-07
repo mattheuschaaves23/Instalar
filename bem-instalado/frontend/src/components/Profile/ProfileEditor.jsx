@@ -504,7 +504,7 @@ export default function ProfileEditor({ active, initialProfile, initialSection, 
       <nav aria-label="Seções de edição" className="profile-edit-sections">
         {PROFILE_EDIT_ORDER.map((index) => {
           const item = PROFILE_EDIT_SECTIONS[index];
-          return <button aria-current={editStep === index ? 'true' : undefined} className={editStep === index ? 'is-current' : ''} disabled={busy} key={item.id} onClick={() => changeStep(index)} type="button"><ProfileSocialIcon name={item.icon} />{item.title}</button>;
+          return <button aria-current={editStep === index ? 'true' : undefined} className={editStep === index ? 'is-current' : ''} disabled={busy} key={item.id} onClick={() => changeStep(index)} type="button"><ProfileSocialIcon name={item.icon} /><span className="pf-aba-longa">{item.title}</span><span aria-hidden="true" className="pf-aba-curta">{item.short || item.title}</span></button>;
         })}
       </nav>
       <form className="profile-editor-form" onSubmit={handleSubmit}>
@@ -548,7 +548,6 @@ export default function ProfileEditor({ active, initialProfile, initialSection, 
               onChangePhoto={(file) => handleImageUpload('installer_photo', file)}
               onOpenPublications={() => changeStep(3)}
             />
-            <ProfileAppearanceEditor disabled={!emailVerified || busy} onChange={(profile_appearance) => setForm((current) => ({ ...current, profile_appearance }))} value={form.profile_appearance} />
           </div>
             <label className="block">
               <span className="field-label">Nome da empresa ou marca</span>
@@ -558,6 +557,11 @@ export default function ProfileEditor({ active, initialProfile, initialSection, 
             <label className="block"><span className="field-label">Anos de experiência</span><input className="field-input" min="0" name="years_experience" onChange={handleChange} type="number" value={form.years_experience || 0} /></label>
             <label className="block profile-editor-full"><span className="field-label">Bio</span><textarea className="field-textarea" name="bio" onChange={handleChange} placeholder="Ex.: Instalo papéis de parede em casas e lojas na Grande Florianópolis." rows="4" value={form.bio || ''} /><span className="field-hint">Esta apresentação aparece no seu perfil público.</span></label>
 
+
+            <details className="profile-social-more profile-editor-full pf-ed-aparencia">
+              <summary>Aparência do perfil <span>Cor, capa e formato</span></summary>
+              <ProfileAppearanceEditor disabled={!emailVerified || busy} onChange={(profile_appearance) => setForm((current) => ({ ...current, profile_appearance }))} value={form.profile_appearance} />
+            </details>
 
             <details className="profile-social-more profile-editor-full">
               <summary>Logo e certificado <span>Opcionais</span></summary>

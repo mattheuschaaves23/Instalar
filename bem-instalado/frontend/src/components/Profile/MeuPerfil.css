@@ -598,3 +598,73 @@ html:root body .profile-editor-page .profile-editor-fields :is(label > span:firs
     bottom: 8px;
   }
 }
+
+/* ===== Rodada 4 (07/12/2026) ===== */
+/* Link para clientes: titulo, uma frase e a acao. O estado (plano, dados que faltam) cabe numa linha com o link ao lado. */
+html:root body .pf-pagina .profile-client-link-state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 16px;
+}
+
+html:root body .pf-pagina .profile-client-link-state strong {
+  font-weight: 600;
+  color: var(--rd-text);
+}
+
+/* O nome comecava exatamente na borda de baixo da capa (0 px de respiro). */
+html:root body .ig-installer-profile .ig-profile-name-row {
+  padding-top: 12px;
+}
+
+/* Editor: as quatro abas cabem na largura do celular (a quarta ficava fora da vista). No celular "Dados para pedidos" aparece como "Dados". */
+html:root body .profile-editor-page .profile-edit-sections .pf-aba-curta {
+  display: none;
+}
+
+@media (max-width: 899px) {
+  html:root body .profile-editor-page .profile-edit-sections {
+    overflow-x: visible;
+  }
+
+  html:root body .profile-editor-page .profile-edit-sections button {
+    flex: 1 1 auto;
+    justify-content: center;
+    min-width: 0;
+    padding: 0 4px;
+    font-size: 14px;
+  }
+
+  html:root body .profile-editor-page .profile-edit-sections .pf-aba-longa {
+    display: none;
+  }
+
+  html:root body .profile-editor-page .profile-edit-sections .pf-aba-curta {
+    display: inline;
+  }
+}
+
+/* Aparencia do perfil recolhida: a secao Perfil mostra primeiro foto, nome, anos e bio. */
+html:root body .profile-editor-page .profile-social-more > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 56px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--rd-text);
+  cursor: pointer;
+}
+
+html:root body .profile-editor-page .profile-social-more > summary > span {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--rd-muted);
+}
+
+html:root body .profile-editor-page .pf-ed-aparencia[open] > summary {
+  margin-bottom: 8px;
+}

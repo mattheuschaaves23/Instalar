@@ -1,3 +1,4 @@
+import { EstadoCarregando, EstadoErro, EstadoVazio } from '../Layout/Estado';
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import toast from 'react-hot-toast';
@@ -354,19 +355,16 @@ export default function Clients() {
             </tbody>
           </table>
 
-          {loading ? <div className="clients-directory-empty painel-estado" data-estado="carregando" role="status">Carregando clientes…</div> : null}
+          {loading ? <EstadoCarregando>Carregando clientes…</EstadoCarregando> : null}
           {!loading && error ? (
-            <div className="clients-directory-empty painel-estado" data-estado="erro">
-              <p role="alert">{error}</p>
-              <button type="button" onClick={reload}>Tentar novamente</button>
-            </div>
+            <EstadoErro onTentar={reload}>{error}</EstadoErro>
           ) : null}
           {!loading && !error && !results.length ? (
-            <div className="clients-directory-empty painel-estado" data-estado="vazio" data-icone="cliente">
-              <strong>{hasFilters ? 'Nenhum cliente encontrado' : 'Nenhum cliente cadastrado'}</strong>
-              {hasFilters ? <button type="button" onClick={clearFilters}>Limpar filtros</button>
-                : <p>Use “Novo cliente” para adicionar o primeiro contato.</p>}
-            </div>
+            <EstadoVazio
+              acao={hasFilters ? <button className="tl-botao" type="button" onClick={clearFilters}>Limpar filtros</button> : null}
+              icone="pessoa"
+              titulo={hasFilters ? 'Nenhum cliente encontrado' : 'Nenhum cliente cadastrado'}
+            >{hasFilters ? 'Nenhum contato combina com a busca e os filtros de agora.' : 'Use “Novo cliente” para adicionar o primeiro contato.'}</EstadoVazio>
           ) : null}
           {!loading && !error ? (
             <footer className="clients-directory-list-footer">

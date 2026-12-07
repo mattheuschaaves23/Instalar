@@ -2,6 +2,7 @@
 // Inicio: busca, conversa em andamento, assuntos, perguntas frequentes, ideias e o contato humano no fim.
 // Conversa e Ideias abrem como telas de segundo nivel (?ver=conversa | ?ver=ideias), com Voltar.
 // Os dados e as chamadas continuam no SupportChat.jsx; aqui e so a apresentacao.
+import { EstadoCarregando, EstadoErro, EstadoVazio } from '../Layout/Estado';
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { formatDateTime } from '../../utils/formatters';
@@ -98,12 +99,7 @@ function Conversa({ chat, voltar }) {
       </header>
 
       {error ? (
-        <div className="tl-estado" data-estado="erro" role="alert">
-          <Icone nome="aviso" tamanho={32} />
-          <strong>Não deu para carregar a conversa</strong>
-          <p>{error}</p>
-          <button className="tl-botao" onClick={onRetry} type="button">Tentar de novo</button>
-        </div>
+        <EstadoErro onTentar={onRetry} titulo="Não deu para carregar a conversa">{error}</EstadoErro>
       ) : (
         <div aria-busy={loading || undefined} aria-label="Mensagens" className="sp-mensagens" role="log">
           {loading ? (
@@ -196,18 +192,9 @@ function Ideias({ ideas, voltar }) {
             <span aria-hidden="true" className="tl-osso" style={{ width: '100%', height: 40 }} />
           </div>
         ) : error ? (
-          <div className="tl-estado" data-estado="erro" role="alert">
-            <Icone nome="aviso" tamanho={32} />
-            <strong>Não deu para carregar as sugestões</strong>
-            <p>{error}</p>
-            <button className="tl-botao" onClick={onRefresh} type="button">Tentar de novo</button>
-          </div>
+          <EstadoErro onTentar={onRefresh} titulo="Não deu para carregar as sugestões">{error}</EstadoErro>
         ) : items.length === 0 ? (
-          <div className="tl-estado" data-estado="vazio">
-            <Icone nome="ideia" tamanho={32} />
-            <strong>Nenhuma sugestão enviada</strong>
-            <p>O que você enviar aparece aqui, com o andamento e a resposta da equipe.</p>
-          </div>
+          <EstadoVazio icone="ideia" titulo="Nenhuma sugestão enviada">O que você enviar aparece aqui, com o andamento e a resposta da equipe.</EstadoVazio>
         ) : (
           <ul className="sp-ideias">
             {items.map((idea) => (
@@ -321,12 +308,7 @@ export default function SupportCentral({ view, changeView, chat, ideas }) {
             ) : null}
           </div>
         ) : (
-          <div className="tl-estado" data-estado="vazio">
-            <Icone nome="busca" tamanho={32} />
-            <strong>Nada encontrado</strong>
-            <p>Tente outra palavra ou escreva a sua dúvida para o suporte.</p>
-            <button className="tl-botao" onClick={() => changeView('conversa')} type="button">Falar com o suporte</button>
-          </div>
+          <EstadoVazio acao={<button className="tl-botao" onClick={() => changeView('conversa')} type="button">Falar com o suporte</button>} icone="busca" titulo="Nada encontrado">Tente outra palavra ou escreva a sua dúvida para o suporte.</EstadoVazio>
         )}
       </section>
 

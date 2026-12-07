@@ -1,3 +1,4 @@
+import { EstadoCarregando, EstadoErro, EstadoVazio } from '../Layout/Estado';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import toast from 'react-hot-toast';
@@ -206,12 +207,7 @@ export default function ReviewsDashboard() {
         <header className="tl-cabecalho">
           <div><h1 className="tl-titulo">Avaliações</h1></div>
         </header>
-        <div className="tl-estado" data-estado="erro" role="alert">
-          <Icone nome="aviso" tamanho={32} />
-          <strong>Não deu para carregar</strong>
-          <p>{loadError}</p>
-          <button className="tl-botao" onClick={() => loadReviews()} type="button">Tentar de novo</button>
-        </div>
+        <EstadoErro onTentar={() => loadReviews()}>{loadError}</EstadoErro>
       </section>
     );
   }
@@ -348,18 +344,9 @@ export default function ReviewsDashboard() {
             })}
           </ul>
         ) : semAvaliacoes ? (
-          <div className="tl-estado" data-estado="vazio">
-            <Icone nome="estrela" tamanho={32} />
-            <strong>Você ainda não recebeu avaliações</strong>
-            <p>Quando um cliente avaliar um serviço concluído, a nota e o comentário aparecem aqui.</p>
-          </div>
+          <EstadoVazio icone="estrela" titulo="Você ainda não recebeu avaliações">Quando um cliente avaliar um serviço concluído, a nota e o comentário aparecem aqui.</EstadoVazio>
         ) : (
-          <div className="tl-estado" data-estado="vazio">
-            <Icone nome="filtro" tamanho={32} />
-            <strong>Nenhuma avaliação nesse filtro</strong>
-            <p>Não há avaliações com essa nota.</p>
-            <button className="tl-botao" onClick={() => setFilterRating('all')} type="button">Ver todas</button>
-          </div>
+          <EstadoVazio acao={<button className="tl-botao" onClick={() => setFilterRating('all')} type="button">Ver todas</button>} icone="filtro" titulo="Nenhuma avaliação nesse filtro">Não há avaliações com essa nota.</EstadoVazio>
         )}
       </section>
 
