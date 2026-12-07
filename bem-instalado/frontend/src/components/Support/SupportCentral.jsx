@@ -79,6 +79,13 @@ function Conversa({ chat, voltar }) {
   useEffect(() => {
     if (messages.length) messagesEndRef.current?.scrollIntoView?.({ block: 'end' });
   }, [messages.length, messagesEndRef]);
+  // Teclado abrindo ou fechando muda a altura da janela: a ultima mensagem volta para a vista.
+  useEffect(() => {
+    const rolar = () => messagesEndRef.current?.scrollIntoView?.({ block: 'end' });
+    const alvo = window.visualViewport || window;
+    alvo.addEventListener('resize', rolar);
+    return () => alvo.removeEventListener('resize', rolar);
+  }, [messagesEndRef]);
   return (
     <section className="tl-pagina sp-pagina sp-pagina--conversa">
       <Voltar onClick={voltar} />

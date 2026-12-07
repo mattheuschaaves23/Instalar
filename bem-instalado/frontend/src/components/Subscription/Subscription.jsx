@@ -67,6 +67,7 @@ function UsageMeter({ label, limit, used }) {
     ? 18
     : Math.min(100, Math.round((normalizedUsed / normalizedLimit) * 100));
   const noLimite = normalizedLimit !== null && normalizedUsed >= normalizedLimit;
+  const acimaDoLimite = normalizedLimit !== null && normalizedUsed > normalizedLimit;
 
   return (
     <li className="pl-uso-item" data-limite={noLimite ? 'sim' : undefined}>
@@ -87,7 +88,9 @@ function UsageMeter({ label, limit, used }) {
       >
         <i style={{ width: `${percent}%` }} />
       </div>
-      {noLimite ? <p className="tl-status" data-tom="atencao"><Icone nome="aviso" tamanho={16} />Limite do plano atingido</p> : null}
+      {acimaDoLimite
+        ? <p className="tl-status pl-uso-aviso" data-tom="atencao"><Icone nome="aviso" tamanho={16} />Acima do limite do plano. O que já existe continua; não dá para adicionar.</p>
+        : noLimite ? <p className="tl-status" data-tom="atencao"><Icone nome="aviso" tamanho={16} />Limite do plano atingido</p> : null}
     </li>
   );
 }
@@ -396,7 +399,9 @@ export default function Subscription() {
       <header className="tl-cabecalho pl-cabecalho">
         <div>
           <h1 className="tl-titulo">Assinatura</h1>
-          {isStoreApp ? (
+          {isPro ? (
+            <p className="tl-sub">Você está no plano Pro. O plano e o cancelamento ficam aqui.</p>
+          ) : isStoreApp ? (
             <p className="tl-sub">Veja o seu plano e quanto você já usou neste mês.</p>
           ) : (
             <p className="tl-sub">
@@ -404,13 +409,13 @@ export default function Subscription() {
               apresentação e controle.
             </p>
           )}
-          <p aria-label="Seu plano agora" className="pl-atual" role="group">
+          {isPro ? null : <p aria-label="Seu plano agora" className="pl-atual" role="group">
             <span>Seu plano agora: <strong>{isPro ? 'Pro' : 'Grátis'}</strong></span>
             <span className="tl-status" data-tom="bom">
               <Icone nome="certoCirculo" tamanho={16} />
               {isPro ? 'Todos os recursos liberados' : 'Acesso permanente, sem cobrança'}
             </span>
-          </p>
+          </p>}
         </div>
       </header>
 
@@ -423,7 +428,7 @@ export default function Subscription() {
           <header className="pl-plano-topo">
             <div>
               <h2 className="pl-plano-nome">Pro</h2>
-              <p className="tl-apoio">{isStoreApp ? 'Sem limites' : 'Mais escolhido'}</p>
+              <p className="tl-apoio">{isStoreApp || isPro ? 'Sem limites' : 'Mais escolhido'}</p>
             </div>
             {isPro || !isStoreApp ? (
               <span className={isPro ? 'pl-etiqueta' : 'pl-etiqueta pl-etiqueta--destaque'}>{isPro ? 'Plano atual' : 'Recomendado'}</span>
@@ -458,7 +463,6 @@ export default function Subscription() {
                 <p className="tl-apoio pl-meios">
                   <span>Pix mensal</span>
                   <span>Cartão mensal</span>
-                  <span>Ambiente Asaas</span>
                 </p>
                 {paymentNeedsProfile ? (
                   <Link className="pl-perfil" to="/profile">
@@ -500,7 +504,10 @@ export default function Subscription() {
           <p className="pl-descricao">
             O necessário para receber oportunidades e organizar os primeiros serviços.
           </p>
-          <FeatureList items={FREE_ITEMS} />
+          <details className="tl-acordeao pl-inclui">
+            <summary>O que o Grátis inclui<Icone nome="baixo" tamanho={18} /></summary>
+            <FeatureList items={FREE_ITEMS} />
+          </details>
         </article>
       </section>
 
@@ -517,9 +524,6 @@ export default function Subscription() {
           <span><Icone nome="certo" tamanho={16} />Sem fidelidade</span>
           <span><Icone nome="certo" tamanho={16} />Cancele quando quiser</span>
           <span><Icone nome="certo" tamanho={16} />Seus dados continuam salvos</span>
-          <span><Icone nome="certo" tamanho={16} />Pagamento protegido</span>
-          <span><Icone nome="certo" tamanho={16} />Ativação automática</span>
-          <span><Icone nome="certo" tamanho={16} />Sem taxa de cancelamento</span>
         </footer>
       )}
     </section>

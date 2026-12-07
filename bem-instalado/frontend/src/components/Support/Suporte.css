@@ -333,3 +333,14 @@ html:root body .sp-pagina .sp-ideia-retorno strong {
     bottom: 8px;
   }
 }
+
+/* O marcador do fim da conversa para acima do campo fixo e da barra inferior quando a tela rola ate ele. */
+html:root body .sp-pagina .sp-mensagens > div:last-child {
+  scroll-margin-bottom: 176px;
+}
+
+@media (max-height: 520px) and (max-width: 1023px) {
+  html:root body .sp-pagina .sp-mensagens > div:last-child {
+    scroll-margin-bottom: 112px;
+  }
+}

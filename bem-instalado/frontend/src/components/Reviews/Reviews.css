@@ -374,3 +374,11 @@ html:root body .av-pagina .av-item-nome {
 html:root body .av-pagina .av-item-topo .av-mais {
   margin: -4px -10px -4px 0;
 }
+
+/* Estrela parcial (ex.: 4,8): o fundo da estrela precisa aparecer para a fracao ler como "quase cheia", nao como estrela cortada. */
+html:root body .av-pagina .av-estrela-fundo {
+  fill: var(--rd-accent-soft);
+  stroke: var(--rd-accent);
+  stroke-width: 1.25;
+  stroke-linejoin: round;
+}

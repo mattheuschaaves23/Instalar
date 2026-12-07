@@ -85,8 +85,10 @@ describe('base das telas refeitas (styles/telas.css)', () => {
     expect(read(arquivo)).toMatch(/className="tl-pagina [a-z]+-pagina"/);
   });
 
-  it('em telas de 320 px a barra inferior dá a cada item a largura do próprio nome ("Oportunidades" invadia "Agenda")', () => {
-    expect(css).toMatch(/@media \(max-width: 359px\) \{\s*html:root body \.dashboard-reference-layout \.ref-panel-bottom-nav \{[^}]*grid-template-columns: repeat\(5, auto\);[^}]*justify-content: space-between/);
+  it('no celular a barra inferior dá a cada item a largura do próprio nome ("Oportunidades" encostava em "Agenda" de 320 a 414 px)', () => {
+    expect(css).toMatch(/@media \(max-width: 1023px\) \{\s*html:root body \.dashboard-reference-layout \.ref-panel-bottom-nav \{[^}]*grid-template-columns: repeat\(5, auto\) !important;[^}]*justify-content: space-between/);
+    expect(css).not.toMatch(/@media \(max-width: 359px\)/);
+    expect(css).toMatch(/\.ref-panel-bottom-nav \.ref-panel-bottom-tab \{\s*min-width: 48px/);
   });
 
   it('o estado vazio do painel usa o cinza de texto do redesenho (o antigo reprovava no contraste no Suporte)', () => {
@@ -234,7 +236,8 @@ describe('Assinatura', () => {
     const linhas = uso.getAllByRole('listitem');
     expect(linhas).toHaveLength(5);
     const fotos = linhas.find((li) => li.textContent.includes('Fotos no portfólio'));
-    expect(fotos.textContent).toContain('Limite do plano atingido');
+    expect(fotos.textContent).toContain('Acima do limite do plano');
+    expect(fotos.textContent).toContain('não dá para adicionar');
     expect(linhas.find((li) => li.textContent.includes('Clientes ativos')).textContent).not.toContain('Limite');
   });
 

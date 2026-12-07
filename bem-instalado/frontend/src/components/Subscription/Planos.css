@@ -360,3 +360,55 @@ html:root body .pl-pagina .pl-garantias .tl-icone {
 html:root body .pl-pagina .pl-garantias span + span::before {
   content: ' · ';
 }
+
+/* Acertos pos-lote 1: tres garantias com icone em uma linha, lista do Gratis recolhida, aviso de uso que pode quebrar linha. */
+html:root body .pl-pagina .pl-garantias {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 16px;
+  text-align: left;
+}
+
+html:root body .pl-pagina .pl-garantias span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+html:root body .pl-pagina .pl-garantias .tl-icone {
+  display: block;
+  margin: 0;
+  color: var(--rd-success);
+}
+
+html:root body .pl-pagina .pl-garantias span + span::before {
+  content: none;
+}
+
+html:root body .pl-pagina .pl-plano--gratis {
+  gap: 12px;
+}
+
+html:root body .pl-pagina .pl-plano--gratis .pl-descricao {
+  display: none;
+}
+
+html:root body .pl-pagina .pl-inclui {
+  border-top: 1px solid var(--rd-border);
+}
+
+html:root body .pl-pagina .pl-inclui > summary {
+  min-height: 48px;
+  padding: 8px 0 0;
+}
+
+html:root body .pl-pagina .pl-inclui .pl-itens {
+  padding-top: 8px;
+  border-top: 0;
+}
+
+html:root body .pl-pagina .pl-uso-aviso {
+  align-items: flex-start;
+  white-space: normal;
+}
