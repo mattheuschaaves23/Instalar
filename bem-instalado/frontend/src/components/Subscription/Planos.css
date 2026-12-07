@@ -22,25 +22,20 @@ html:root body .pl-pagina .tl-sub {
   max-width: 56ch;
 }
 
-/* Plano de agora: uma linha */
+/* Plano de agora: uma linha no cabecalho (o cartao proprio repetia o "Plano atual" do cartao do plano) */
 html:root body .pl-pagina .pl-atual {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px 16px;
-}
-
-html:root body .pl-pagina .pl-atual > div {
-  display: grid;
-  gap: 2px;
+  gap: 4px 12px;
+  margin-top: 12px;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--rd-text);
 }
 
 html:root body .pl-pagina .pl-atual strong {
-  font-size: 24px;
-  line-height: 32px;
-  font-weight: 700;
-  color: var(--rd-text);
+  font-weight: 600;
 }
 
 /* Planos */
@@ -260,18 +255,24 @@ html:root body .pl-pagina .pl-erro {
 }
 
 html:root body .pl-pagina .pl-garantias {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 20px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 16px;
+  padding: 0 4px;
   font-size: 13px;
   line-height: 18px;
   color: var(--rd-muted);
 }
 
 html:root body .pl-pagina .pl-garantias span {
-  display: inline-flex;
-  align-items: center;
+  display: flex;
+  align-items: flex-start;
   gap: 6px;
+  min-width: 0;
+}
+
+html:root body .pl-pagina .pl-garantias .tl-icone {
+  margin-top: 1px;
 }
 
 @media (min-width: 900px) {
@@ -286,6 +287,10 @@ html:root body .pl-pagina .pl-garantias span {
 
   html:root body .pl-pagina .pl-uso-lista {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 16px 32px;
+    gap: 20px 32px;
+  }
+
+  html:root body .pl-pagina .pl-garantias {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }

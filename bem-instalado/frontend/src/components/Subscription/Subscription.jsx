@@ -87,7 +87,9 @@ function UsageMeter({ label, limit, used }) {
       >
         <i style={{ width: `${percent}%` }} />
       </div>
-      {noLimite ? <p className="tl-status" data-tom="atencao"><Icone nome="aviso" tamanho={16} />Limite do plano atingido</p> : null}
+      {noLimite
+        ? <p className="tl-status" data-tom="atencao"><Icone nome="aviso" tamanho={16} />Limite do plano atingido</p>
+        : <p className="tl-apoio">{normalizedLimit === null ? 'Sem limite neste plano' : `${normalizedLimit - normalizedUsed === 1 ? 'Resta' : 'Restam'} ${normalizedLimit - normalizedUsed}`}</p>}
     </li>
   );
 }
@@ -405,19 +407,15 @@ export default function Subscription() {
               apresentação e controle.
             </p>
           )}
+          <p aria-label="Seu plano agora" className="pl-atual" role="group">
+            <span>Seu plano agora: <strong>{isPro ? 'Pro' : 'Grátis'}</strong></span>
+            <span className="tl-status" data-tom="bom">
+              <Icone nome="certoCirculo" tamanho={16} />
+              {isPro ? 'Todos os recursos liberados' : 'Acesso permanente, sem cobrança'}
+            </span>
+          </p>
         </div>
       </header>
-
-      <section aria-label="Seu plano agora" className="tl-cartao pl-atual">
-        <div>
-          <span className="tl-apoio">Seu plano agora</span>
-          <strong>{isPro ? 'Pro' : 'Grátis'}</strong>
-        </div>
-        <p className="tl-status" data-tom="bom">
-          <Icone nome="certoCirculo" tamanho={16} />
-          {isPro ? 'Todos os recursos liberados' : 'Acesso permanente, sem cobrança'}
-        </p>
-      </section>
 
       {pendingSection}
 

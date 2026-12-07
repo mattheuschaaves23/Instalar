@@ -118,7 +118,7 @@ describe('Avaliações', () => {
     expect(screen.queryByRole('button', { name: /Filtrar/ })).toBeNull();
   });
 
-  it('um cartão por avaliação: nome, estrelas, comentário e a denúncia; sem iniciais nem nota repetida', async () => {
+  it('um cartão por avaliação: nome, estrelas e comentário; sem iniciais, nota repetida nem ação solta', async () => {
     api.get.mockResolvedValue({ data: painel });
     const { container } = abrir(<ReviewsDashboard />);
     await screen.findByText('Juliana M.');
@@ -128,7 +128,21 @@ describe('Avaliações', () => {
     expect(itens[0].textContent).not.toContain('5/5');
     expect(itens[1].textContent).toContain('Avaliação enviada sem comentário adicional.');
     expect(itens[1].textContent).toContain('Região não informada');
-    expect(within(itens[0]).getByRole('button', { name: 'Denunciar' })).toBeTruthy();
+    expect(within(itens[0]).queryByRole('button', { name: 'Denunciar' })).toBeNull();
+  });
+
+  it('denunciar fica atrás de "Mais ações" no canto do cartão e fecha com Escape, devolvendo o foco', async () => {
+    api.get.mockResolvedValue({ data: painel });
+    abrir(<ReviewsDashboard />);
+    await screen.findByText('Juliana M.');
+    const mais = screen.getByRole('button', { name: 'Mais ações da avaliação de Juliana M.' });
+    expect(mais.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(mais);
+    expect(mais.getAttribute('aria-expanded')).toBe('true');
+    expect(within(mais.parentElement).getByRole('button', { name: 'Denunciar' })).toBeTruthy();
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(mais.getAttribute('aria-expanded')).toBe('false');
+    expect(document.activeElement).toBe(mais);
   });
 
   it('no Grátis não mostra a distribuição de notas nem o filtro (continuam recurso do Pro)', async () => {

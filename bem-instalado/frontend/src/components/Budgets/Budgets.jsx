@@ -132,7 +132,11 @@ function BudgetActions({ budget, busy, onApprove, onReject, onDownload, onWhatsA
               {budget.installment_enabled ? <p>{installmentConditionsLabel(installmentInfo(budget))}</p> : null}
             </div>
           </details>
-          {budget.client_id ? <Link to={`/clients?editar=${budget.client_id}&origem=orcamentos`}>{budget.client_profile_complete === false ? 'Completar cadastro' : 'Editar cadastro'}</Link> : null}
+          {budget.client_id ? (
+            <Link to={`/clients?editar=${budget.client_id}&origem=orcamentos`}>
+              {budget.client_profile_complete === false ? <><span>Completar cadastro</span><span className="tl-apoio ol-menu-nota">Cadastro incompleto</span></> : 'Editar cadastro'}
+            </Link>
+          ) : null}
           {canEdit && !editIsMain ? <Link to={`/budgets/${budget.id}/edit`}>Editar orçamento</Link> : null}
           {budget.status !== 'approved' ? <button onClick={() => runAction(onDownload)} type="button">Baixar PDF</button> : null}
           <button onClick={() => runAction(onWhatsApp)} type="button">Enviar no WhatsApp</button>
@@ -319,8 +323,8 @@ export default function Budgets() {
       <header className="tl-cabecalho ol-cabecalho">
         <div><h1 className="tl-titulo" id="budget-list-title">Orçamentos</h1></div>
         <div className="tl-acoes">
-          <Link aria-label="Ver agenda" className="tl-botao tl-botao--icone" title="Ver agenda" to="/agenda">
-            <Icone nome="agenda" />
+          <Link aria-label="Ver agenda" className="tl-botao tl-botao--quieto tl-botao--pequeno" to="/agenda">
+            <Icone nome="agenda" tamanho={18} /><span aria-hidden="true">Agenda</span>
           </Link>
         </div>
       </header>
@@ -466,7 +470,6 @@ export default function Budgets() {
                         <span className="tl-apoio">Nº {budget.id} <span aria-hidden="true">·</span> {formatBudgetDate(budget.created_at)}</span>
                         <span className="tl-status" data-tom={view.tom}><Icone nome={view.icone} tamanho={16} />{formatStatusLabel(budget.status)}</span>
                       </div>
-                      {budget.client_profile_complete === false ? <p className="tl-apoio ol-incompleto">Cadastro incompleto</p> : null}
                       <div className="ol-item-acoes">
                         <BudgetActions budget={budget} busy={Boolean(mutatingBudgetId)}
                           onApprove={openApprovalModal} onReject={rejectBudget} onDownload={downloadPdf} onWhatsApp={openWhatsapp} />

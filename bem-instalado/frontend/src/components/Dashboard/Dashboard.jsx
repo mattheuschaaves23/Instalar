@@ -146,6 +146,7 @@ function DashboardAds() {
   const hasMedia = mediaUrl && (ad.media_type === 'image' || ad.media_type === 'video');
   const image = hasMedia && ad.media_type === 'image' ? <img alt={ad.title} decoding="async" src={mediaUrl} /> : null;
   return (
+    <div className="dashboard-overview ini-legado">
     <aside className="do-card do-sponsor" aria-label="Patrocinado">
       {hasMedia && (
         <div className={ad.media_type === 'video' ? 'do-sponsor-media is-video' : 'do-sponsor-media'}>
@@ -172,6 +173,7 @@ function DashboardAds() {
         </div>
       )}
     </aside>
+    </div>
   );
 }
 
@@ -301,11 +303,11 @@ function DashboardContent({ primeiroNome }) {
   const budgetsUsed = Number(planAccess?.usage?.monthly_budgets || 0);
   const atencao = [
     opportunities?.selected ? { to: '/opportunities', icone: 'certoCirculo', tom: 'bom',
-      texto: `${opportunities.selected} ${opportunities.selected === 1 ? 'pedido em que escolheram você' : 'pedidos em que escolheram você'}`, apoio: 'Envie a proposta para fechar' } : null,
+      texto: `${opportunities.selected} ${opportunities.selected === 1 ? 'pedido em que escolheram você' : 'pedidos em que escolheram você'}`, apoio: 'O cliente espera a sua proposta' } : null,
     opportunities?.open ? { to: '/opportunities', icone: 'pedido',
-      texto: `${opportunities.open} ${opportunities.open === 1 ? 'pedido disponível' : 'pedidos disponíveis'}`, apoio: 'Clientes procurando instalador na sua região' } : null,
+      texto: `${opportunities.open} ${opportunities.open === 1 ? 'pedido disponível' : 'pedidos disponíveis'}`, apoio: 'Clientes procurando instalador' } : null,
     pendentes ? { to: '/budgets', icone: 'relogio', tom: 'atencao',
-      texto: `${pendentes} ${pendentes === 1 ? 'orçamento pendente' : 'orçamentos pendentes'}`, apoio: 'Enviados neste mês, aguardando aprovação' } : null,
+      texto: `${pendentes} ${pendentes === 1 ? 'orçamento pendente' : 'orçamentos pendentes'}`, apoio: 'Enviados neste mês, sem resposta' } : null,
   ].filter(Boolean);
 
   return (
@@ -319,7 +321,7 @@ function DashboardContent({ primeiroNome }) {
 
       <Link className="tl-botao tl-botao--primario tl-botao--bloco ini-novo" to="/budgets/new"><Icone nome="mais" /> Novo orçamento</Link>
 
-      <div className="dashboard-overview ini-legado"><DashboardAds /></div>
+      <DashboardAds />
       {overviewFailed && <p role="status" className="ini-alerta">
         <Icone nome="aviso" tamanho={18} />
         <span>{overview ? 'Não foi possível atualizar o painel. Mostrando os últimos dados disponíveis.' : 'Não foi possível carregar os indicadores e a agenda.'}</span>{' '}
@@ -379,7 +381,7 @@ function DashboardContent({ primeiroNome }) {
         <div className="ini-bloco-topo">
           <h2 className="tl-bloco-titulo">Resultado do mês</h2>
           <label className="tl-botao tl-botao--pequeno ini-mes">
-            <span aria-hidden="true">{month ? capitalize(monthFormatter.format(monthDate(month))) : 'Mês'}</span>
+            <span aria-hidden="true">{month ? `${capitalize(shortMonthFormatter.format(monthDate(month)).replace('.', ''))} ${month.slice(0, 4)}` : 'Mês'}</span>
             <Icone nome="baixo" tamanho={18} />
             <select aria-label="Mês dos indicadores" value={month ?? ''} disabled={!monthOptions.length}
               onChange={(event) => setMonthChoice(event.target.value === overview?.month ? '' : event.target.value)}>
@@ -425,15 +427,15 @@ function DashboardContent({ primeiroNome }) {
           </section>
         </div></div>
       ) : (
-        <div className="ini-plano">
-          {budgetLimit != null ? (
-            <p className="tl-plano-linha"><span>Plano Grátis: <strong>{budgetsUsed} de {budgetLimit}</strong> orçamentos usados neste mês{budgetsUsed >= budgetLimit ? ' • limite atingido' : ''}</span></p>
-          ) : null}
-          <p className="tl-plano-linha">
-            <span>Gráficos no plano Pro: veja a evolução das vendas e a situação das suas propostas em gráficos.</span>
-            <Link to="/subscription">{planLinkLabel('Ver plano Pro')}</Link>
-          </p>
-        </div>
+        <aside aria-label="Seu plano" className="ini-plano">
+          <div className="ini-plano-texto">
+            {budgetLimit != null ? (
+              <p className="ini-plano-uso">Plano Grátis: <strong>{budgetsUsed} de {budgetLimit}</strong> orçamentos usados neste mês{budgetsUsed >= budgetLimit ? ' • limite atingido' : ''}</p>
+            ) : null}
+            <p className="tl-apoio">Gráficos no plano Pro: veja a evolução das vendas e a situação das suas propostas em gráficos.</p>
+          </div>
+          <Link className="tl-botao tl-botao--pequeno" to="/subscription">{planLinkLabel('Ver plano Pro')}</Link>
+        </aside>
       )}
 
     </section>

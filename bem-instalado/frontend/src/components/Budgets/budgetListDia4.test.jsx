@@ -136,12 +136,14 @@ describe('lista de orçamentos no formato do Invoice Fly', () => {
     expect(css).toMatch(/\.tl-botao--primario \{[^}]*background: var\(--rd-accent\);[^}]*color: var\(--rd-on-accent\)/);
   });
 
-  it('"Cadastro incompleto" é uma linha própria do cartão, nunca por cima do número e da data', async () => {
-    api.get.mockResolvedValueOnce({ data: [{ ...records[0], client_profile_complete: false }] });
+  it('"Cadastro incompleto" sai da frente do cartão: fica no menu, junto de "Completar cadastro"', async () => {
+    api.get.mockResolvedValueOnce({ data: [{ ...records[0], client_id: 7, client_profile_complete: false }] });
     await open();
-    const aviso = table().getByText('Cadastro incompleto');
-    expect(aviso.tagName).toBe('P');
-    expect(aviso.closest('.ol-item-meta')).toBeNull();
+    expect(table().queryByText('Cadastro incompleto')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Mais ações do orçamento #2001' }));
+    const link = screen.getByRole('link', { name: /Completar cadastro/ });
+    expect(link.textContent).toContain('Cadastro incompleto');
+    expect(link.getAttribute('href')).toBe('/clients?editar=7&origem=orcamentos');
   });
 });
 

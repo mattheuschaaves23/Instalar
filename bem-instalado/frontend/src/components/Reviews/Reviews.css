@@ -20,6 +20,16 @@ html:root body .av-pagina .av-nota {
 }
 
 html:root body .av-pagina .av-nota-valor {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  white-space: nowrap;
+  font-size: 17px;
+  line-height: 24px;
+  color: var(--rd-muted);
+}
+
+html:root body .av-pagina .av-nota-valor strong {
   font-family: var(--fonte-ui);
   font-size: 48px;
   line-height: 48px;
@@ -115,8 +125,6 @@ html:root body .av-pagina .av-barra-total {
 html:root body .av-pagina .av-resumo-linhas {
   display: grid;
   gap: 4px;
-  padding-top: 16px;
-  border-top: 1px solid var(--rd-border);
   font-size: 13px;
   line-height: 18px;
   color: var(--rd-muted);
@@ -202,12 +210,23 @@ html:root body .av-pagina .av-lista {
 html:root body .av-pagina .av-item {
   display: grid;
   gap: 8px;
+}
+
+html:root body .av-pagina .av-resumo {
   padding-bottom: 8px;
+}
+
+html:root body .av-pagina .av-perfil {
+  border-top: 1px solid var(--rd-border);
+}
+
+html:root body .av-pagina .av-perfil-icone {
+  color: var(--rd-muted);
 }
 
 html:root body .av-pagina .av-item-topo {
   display: flex;
-  align-items: baseline;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
 }
@@ -242,45 +261,81 @@ html:root body .av-pagina .av-item-texto.is-vazio {
   color: var(--rd-muted);
 }
 
-/* Denunciar e bloquear: acao secundaria, com area de toque inteira, sem competir com o comentario */
-html:root body .av-pagina .av-item .ip-ms-actions {
-  margin: 4px 0 0;
-  padding: 0;
-  border-top: 1px solid var(--rd-border);
+/* Denunciar e bloquear: atras de "..." */
+html:root body .av-pagina .av-item-quem {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
 }
 
-html:root body .av-pagina .av-item .ip-ms-buttons {
-  display: flex;
-  gap: 4px;
-  margin: 0 -12px;
+html:root body .av-pagina .av-mais {
+  position: relative;
+  flex: none;
+  margin: -10px -12px -10px 0;
 }
 
-html:root body .av-pagina .av-item .ip-ms-button--quiet {
+html:root body .av-pagina .av-menu {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 4px);
+  right: 0;
+  min-width: 200px;
+  padding: 8px;
+  border-radius: 12px;
+  background: var(--rd-surface);
+  box-shadow: 0 0 0 1px var(--rd-border), 0 12px 32px rgba(22, 21, 19, 0.16);
+}
+
+html:root body .av-pagina .av-menu[hidden] {
+  display: none;
+}
+
+html:root body .av-pagina .av-menu .ip-ms-actions {
+  display: grid;
+  gap: 0;
+  justify-items: stretch;
+}
+
+html:root body .av-pagina .av-menu .ip-ms-buttons {
+  display: grid;
+  gap: 0;
+}
+
+html:root body .av-pagina .av-menu .ip-ms-button--quiet {
+  justify-content: flex-start;
   min-height: 44px;
   padding: 0 12px;
   border: 0;
-  border-radius: 999px;
+  border-radius: 8px;
   background: none;
-  color: var(--rd-muted);
-  font-size: 13px;
-  line-height: 18px;
-  font-weight: 600;
+  color: var(--rd-text);
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 400;
   text-decoration: none;
 }
 
-html:root body .av-pagina .av-item .ip-ms-button--quiet:hover {
-  background: var(--rd-tag-bg);
-  color: var(--rd-text);
+html:root body .av-pagina .av-menu .ip-ms-button--quiet:hover {
+  background: var(--rd-surface-2);
+}
+
+html:root body .av-pagina .av-menu .ip-ms-feedback {
+  padding: 8px 12px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--rd-success);
 }
 
 @media (min-width: 900px) {
-  html:root body .av-pagina .av-topo:has(.av-meses) {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  html:root body .av-pagina {
+    max-width: 1080px;
+    grid-template-columns: 340px minmax(0, 1fr);
+    column-gap: 32px;
     align-items: start;
   }
 
-  html:root body .av-pagina .av-perfil {
-    width: auto;
-    justify-self: start;
-  }
+  html:root body .av-pagina > * { grid-column: 1 / -1; }
+  html:root body .av-pagina > .av-topo { grid-column: 1; position: sticky; top: 88px; }
+  html:root body .av-pagina > .av-historico { grid-column: 2; }
+  html:root body .av-pagina > .tl-plano-linha { grid-column: 2; }
 }

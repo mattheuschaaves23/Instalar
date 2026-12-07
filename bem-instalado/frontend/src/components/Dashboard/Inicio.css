@@ -205,13 +205,31 @@ html:root body .ini-pagina .ini-numeros dt {
 }
 
 html:root body .ini-pagina .ini-plano {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  padding: 16px;
+  border: 1px solid var(--rd-border);
+  border-radius: var(--tl-raio);
+}
+
+html:root body .ini-pagina .ini-plano-texto {
+  flex: 1 1 260px;
   display: grid;
-  gap: 0;
+  gap: 4px;
+  min-width: 0;
+}
+
+html:root body .ini-pagina .ini-plano-uso {
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--rd-text);
 }
 
 html:root body .ini-pagina .ini-plano strong {
   font-weight: 600;
-  color: var(--rd-text);
 }
 
 @media (min-width: 900px) {
@@ -226,6 +244,7 @@ html:root body .ini-pagina .ini-plano strong {
 
   html:root body .ini-pagina .ini-colunas {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: stretch;
   }
 
   html:root body .ini-pagina .ini-indicadores {

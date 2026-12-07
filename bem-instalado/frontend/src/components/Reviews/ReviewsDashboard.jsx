@@ -46,6 +46,42 @@ function formatMonthLabel(monthKey) {
   return new Intl.DateTimeFormat('pt-BR', { month: 'short' }).format(date).replace('.', '');
 }
 
+// Denunciar e bloquear ficam atras de "..." no canto do cartao: a avaliacao e o conteudo, a moderacao e excecao.
+function ReviewMenu({ nome, children }) {
+  const [aberto, setAberto] = useState(false);
+  const raizRef = useRef(null);
+  const botaoRef = useRef(null);
+
+  useEffect(() => {
+    if (!aberto) return undefined;
+    const fora = (event) => {
+      if (!raizRef.current?.contains(event.target)) setAberto(false);
+    };
+    const esc = (event) => {
+      if (event.key === 'Escape' && !raizRef.current?.querySelector('dialog[open]')) {
+        setAberto(false);
+        botaoRef.current?.focus();
+      }
+    };
+    document.addEventListener('pointerdown', fora);
+    document.addEventListener('keydown', esc);
+    return () => {
+      document.removeEventListener('pointerdown', fora);
+      document.removeEventListener('keydown', esc);
+    };
+  }, [aberto]);
+
+  return (
+    <div className="av-mais" ref={raizRef}>
+      <button aria-expanded={aberto} aria-label={`Mais ações da avaliação de ${nome}`} className="tl-botao tl-botao--quieto tl-botao--icone"
+        onClick={() => setAberto(!aberto)} ref={botaoRef} type="button">
+        <Icone nome="pontos" />
+      </button>
+      <div className="av-menu" hidden={!aberto}>{children}</div>
+    </div>
+  );
+}
+
 function ReviewsLoadingState() {
   return (
     <section aria-busy="true" className="tl-pagina av-pagina">
@@ -192,7 +228,7 @@ export default function ReviewsDashboard() {
           <p className="tl-sub">O que os clientes dizem do seu trabalho no perfil público.</p>
         </div>
         <div className="tl-acoes">
-          <button aria-label="Atualizar" className="tl-botao tl-botao--icone" onClick={() => loadReviews()} title="Atualizar" type="button">
+          <button aria-label="Atualizar" className="tl-botao tl-botao--quieto tl-botao--icone" onClick={() => loadReviews()} title="Atualizar" type="button">
             <Icone nome="atualizar" />
           </button>
         </div>
@@ -201,9 +237,9 @@ export default function ReviewsDashboard() {
       <div className="av-topo">
         <section aria-label="Resumo das avaliações" className="tl-cartao av-resumo">
           <div className="av-nota">
-            <strong className="av-nota-valor">{rating?.formatted ?? '—'}</strong>
+            <p className="av-nota-valor"><strong>{rating?.formatted ?? '—'}</strong>{rating ? <span aria-hidden="true"> / 5</span> : null}</p>
             <div className="av-nota-lado">
-              {rating ? <RatingStars tamanho={20} value={rating.value} /> : null}
+              {rating ? <RatingStars tamanho={22} value={rating.value} /> : null}
               <span className="av-nota-rotulo">
                 {rating ? `${rating.isInitial ? 'Nota inicial' : 'Nota média'} · ${rating.reviewsLabel} de clientes` : 'Nota indisponível'}
               </span>
@@ -231,9 +267,10 @@ export default function ReviewsDashboard() {
           ) : null}
 
           {data?.profile?.id ? (
-            <Link className="tl-botao tl-botao--bloco av-perfil" to={`/installers/${data.profile.id}`}>
-              Ver perfil público
-              <Icone nome="externo" tamanho={18} />
+            <Link className="tl-linha av-perfil" to={`/installers/${data.profile.id}`}>
+              <Icone className="av-perfil-icone" nome="pessoa" />
+              <span className="tl-linha-texto"><strong>Ver perfil público</strong><span className="tl-apoio">É onde os clientes leem estas avaliações</span></span>
+              <Icone className="tl-seta" nome="seta" tamanho={18} />
             </Link>
           ) : null}
         </section>
@@ -284,16 +321,17 @@ export default function ReviewsDashboard() {
             {filteredReviews.map((review) => (
               <li className="tl-cartao av-item" key={review.id || `${review.reviewer_name}-${review.created_at}`}>
                 <div className="av-item-topo">
-                  <strong className="av-item-nome">{review.reviewer_name || 'Cliente verificado'}</strong>
-                  <time className="tl-apoio" dateTime={review.created_at}>{formatShortDate(review.created_at)}</time>
+                  <div className="av-item-quem">
+                    <strong className="av-item-nome">{review.reviewer_name || 'Cliente verificado'}</strong>
+                    <span className="tl-apoio">{review.reviewer_region || 'Região não informada'} <span aria-hidden="true">·</span> <time dateTime={review.created_at}>{formatShortDate(review.created_at)}</time></span>
+                  </div>
+                  <ReviewMenu nome={review.reviewer_name || 'Cliente verificado'}>
+                    <ModerationActions targetType="review" targetId={review.id} authenticated
+                      canBlock={Boolean(review.can_block_author)} onBlocked={() => { toast.success('Conta bloqueada.'); void loadReviews({ silent: true }); }} />
+                  </ReviewMenu>
                 </div>
-                <div className="av-item-nota">
-                  <RatingStars value={review.rating} />
-                  <span className="tl-apoio">{review.reviewer_region || 'Região não informada'}</span>
-                </div>
+                <RatingStars tamanho={18} value={review.rating} />
                 <p className={review.comment ? 'av-item-texto' : 'av-item-texto is-vazio'}>{review.comment || 'Avaliação enviada sem comentário adicional.'}</p>
-                <ModerationActions targetType="review" targetId={review.id} authenticated
-                  canBlock={Boolean(review.can_block_author)} onBlocked={() => { toast.success('Conta bloqueada.'); void loadReviews({ silent: true }); }} />
               </li>
             ))}
           </ul>
