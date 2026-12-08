@@ -160,7 +160,7 @@ function Instaladores({ instaladores }) {
   return (
     <section aria-labelledby="vt-instaladores" className="vt-secao">
       <h2 id="vt-instaladores">Quem atende pela InstalarPro</h2>
-      <p className="vt-apoio">Perfis com certificado conferido e avaliações de clientes.</p>
+      <p className="vt-apoio">Veja o perfil, as avaliações de clientes e o selo de certificado quando houver.</p>
       <ul className="vt-instaladores">
         {instaladores.map((instalador) => (
           <li key={instalador.id}>

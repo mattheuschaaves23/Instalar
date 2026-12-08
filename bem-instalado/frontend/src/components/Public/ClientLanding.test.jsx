@@ -52,6 +52,16 @@ describe('página inicial', () => {
     expect(ler('components/Public/Home.jsx')).toMatch(/useState\(\(\) => new URLSearchParams\(location\.search\)\.get\('onde'\)/);
   });
 
+  it('não promete certificado conferido para todo perfil: o selo é só de quem tem', async () => {
+    responder({
+      instaladores: [{ id: 8, display_name: 'Sem Selo', city: 'Palhoça', state: 'SC', certificate_verified: false }],
+    });
+    abrir();
+    expect(await screen.findByRole('heading', { name: 'Quem atende pela InstalarPro' })).toBeTruthy();
+    expect(screen.queryByText(/com certificado conferido/i)).toBeNull();
+    expect(screen.queryByText('Certificado')).toBeNull();
+  });
+
   it('sem lojas, sem avaliações e sem instaladores, não mostra cartão de enchimento', async () => {
     abrir();
     await waitFor(() => expect(api.get).toHaveBeenCalledWith('/public/recommended-stores'));
