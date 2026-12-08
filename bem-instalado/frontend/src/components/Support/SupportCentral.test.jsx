@@ -24,6 +24,12 @@ beforeEach(() => { vi.resetAllMocks(); responder(); });
 afterEach(cleanup);
 
 describe('Suporte: central de ajuda', () => {
+  it('a resposta do orçamento não diz que o PDF só existe depois de aprovado (a lista oferece o PDF também no pendente)', () => {
+    const resposta = PERGUNTAS.find((item) => item.id === 'orcamento').resposta;
+    expect(resposta).not.toMatch(/depois de aprovado/i);
+    expect(resposta).toMatch(/Baixar PDF/);
+  });
+
   it('abre com busca, assuntos, perguntas em acordeão e o contato no fim, sem o chat aberto na cara', async () => {
     const { container } = abrir();
     await waitFor(() => expect(api.get).toHaveBeenCalledWith('/support/me', expect.anything()));

@@ -28,7 +28,7 @@ export const PERGUNTAS = [
   { id: 'interesse', assunto: 'pedidos', pergunta: 'Como recebo pedidos de clientes?',
     resposta: 'Os pedidos da sua região aparecem em Oportunidades. Abra o pedido e toque em “Tenho interesse”. Quem escolhe o profissional é o cliente; quando ele escolher você, o pedido passa para a aba “Escolheram você”.', para: '/opportunities', rotulo: 'Abrir Oportunidades' },
   { id: 'orcamento', assunto: 'orcamentos', pergunta: 'Como crio e envio um orçamento?',
-    resposta: 'Em Orçamentos, toque em “Novo orçamento” e siga as quatro etapas: cliente, cálculo, resumo e salvar. Depois de aprovado, o botão “Baixar PDF” gera o arquivo para enviar ao cliente.', para: '/budgets', rotulo: 'Abrir Orçamentos' },
+    resposta: 'Em Orçamentos, toque em “Novo orçamento” e siga as quatro etapas: cliente, cálculo, resumo e salvar. Na lista, “Baixar PDF” gera o arquivo para enviar ao cliente (em “Mais ações”, enquanto o orçamento está pendente).', para: '/budgets', rotulo: 'Abrir Orçamentos' },
   { id: 'agendar', assunto: 'agenda', pergunta: 'Como uma instalação entra na agenda?',
     resposta: 'Na lista de Orçamentos, use “Aprovar e agendar” no orçamento pendente. A instalação aprovada passa a aparecer na Agenda, no dia marcado.', para: '/agenda', rotulo: 'Abrir Agenda' },
   { id: 'perfil', assunto: 'perfil', pergunta: 'Como o cliente vê o meu perfil?',
