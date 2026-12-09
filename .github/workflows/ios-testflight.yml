@@ -6,18 +6,21 @@ name: iOS TestFlight
 # Só roda por disparo manual (Actions > iOS TestFlight > Run workflow), nunca em push ou
 # pull request, porque usa as chaves da conta Apple guardadas como segredos do repositório.
 #
-# Segredos (Settings > Secrets and variables > Actions > New repository secret):
+# Segredos do repositório (colaborador com escrita cria: gh secret set NOME --repo <dono>/<repo>):
 #   APP_STORE_CONNECT_ISSUER_ID       Issuer ID da chave da App Store Connect API
-#   APP_STORE_CONNECT_KEY_IDENTIFIER  Key ID da chave (papel Admin ou App Manager)
+#   APP_STORE_CONNECT_KEY_IDENTIFIER  Key ID da chave de equipe (Team key), papel Admin: só ela
+#                                     cria certificado e perfil pela API
 #   APP_STORE_CONNECT_PRIVATE_KEY     texto inteiro do arquivo AuthKey_<KEY_ID>.p8
 #   CERTIFICATE_PRIVATE_KEY           chave RSA 2048 em PEM, usada no certificado Apple
 #                                     Distribution; a mesma chave em toda execução reaproveita
 #                                     o mesmo certificado (gerar uma vez:
 #                                     ssh-keygen -t rsa -b 2048 -m PEM -f instalarpro_cert -q -N "")
 # Variável de repositório já existente: REACT_APP_TURNSTILE_SITE_KEY.
+# Atenção: em repositório público, quem tem escrita consegue ler os segredos por um workflow.
 #
-# Antes da primeira execução, na conta Apple: Bundle ID br.com.instalapro.instaladores
-# registrado e o app criado no App Store Connect com esse Bundle ID.
+# Antes da primeira execução, na conta Apple: acesso à API liberado (só o titular pede),
+# Bundle ID br.com.instalapro.instaladores registrado e o app criado no App Store Connect
+# com esse Bundle ID (a Apple não deixa criar o app pela API).
 
 on:
   workflow_dispatch:
@@ -79,12 +82,14 @@ jobs:
       - name: Instalar ferramentas de assinatura (codemagic-cli-tools)
         # Ferramenta de código aberto (GPL-3.0) que usa a App Store Connect API para criar ou
         # reaproveitar o certificado e o perfil da App Store e enviar o build. Roda aqui, no
-        # runner do GitHub; não exige conta na Codemagic.
+        # runner do GitHub; não exige conta na Codemagic. Versão fixa de propósito: o passo
+        # tem acesso às chaves da Apple. Para atualizar, trocar o número depois de ler o
+        # CHANGELOG do projeto.
         shell: bash
         run: |
           python3 -m venv "$RUNNER_TEMP/cli"
           "$RUNNER_TEMP/cli/bin/pip" install --quiet --upgrade pip
-          "$RUNNER_TEMP/cli/bin/pip" install --quiet "codemagic-cli-tools>=0.60,<1"
+          "$RUNNER_TEMP/cli/bin/pip" install --quiet "codemagic-cli-tools==0.73.2"
           echo "$RUNNER_TEMP/cli/bin" >> "$GITHUB_PATH"
 
       - name: Instalar dependências
@@ -113,14 +118,19 @@ jobs:
           echo "Versão $(grep -m1 -oE 'MARKETING_VERSION = [0-9.]+' "$projeto" | grep -oE '[0-9.]+$'), build ${numero}" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Preparar assinatura (certificado e perfil da App Store)
+        # use-profiles grava a assinatura no projeto, só nos alvos do App. Não passar
+        # CODE_SIGN_* ou PROVISIONING_PROFILE_SPECIFIER na linha de comando: isso vale para os
+        # pacotes do Swift Package Manager também e quebra o archive.
         run: |
           keychain initialize
           app-store-connect fetch-signing-files "$BUNDLE_ID" --type IOS_APP_STORE --create
           keychain add-certificates
-          xcode-project use-profiles --project ios/App/App.xcodeproj
+          xcode-project use-profiles --project ios/App/App.xcodeproj --export-options-plist "$HOME/export_options.plist"
 
       - name: Gerar o .ipa assinado
-        run: xcode-project build-ipa --project ios/App/App.xcodeproj --scheme App
+        run: >-
+          xcode-project build-ipa --project ios/App/App.xcodeproj --scheme App
+          --export-options-plist "$HOME/export_options.plist"
 
       - name: Enviar ao App Store Connect (TestFlight)
         if: ${{ inputs.enviar_ao_testflight }}
