@@ -8,6 +8,7 @@ import './styles/painel.css';
 import './styles/redesenho.css';
 import './styles/telas.css';
 import './styles/refino.css';
+import './styles/rodada7.css';
 import App from './App';
 import AppErrorBoundary from './components/Layout/AppErrorBoundary';
 import { AuthProvider } from './contexts/AuthContext';
