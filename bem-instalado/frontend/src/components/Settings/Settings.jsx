@@ -6,7 +6,7 @@ import { useConfirm } from '../../contexts/ConfirmContext';
 import { useSubscription } from '../../contexts/SubscriptionContext';
 import api from '../../services/api';
 import { readSitePreferences, resetSitePreferences, saveSitePreferences } from '../../utils/sitePreferences';
-import { planLinkLabel } from '../../utils/storePlanCopy';
+import { hidesPlans, planLinkLabel } from '../../utils/storePlanCopy';
 import { exportErrorMessage, exportFile } from '../../utils/exportFile';
 import { isNativeStoreApp } from '../../utils/nativePlatform';
 import { BlockedAccounts } from '../Moderation/Moderation';
@@ -141,7 +141,7 @@ function PreferenceChoices({ groupId, heading, description, options, value, onCh
           {preview ? preview(option.value) : <span className="settings-v2__choice-icon"><SettingsIcon name={option.icon} size={24} /></span>}
           <span className="settings-v2__choice-text">
             <span className="settings-v2__choice-label"><strong>{option.label}</strong>
-              {option.pro ? <span className="settings-v2__badge">Pro</span> : null}
+              {option.pro && !hidesPlans() ? <span className="settings-v2__badge">Pro</span> : null}
               {selected ? <span className="settings-v2__badge settings-v2__badge--selected"><SettingsIcon name="check" size={14} />Selecionado</span> : null}
             </span>
             <span>{option.detail}</span>
@@ -151,7 +151,7 @@ function PreferenceChoices({ groupId, heading, description, options, value, onCh
     </div>
     <SettingsNote>{note}
       {checkingPlan ? ' Verificando seu plano…' : null}
-      {groupId === 'espacamento' && !compactAllowed && !checkingPlan ? <> <Link to="/subscription">{planLinkLabel('Ver plano Pro')}</Link></> : null}
+      {groupId === 'espacamento' && !compactAllowed && !checkingPlan && !hidesPlans() ? <> <Link to="/subscription">{planLinkLabel('Ver plano Pro')}</Link></> : null}
     </SettingsNote>
   </section>;
 }
@@ -255,7 +255,9 @@ export default function Settings() {
 
     const accepted = await confirm({
       title: 'Excluir conta definitivamente?',
-      message: 'A conta, o perfil, os pedidos e os dados vinculados serão removidos. Uma assinatura recorrente ativa será cancelada. Esta ação não pode ser desfeita.',
+      message: hidesPlans()
+        ? 'A conta, o perfil, os pedidos e os dados vinculados serão removidos. Esta ação não pode ser desfeita.'
+        : 'A conta, o perfil, os pedidos e os dados vinculados serão removidos. Uma assinatura recorrente ativa será cancelada. Esta ação não pode ser desfeita.',
       confirmText: 'Excluir minha conta',
       cancelText: 'Manter minha conta',
       tone: 'danger',
@@ -301,9 +303,10 @@ export default function Settings() {
         onChange={(value) => selectPreference('theme', value)} preview={(value) => <ThemePreview theme={value} />}
         note="Salvo automaticamente neste dispositivo." /> : null}
       {tab === 'espacamento' ? <PreferenceChoices key={tab} groupId="espacamento" heading="Espaçamento do painel"
-        description="Escolha quanto espaço deixar entre os itens." options={densityOptions} value={preferences.density}
+        description="Escolha quanto espaço deixar entre os itens." options={hidesPlans() && !isPro ? densityOptions.filter((option) => !option.pro) : densityOptions} value={preferences.density}
         onChange={(value) => selectPreference('density', value)} preview={(value) => <DensityPreview density={value} />}
-        note="O modo compacto está disponível no plano Pro." compactAllowed={isPro} checkingPlan={planLoading} /> : null}
+        note={hidesPlans() ? 'Salvo automaticamente neste dispositivo.' : 'O modo compacto está disponível no plano Pro.'}
+        compactAllowed={isPro} checkingPlan={planLoading && !hidesPlans()} /> : null}
       {tab === 'animacoes' ? <PreferenceChoices key={tab} groupId="animacoes" heading="Movimento do painel"
         description="Escolha como os elementos se movem na tela." options={motionOptions} value={preferences.motion}
         onChange={(value) => selectPreference('motion', value)} note="A preferência vale neste dispositivo." /> : null}

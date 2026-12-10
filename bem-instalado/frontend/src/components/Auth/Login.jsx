@@ -6,6 +6,7 @@ import { startSocialLogin } from '../../services/auth';
 import { clearOAuthErrorFromUrl, getOAuthErrorMessage } from '../../utils/oauthMessages';
 import { getAuthRequestErrorMessage } from '../../utils/authErrorMessage';
 import { getNativeStorePlatform, isIosInstallerApp, isNativeStoreApp } from '../../utils/nativePlatform';
+import { hidesPlans } from '../../utils/storePlanCopy';
 import useAuthCapabilities from '../../hooks/useAuthCapabilities';
 import BrandWordmark from '../Layout/BrandWordmark';
 
@@ -163,7 +164,11 @@ const getInstallerBenefits = (storeApp) => [
     title: 'Agenda e orçamentos',
     copy: 'Organize os atendimentos no mesmo painel',
   },
-  {
+  hidesPlans() ? {
+    icon: 'chart',
+    title: 'Números do mês',
+    copy: 'Acompanhe orçamentos e atendimentos no painel',
+  } : {
     icon: 'chart',
     title: 'Plano Grátis permanente',
     copy: storeApp ? 'Comece sem cobrança, sem prazo para acabar' : 'Comece sem cobrança e evolua para o Pro quando precisar',

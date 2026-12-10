@@ -7,6 +7,7 @@ import { formatCurrency } from '../../utils/formatters';
 import { resolveDashboardAdMedia } from '../../utils/dashboardAdMedia';
 import { PANEL_BADGE_REFRESH_EVENT } from '../Layout/panelBadgeCounts';
 import PlanUsage, { ProFeatureNotice } from '../Subscription/PlanUsage';
+import { visibleDashboardAds } from '../../utils/storePlanCopy';
 import './Dashboard.css';
 
 const REFRESH_INTERVAL = 30_000;
@@ -125,7 +126,7 @@ function DashboardAds() {
     api.get('/public/dashboard-ads', { signal: controller.signal })
       .then(({ data }) => {
         if (controller.signal.aborted || !Array.isArray(data?.ads)) return;
-        setAds(data.ads.filter((ad) => ad?.title && ['image', 'video', 'text'].includes(ad.media_type)));
+        setAds(visibleDashboardAds(data.ads.filter((ad) => ad?.title && ['image', 'video', 'text'].includes(ad.media_type))));
       })
       .catch(() => {});
     return () => controller.abort();

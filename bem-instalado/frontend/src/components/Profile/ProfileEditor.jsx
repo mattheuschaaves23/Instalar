@@ -7,6 +7,7 @@ import { useConfirm } from '../../contexts/ConfirmContext';
 import { installationDayOptions } from '../../utils/installerDays';
 import { useSubscription } from '../../contexts/SubscriptionContext';
 import PlanUsage from '../Subscription/PlanUsage';
+import { hidesPlans } from '../../utils/storePlanCopy';
 import { safeLocalStorage } from '../../utils/safeStorage';
 import ProfileReadiness from './ProfileReadiness';
 import ProfileEditTutorial from './ProfileEditTutorial';
@@ -123,6 +124,25 @@ function normalizeProfilePayload(payload) {
     installation_gallery: gallery,
     profile_appearance: normalizeProfileAppearance(safePayload.profile_appearance),
   };
+}
+
+// iPhone: quem e Gratis nao ve o campo bloqueado com a marca "Pro"; quem e Pro edita a meta.
+export function MonthlyGoalField({ isPro, value, onChange }) {
+  if (!isPro && hidesPlans()) return null;
+  return (
+    <label className="block">
+      <span className="field-label">Meta mensal {isPro ? '' : '• Pro'}</span>
+      <input
+        className="field-input"
+        disabled={!isPro}
+        name="monthly_goal"
+        onChange={onChange}
+        step="0.01"
+        type="number"
+        value={value}
+      />
+    </label>
+  );
 }
 
 export default function ProfileEditor({ active, initialProfile, initialSection, onSaved, onCancel, onBack, onResume }) {
@@ -288,7 +308,7 @@ export default function ProfileEditor({ active, initialProfile, initialSection, 
     const remainingSlots = Math.max(0, galleryLimit - currentGallery.length);
 
     if (remainingSlots <= 0) {
-      toast.error(`Você já atingiu o limite de ${galleryLimit} fotos do seu plano.`);
+      toast.error(hidesPlans() ? `Você já atingiu o limite de ${galleryLimit} fotos.` : `Você já atingiu o limite de ${galleryLimit} fotos do seu plano.`);
       return;
     }
 
@@ -338,7 +358,7 @@ export default function ProfileEditor({ active, initialProfile, initialSection, 
       installation_gallery: [...(current.installation_gallery || []), ...uploadedItems].slice(0, galleryLimit),
     }));
     toast.success(uploadedItems.length === 1 ? 'Foto adicionada. Salve para publicar.' : `${uploadedItems.length} fotos adicionadas. Salve para publicar.`);
-    if (fileList.length > remainingSlots) toast(`Seu plano tem espaço para ${remainingSlots} foto(s) desta seleção.`);
+    if (fileList.length > remainingSlots) toast(hidesPlans() ? `Há espaço para ${remainingSlots} foto(s) desta seleção.` : `Seu plano tem espaço para ${remainingSlots} foto(s) desta seleção.`);
   };
 
   const removeGalleryItem = async (index) => {
@@ -874,18 +894,7 @@ export default function ProfileEditor({ active, initialProfile, initialSection, 
               />
             </label>
 
-            <label className="block">
-              <span className="field-label">Meta mensal {isPro ? '' : '• Pro'}</span>
-              <input
-                className="field-input"
-                disabled={!isPro}
-                name="monthly_goal"
-                onChange={handleChange}
-                step="0.01"
-                type="number"
-                value={form.monthly_goal || 0}
-              />
-            </label>
+            <MonthlyGoalField isPro={isPro} onChange={handleChange} value={form.monthly_goal || 0} />
 
             <label className="block"><span className="field-label">Tipo de documento · opcional</span><select className="field-select" name="document_type" onChange={handleChange} value={form.document_type || 'cpf'}><option value="cpf">CPF</option><option value="cnpj">CNPJ</option><option value="rg">RG</option></select></label>
             <label className="block"><span className="field-label">Número do documento · privado e opcional</span><input className="field-input" name="document_id" onChange={handleChange} value={form.document_id || ''} /></label>

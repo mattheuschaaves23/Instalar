@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import api from '../services/api';
 import { useAuth } from './AuthContext';
+import { visibleNotifications } from '../utils/storePlanCopy';
 
 const NotificationContext = createContext(null);
 
@@ -18,7 +19,7 @@ export function NotificationProvider({ children }) {
 
     try {
       const response = await api.get('/notifications');
-      setNotifications(Array.isArray(response.data) ? response.data : response.data?.notifications || []);
+      setNotifications(visibleNotifications(Array.isArray(response.data) ? response.data : response.data?.notifications || []));
     } catch (_error) {
       setNotifications([]);
     }

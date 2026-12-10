@@ -67,8 +67,11 @@ site do InstalarPro.
 
 ## Notas para a análise da Apple (App Review Information > Notes, até 4000 bytes)
 
-Escrever em inglês. Ajustar o parágrafo "Plans" à decisão sobre o plano pago no
-iPhone antes de enviar.
+Escrever em inglês. Opção (a), ordem do Fellipe em 09/12/2026: o app do iPhone não
+mostra plano, Pro, cota, preço nem caminho para a tela de plano; quem já é Pro usa os
+recursos normalmente (`src/utils/iosPlanVisibility.test.jsx`). A segunda frase de
+"Plans" conta à Apple que há contas com limites maiores combinados fora do app, para
+não parecer recurso escondido (2.3.1). Tirar a frase só com decisão do Fellipe.
 
 ```text
 InstalarPro is a free app for professional wallpaper installers in Brazil,
@@ -95,7 +98,10 @@ break the terms.
 Sponsored card: the dashboard may show one card labeled "Patrocinado" with
 partner content sold directly by our company. There is no ad SDK and no tracking.
 
-Plans: the app has no in-app purchases, no prices and no links to buy anything.
+Plans: the iOS app sells nothing. It has no in-app purchases and shows no plans,
+prices, purchase screens or links to buy anything. Some installer accounts have
+higher usage limits that were arranged outside the app; the app only reads the
+account's limits from our server.
 
 Camera and microphone are requested only when the user chooses to take a photo or
 record a video to upload (profile, portfolio, products, certificate).

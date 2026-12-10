@@ -3,7 +3,7 @@ import { Link, useLocation } from 'react-router';
 import api from '../../services/api';
 import linkContract from '../../../../shared/installerClientLink.json';
 import { isNativeStoreApp } from '../../utils/nativePlatform';
-import { planLinkLabel } from '../../utils/storePlanCopy';
+import { hidesPlans, planLinkLabel } from '../../utils/storePlanCopy';
 
 // No app das lojas nao se manda ativar/assinar o Pro (politica de pagamento das lojas).
 export function clientLinkPlanCopy(storeApp = isNativeStoreApp()) {
@@ -56,11 +56,17 @@ export default function ClientProfileLink() {
     }
   };
 
+  // iPhone: o link e do Pro. Quem e Gratis nao ve a secao; quem e Pro ve sem citar o plano.
+  const ios = hidesPlans();
+  if (ios && link?.status === linkContract.status.planRequired) return null;
+
   return (
     <section aria-labelledby="client-profile-link-title" className="profile-client-link" id="link-para-clientes">
       <div className="profile-client-link-copy">
         <h3 id="client-profile-link-title" ref={headingRef} tabIndex={-1}>Link para clientes</h3>
-        <p>Com o plano Pro, mande este link pelo WhatsApp. O cliente preenche o pedido sem criar conta, e ele chega só para você em <strong>Oportunidades</strong>. Quem tem o link pode abrir seu perfil, mesmo que ele não apareça na busca.</p>
+        <p>{ios
+          ? 'Mande este link pelo WhatsApp. O cliente preenche o pedido sem criar conta, e ele chega só para você em '
+          : 'Com o plano Pro, mande este link pelo WhatsApp. O cliente preenche o pedido sem criar conta, e ele chega só para você em '}<strong>Oportunidades</strong>. Quem tem o link pode abrir seu perfil, mesmo que ele não apareça na busca.</p>
       </div>
 
       {url ? (

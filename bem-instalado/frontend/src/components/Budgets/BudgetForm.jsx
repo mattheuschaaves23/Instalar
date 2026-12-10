@@ -5,6 +5,7 @@ import api from '../../services/api';
 import { formatCurrency } from '../../utils/formatters';
 import { useSubscription } from '../../contexts/SubscriptionContext';
 import PlanUsage from '../Subscription/PlanUsage';
+import { hidesPlans } from '../../utils/storePlanCopy';
 import ClientForm from '../Clients/ClientForm';
 import BudgetClientChoice from './BudgetClientChoice';
 import QuoteProductCatalog from './QuoteProductCatalog';
@@ -96,6 +97,12 @@ function BudgetIcon({ type }) {
       );
     default: return null;
   }
+}
+
+// iPhone: quem e Gratis nao ve o botao marcado "(Pro)"; quem e Pro adiciona ambientes normalmente.
+export function AddEnvironmentButton({ isPro, onClick }) {
+  if (!isPro && hidesPlans()) return null;
+  return <button className="quote-action-link" onClick={onClick} type="button"><BudgetIcon type="add" />{isPro ? 'Adicionar ambiente' : 'Adicionar ambiente (Pro)'}</button>;
 }
 
 function createEnvironment(name = '') {
@@ -873,7 +880,7 @@ function BudgetEditor({ draft = null, draftId = null, original = null }) {
                   {!noMeasures && <section className="quote-group">
                     <div className="quote-group-head">
                       <h2>Ambientes</h2>
-                      <button className="quote-action-link" onClick={addEnvironment} type="button"><BudgetIcon type="add" />{isPro ? 'Adicionar ambiente' : 'Adicionar ambiente (Pro)'}</button>
+                      <AddEnvironmentButton isPro={isPro} onClick={addEnvironment} />
                     </div>
                     {pricingMode === 'roll' && <p className="quote-help" id="quote-rolls-help">Preencha largura e altura para calcular os rolos. Se deixar as duas medidas em branco, informe a quantidade de rolos.</p>}
                     {pricingMode === 'square_meter' && <p className="quote-help" id="quote-area-help">Preencha largura e altura para calcular a área. Se deixar as duas medidas em branco, informe a área total em m².</p>}
