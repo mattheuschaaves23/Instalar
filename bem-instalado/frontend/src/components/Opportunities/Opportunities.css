@@ -41,8 +41,8 @@ html[data-site-theme='dark'] .opp-workspace {
 .opp-heading p { margin: 8px 0 0; color: var(--opp-muted); font-size: 15px; line-height: 1.55; }
 .opp-heading-actions { display: flex; flex: 0 0 auto; flex-wrap: wrap; gap: .5rem; }
 html[data-site-theme] .opp-workspace :is(.opp-primary, .opp-secondary, .opp-icon-button, .opp-back-to-list, .opp-text-button) { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 44px; padding: 10px 16px; border: 1px solid var(--opp-line); border-radius: 9px; background: var(--opp-surface); color: var(--opp-ink); font-size: 14px; font-weight: 650; line-height: 1.4; text-decoration: none; cursor: pointer; }
-html[data-site-theme] .opp-workspace .opp-primary { border-color: var(--opp-blue); background: var(--opp-blue); color: #fff; }
-html[data-site-theme] .dashboard-reference-layout.installer-workspace.aqua-panel-theme .opp-workspace .opp-primary { color: #fff !important; }
+html[data-site-theme] .opp-workspace .opp-primary { border-color: var(--opp-blue); background: var(--opp-blue); color: var(--rd-on-accent, #161513); }
+html[data-site-theme] .dashboard-reference-layout.installer-workspace.aqua-panel-theme .opp-workspace .opp-primary { color: var(--rd-on-accent, #161513) !important; }
 html[data-site-theme] .opp-workspace .opp-primary:hover:not(:disabled) { border-color: var(--opp-blue-hover); background: var(--opp-blue-hover); }
 html[data-site-theme] .opp-workspace .opp-secondary:hover:not(:disabled), html[data-site-theme] .opp-workspace .opp-secondary.is-active { border-color: var(--opp-blue-line); background: var(--opp-blue-soft); color: var(--opp-ink); }
 html[data-site-theme] .opp-workspace .opp-icon-button { min-width: 40px; min-height: 40px; padding: 8px; border-color: transparent; }

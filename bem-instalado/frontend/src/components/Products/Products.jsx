@@ -176,10 +176,12 @@ export default function Products() {
     <section className="tl-pagina pd-pagina product-board">
       <header className="tl-cabecalho">
         <div><h1 className="tl-titulo">Produtos</h1><p className="tl-sub">Itens e preços que entram nos seus orçamentos.</p></div>
+        <div className="tl-acoes">
+          <button className="tl-botao tl-botao--primario tl-botao--bloco" disabled={saving || !items} onClick={() => open()} ref={createTrigger} type="button">
+            <Icone nome="mais" /> Novo produto
+          </button>
+        </div>
       </header>
-      <button className="tl-botao tl-botao--primario tl-botao--bloco" disabled={saving || !items} onClick={() => open()} ref={createTrigger} type="button">
-        <Icone nome="mais" /> Novo produto
-      </button>
       {items && items.length > 5 ? (
         <label className="tl-busca">
           <Icone nome="busca" />
