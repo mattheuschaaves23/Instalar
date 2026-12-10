@@ -128,7 +128,7 @@ html[data-site-theme] .opp-workspace .opp-photo-count { position: absolute; inse
 .opp-description p, .opp-contact p { margin: 0; color: var(--opp-muted); font-size: 13px; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
 .opp-description .opp-material { margin-block-start: 9px; font-weight: 600; }
 .opp-detail-actions { display: grid; gap: 8px; margin-block-start: 16px; }
-.opp-action-note { margin: 0; color: var(--opp-muted); font-size: 11px; line-height: 1.65; text-align: center; }
+.opp-action-note { margin: 0; color: var(--opp-muted); font-size: 12px; line-height: 18px; text-align: center; } /* QA 10/12: era 11 px */
 .opp-outcome { padding: 12px; border-radius: 8px; background: var(--opp-soft); }
 .opp-outcome--selected { background: var(--opp-blue-soft); }
 .opp-outcome strong { color: var(--opp-ink); font-size: 13px; }

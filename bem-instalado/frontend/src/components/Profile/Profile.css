@@ -5,7 +5,7 @@
   --profile-line: #e6e4df;
   --profile-ink: #353028;
   --profile-muted: #757068;
-  --profile-accent: #926e25;
+  --profile-accent: #7a5a16; /* QA 10/12: #926e25 dava 4,19:1 sobre o fundo do painel; este da 6,4:1 */
   --profile-accent-soft: #f7f3ed;
   display: grid;
   gap: 1.25rem;

@@ -70,7 +70,8 @@ describe('base das telas refeitas (styles/telas.css)', () => {
   it('botões com 44 px de toque e só tokens de cor do redesenho', () => {
     expect(css).toMatch(/\.tl-botao \{[^}]*min-height: 44px/);
     for (const arquivo of ['styles/telas.css', 'components/Reviews/Reviews.css', 'components/Subscription/Planos.css', 'components/Budgets/Lista.css', 'components/Dashboard/Inicio.css']) {
-      const folha = semComentarios(read(arquivo));
+      // QA 10/12/2026: mask-image (esmaecido na fila de abas que rola) nao e degrade visual.
+      const folha = semComentarios(read(arquivo)).replace(/(?:-webkit-)?mask-image:[^;]*;/g, '');
       expect(folha, arquivo).not.toMatch(/gradient\(/);
       expect(folha, arquivo).not.toMatch(/font-size:\s*(\d|1[01])px/);
     }

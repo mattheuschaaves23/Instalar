@@ -1400,3 +1400,11 @@ html:root body .dashboard-reference-layout.aqua-panel-theme .ref-panel-nav-link 
   min-height: 40px !important;
   padding-block: 0 !important;
 }
+
+/* Selo numerico do sino e do cabecalho do celular: 12 px (era 10,5) numa caixa de 20 px. */
+html:root body .dashboard-reference-layout.aqua-panel-theme :is(.ref-panel-bell, .ref-panel-mobile-header nav a, .ref-panel-nav-link) em {
+  min-width: 20px;
+  min-height: 20px;
+  font-size: 12px !important;
+  line-height: 20px;
+}

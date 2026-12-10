@@ -668,3 +668,19 @@ html:root body .profile-editor-page .profile-social-more > summary > span {
 html:root body .profile-editor-page .pf-ed-aparencia[open] > summary {
   margin-bottom: 8px;
 }
+
+/* QA 10/12/2026 */
+/* O nome partia em duas ou tres linhas com espaco sobrando: overflow-wrap: anywhere deixava o h1 encolher ate o minimo no flex. */
+html:root body .ig-installer-profile .ig-profile-name-row h1 {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: break-word !important;
+}
+
+/* Projetos, avaliacoes e clientes do cabecalho sao links: 44 px de toque no celular (eram 24). */
+@media (max-width: 899px) {
+  html:root body .ig-installer-profile .ig-profile-stats a {
+    min-height: 44px;
+    align-items: center;
+  }
+}
