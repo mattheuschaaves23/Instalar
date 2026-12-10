@@ -155,3 +155,16 @@ html:root body .dashboard-reference-layout.aqua-panel-theme main.ref-panel-conte
   border-color: var(--rd-border-input);
   background: var(--rd-surface-2);
 }
+
+/* ---------- Celular: avatar do topo com 44 px de toque (era 36; os demais botoes do topo ja tinham 44) ---------- */
+html:root body .dashboard-reference-layout.aqua-panel-theme .ref-panel-mobile-header nav .ref-panel-avatar {
+  width: 44px !important;
+  height: 44px !important;
+  min-width: 44px;
+}
+
+/* ---------- Entrar: placeholder que se le (era branco a 56%, 2,7:1 sobre o campo claro) ---------- */
+html:root body :is(.installer-login-input-wrap, .client-login-input-wrap) > input::placeholder {
+  color: var(--rd-muted);
+  opacity: 1;
+}

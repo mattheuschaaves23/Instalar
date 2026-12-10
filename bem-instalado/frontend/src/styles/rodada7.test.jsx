@@ -44,6 +44,13 @@ describe('rodada 7: folha de acabamento', () => {
   });
 });
 
+describe('rodada 7: toque e placeholder', () => {
+  it('avatar do topo no celular com 44 px e placeholder do Entrar na cor de apoio', () => {
+    expect(css).toMatch(/\.ref-panel-mobile-header nav \.ref-panel-avatar \{[^}]*width: 44px !important;[^}]*height: 44px !important;/);
+    expect(css).toMatch(/\.client-login-input-wrap\) > input::placeholder \{[^}]*color: var\(--rd-muted\);/);
+  });
+});
+
 describe('rodada 7: estado vazio com ilustração própria', () => {
   it('o vazio desenha a ilustração atrás do ícone e mantém título, frase e ação', () => {
     const { container, getByText, getByRole } = render(<EstadoVazio icone="pedido" titulo="Nenhum produto ainda" acao={<button type="button">Novo produto</button>}>Cadastre o primeiro.</EstadoVazio>);
