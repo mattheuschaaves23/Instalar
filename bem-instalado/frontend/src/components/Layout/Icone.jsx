@@ -35,6 +35,19 @@ const TRACOS = {
   celular: <><rect x="7" y="3.500" width="10" height="17" rx="2.250" /><path d="M11 17.500h2" /></>,
   fechar: <path d="m6.5 6.5 11 11M17.5 6.5l-11 11" />,
   cadeado: <><rect x="5.5" y="10.5" width="13" height="9.5" rx="2" /><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" /></>,
+  // Pagina inicial (10/12/2026): ambientes e tipos de papel do pedido, desenhados aqui, no mesmo traco.
+  sofa: <><path d="M6 11V8.5A2.5 2.5 0 0 1 8.5 6h7A2.5 2.5 0 0 1 18 8.5V11" /><path d="M4 13.75a1.75 1.75 0 0 1 3.5 0V15h9v-1.25a1.75 1.75 0 0 1 3.5 0V18H4z" /><path d="M6 18v1.5M18 18v1.5" /></>,
+  cama: <><path d="M4 18.5V7.5" /><path d="M4 12.5h16v6" /><path d="M4 15.5h16" /><path d="M7 12.5V10h5v2.5" /></>,
+  cozinha: <><path d="M5 10.5h14v5.5a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3z" /><path d="M3 10.5h18" /><path d="M9.5 7.5c0-1.2 1-1.5 1-2.75M14 7.5c0-1.2 1-1.5 1-2.75" /></>,
+  banheiro: <><path d="M5 20V7.5a3 3 0 0 1 3-3h1" /><path d="M9 4.5a4 4 0 0 1 4 4v.5" /><path d="M9 9h8" /><path d="M10.5 12v1M13 12v1M15.5 12v1M11.75 15.5v1M14.25 15.5v1" /></>,
+  porta: <><rect x="6" y="3.5" width="12" height="17" rx="1.5" /><path d="M5 20.5h14M14.5 12.25h.2" /></>,
+  loja: <><path d="M4 9.5 5.5 5h13L20 9.5" /><path d="M4 9.5a2 2 0 0 0 4 0 2 2 0 0 0 4 0 2 2 0 0 0 4 0 2 2 0 0 0 4 0" /><path d="M5.5 11.5V19h13v-7.5" /><path d="M10 19v-4.5h4V19" /></>,
+  rolo: <><ellipse cx="8" cy="6" rx="3" ry="2" /><path d="M5 6v12c0 1.1 1.3 2 3 2s3-.9 3-2V6" /><path d="M11 8h8l-2 3 2 3h-8" /></>,
+  textura: <><rect x="4" y="4" width="16" height="16" rx="2.5" /><path d="M4 9.5c2-1.5 4-1.5 6 0s4 1.5 6 0 2.6-1.1 4 0M4 14.5c2-1.5 4-1.5 6 0s4 1.5 6 0 2.6-1.1 4 0" /></>,
+  adesivo: <><path d="M5 4.5h14v9l-5 5H5z" /><path d="M14 18.5v-5h5" /></>,
+  casa: <><path d="m4 11 8-6.5 8 6.5" /><path d="M6 9.5v10h12v-10" /><path d="M10 19.5v-5h4v5" /></>,
+  grupo: <><circle cx="9" cy="8.5" r="3" /><path d="M3.5 19c.6-3 2.8-4.5 5.5-4.5s4.9 1.5 5.5 4.5" /><path d="M15.5 5.8a3 3 0 0 1 0 5.4" /><path d="M17 14.6c2 .5 3.2 1.9 3.5 4.4" /></>,
+  aspas: <path d="M7 7.5C5 8 4.5 9.5 4.5 11.5V16H9v-4.5H6.8c0-1 .5-1.8 1.5-2.2zM16 7.5c-2 .5-2.5 2-2.5 4V16H18v-4.5h-2.2c0-1 .5-1.8 1.5-2.2z" />,
 };
 
 export default function Icone({ nome, tamanho = 20, cheio = false, className }) {
