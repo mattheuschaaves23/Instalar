@@ -25,14 +25,19 @@ export default function PasswordField({
   onChange,
   placeholder,
   autoComplete,
+  error = '',
+  required = false,
 }) {
   const [visible, setVisible] = useState(false);
+  const errorId = error ? `${name}-erro` : undefined;
 
   return (
     <label className="block">
-      <span className="field-label">{label}</span>
+      <span className="field-label">{label}{required ? <span aria-hidden="true" className="field-obrigatorio"> *</span> : null}</span>
       <div className="field-with-action">
         <input
+          aria-describedby={errorId}
+          aria-invalid={error ? true : undefined}
           autoComplete={autoComplete}
           className="field-input field-input-with-action"
           name={name}
@@ -51,6 +56,7 @@ export default function PasswordField({
           <EyeIcon off={visible} />
         </button>
       </div>
+      {error ? <p className="field-error" id={errorId} role="alert">{error}</p> : null}
     </label>
   );
 }
