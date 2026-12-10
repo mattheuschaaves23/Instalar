@@ -550,3 +550,8 @@ html:root body .dashboard-reference-layout .quote-studio .quote-studio-top .quot
   background: none !important;
   color: var(--rd-accent-text) !important;
 }
+
+/* QA 10/12/2026: os grupos recolhiveis (Aparencia do papel, Textos e validade, O que aparece no PDF) e o link
+   "Alterar logo e foto no perfil" tinham 20 px de alvo no celular; 44 px, como o resto do sistema. */
+.quote-studio-editable summary { min-height: 44px; }
+.quote-studio .quote-studio-profile-link { display: inline-flex; align-items: center; min-height: 44px; }
