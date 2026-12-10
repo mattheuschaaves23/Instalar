@@ -1,7 +1,9 @@
-/* Pagina inicial (rodada 5, 07/12/2026): mesma linguagem do painel (tokens --rd-, letra 13/15/17/24, botao dourado
-   liso de 48 px). Um bloco escuro de marca, o do instalador. Sem degrade, sem carrossel, sem letra serifada.
-   Referencias: Thumbtack (abertura com caixa de pedido e linha de numeros), TaskRabbit (passos e avaliacoes),
-   GetNinjas (chamada ao profissional). */
+/* Pagina inicial (lote "pagina inicial", 10/12/2026): mesma linguagem do painel (tokens --rd-, letra 13/15/17/24/32/44,
+   botao dourado liso de 48 px, cartao branco com sombra leve). Um bloco escuro de marca, o do instalador.
+   Sem degrade, sem carrossel, sem letra serifada, sem animacao por keyframes: so transicoes curtas de cor e posicao.
+   Estrutura: topo, abertura com busca e foto, faixa de confianca, categorias, como funciona (duas abas), por que,
+   avaliacoes, instaladores e cidades, lojas, bloco do instalador, perguntas frequentes, rodape em colunas.
+   Referencias de estrutura: GetNinjas, 99freelas e Triider (para-anexar/polimento-home-2026-12-10/referencias). */
 @import '../../styles/redesenho.css';
 
 html:root body .vt-pagina {
@@ -11,9 +13,10 @@ html:root body .vt-pagina {
   font-family: var(--fonte-ui, 'Inter', system-ui, sans-serif);
   font-size: 15px;
   line-height: 22px;
+  overflow-x: clip;
 }
 
-html:root body :where(.vt-pagina) :is(h1, h2, h3, p, ul, ol, dl, dd, blockquote) {
+html:root body :where(.vt-pagina) :is(h1, h2, h3, p, ul, ol, dl, dd, blockquote, details, summary) {
   margin: 0;
   padding: 0;
   font-family: inherit;
@@ -27,6 +30,10 @@ html:root body .vt-pagina :is(ul, ol) {
 html:root body .vt-pagina a {
   color: inherit;
   text-decoration: none;
+}
+
+html:root body .vt-pagina svg {
+  flex: none;
 }
 
 html:root body .vt-pular {
@@ -44,13 +51,15 @@ html:root body .vt-pular:focus {
   color: var(--rd-text);
 }
 
-html:root body .vt-pagina :is(a, button, input):focus-visible {
+html:root body .vt-pagina :is(a, button, input, summary):focus-visible {
   outline: 2px solid var(--rd-accent-text);
   outline-offset: 2px;
 }
 
+/* Largura de leitura: tudo o que nao e faixa de fundo inteiro */
 html:root body .vt-topo,
-html:root body .vt-pagina main > section,
+html:root body .vt-pagina main > section:not(.vt-faixa),
+html:root body .vt-faixa > .vt-interno,
 html:root body .vt-rodape {
   width: min(1120px, 100%);
   margin-inline: auto;
@@ -92,14 +101,16 @@ html:root body .vt-topo-link {
   align-items: center;
   min-height: 44px;
   padding: 0 10px;
+  border-radius: 999px;
   color: var(--rd-text);
   font-size: 15px;
   font-weight: 600;
   white-space: nowrap;
+  transition: background-color 0.15s ease;
 }
 
-html:root body .vt-so-largo {
-  display: none;
+html:root body .vt-topo-link:hover {
+  background: var(--rd-tag-bg);
 }
 
 /* ---------- Botoes ---------- */
@@ -120,13 +131,22 @@ html:root body .vt-botao {
   max-width: 100%;
   white-space: nowrap;
   cursor: pointer;
-  transition: background-color 0.15s ease, border-color 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+}
+
+html:root body .vt-botao:active {
+  transform: translateY(1px);
 }
 
 html:root body .vt-pagina a.vt-botao--primario,
 html:root body .vt-botao--primario {
   background: var(--rd-accent);
   color: var(--rd-on-accent);
+}
+
+html:root body .vt-pagina a.vt-botao--primario:hover,
+html:root body .vt-botao--primario:hover {
+  background: #b8913f;
 }
 
 html:root body .vt-pagina a.vt-botao--contorno,
@@ -136,9 +156,72 @@ html:root body .vt-botao--contorno {
   color: var(--rd-text);
 }
 
+html:root body .vt-pagina a.vt-botao--contorno:hover,
+html:root body .vt-botao--contorno:hover {
+  background: var(--rd-surface-2);
+}
+
 html:root body .vt-botao--curto {
   min-height: 44px;
   padding: 0 16px;
+}
+
+/* So em tela larga: depois dos botoes e com um nivel a mais, para ganhar de .vt-botao (o botao do topo vazava no celular) */
+html:root body .vt-pagina .vt-so-largo {
+  display: none;
+}
+
+/* Rotulo pequeno acima do titulo (abertura e bloco do instalador) */
+html:root body .vt-rotulo {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  color: var(--rd-accent-text);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+html:root body .vt-rotulo::before {
+  content: '';
+  width: 20px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--rd-accent);
+}
+
+html:root body .vt-rotulo--claro {
+  color: #e0bf78;
+}
+
+/* Fichas (chips): mesma peca para "mais pedidos", tipos de papel e cidades */
+html:root body .vt-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--rd-border);
+  border-radius: 999px;
+  background: var(--rd-surface);
+  color: var(--rd-text);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+html:root body .vt-chip:hover {
+  border-color: var(--rd-accent);
+  background: var(--rd-accent-soft);
+}
+
+html:root body .vt-chip svg {
+  color: var(--rd-accent-text);
 }
 
 /* ---------- Abertura ---------- */
@@ -146,7 +229,11 @@ html:root body .vt-abertura {
   display: grid;
   gap: 24px;
   padding-top: 16px;
-  padding-bottom: 32px;
+  padding-bottom: 24px;
+}
+
+html:root body .vt-abertura > * {
+  min-width: 0;
 }
 
 html:root body .vt-abertura h1 {
@@ -163,6 +250,13 @@ html:root body .vt-apoio {
   font-size: 15px;
   line-height: 22px;
   max-width: 56ch;
+}
+
+html:root body .vt-apoio a {
+  color: var(--rd-accent-text);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
 html:root body .vt-pedido {
@@ -194,6 +288,7 @@ html:root body .vt-pedido-entrada {
   border-radius: 12px;
   background: var(--rd-surface);
   color: var(--rd-muted);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 html:root body .vt-pedido-entrada:focus-within {
@@ -220,49 +315,59 @@ html:root body .vt-pedido-entrada input::placeholder {
   color: var(--rd-muted);
 }
 
-html:root body .vt-garantia {
+html:root body .vt-populares,
+html:root body .vt-tipos,
+html:root body .vt-cidades-lista {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  margin-top: 12px;
+  margin-top: 14px;
+}
+
+html:root body :is(.vt-populares, .vt-tipos) > span {
   color: var(--rd-muted);
   font-size: 13px;
   line-height: 18px;
-}
-
-html:root body .vt-garantia svg {
-  flex: none;
-}
-
-html:root body .vt-numeros {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 24px;
-  margin-top: 20px;
-}
-
-html:root body .vt-numeros dt {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 17px;
-  line-height: 24px;
   font-weight: 600;
 }
 
-html:root body .vt-numeros dt svg,
-html:root body .vt-estrelas,
-html:root body .vt-instalador-nota svg {
-  color: var(--rd-accent);
+html:root body .vt-garantias {
+  display: grid;
+  gap: 8px;
+  margin-top: 20px;
 }
 
-html:root body .vt-numeros dd {
-  color: var(--rd-muted);
+html:root body .vt-garantias li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--rd-text);
   font-size: 13px;
   line-height: 18px;
+  font-weight: 600;
+}
+
+html:root body .vt-garantias svg {
+  color: var(--rd-success);
+}
+
+html:root body .vt-abertura-instalador {
+  margin-top: 16px;
+  color: var(--rd-muted);
+  font-size: 15px;
+  line-height: 22px;
+}
+
+html:root body .vt-abertura-instalador a {
+  color: var(--rd-accent-text);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
 html:root body .vt-abertura-foto {
+  position: relative;
   overflow: hidden;
   border-radius: 16px;
   aspect-ratio: 16 / 10;
@@ -277,17 +382,121 @@ html:root body .vt-abertura-foto img {
   display: block;
 }
 
-/* ---------- Secoes ---------- */
-html:root body .vt-secao {
-  padding-top: 32px;
-  padding-bottom: 32px;
+/* Cartao do instalador por cima da foto: dado real da API, some sem instalador */
+html:root body .vt-flutuante {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: calc(100% - 24px);
+  padding: 10px 14px 10px 10px;
+  border-radius: 14px;
+  background: var(--rd-surface);
+  box-shadow: 0 6px 20px rgba(22, 21, 19, 0.18);
+}
+
+html:root body .vt-flutuante-texto {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--rd-muted);
+}
+
+html:root body .vt-flutuante-texto strong {
+  overflow: hidden;
+  color: var(--rd-text);
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+html:root body .vt-flutuante-nota {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--rd-text);
+  font-weight: 600;
+}
+
+/* ---------- Faixa de confianca ---------- */
+html:root body .vt-confianca-secao {
+  padding-bottom: 8px;
+}
+
+html:root body .vt-confianca {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border: 1px solid var(--rd-border);
+  border-radius: 16px;
+  background: var(--rd-surface);
+  overflow: hidden;
+}
+
+html:root body .vt-confianca li {
+  display: grid;
+  gap: 2px;
+  padding: 14px 16px;
   border-top: 1px solid var(--rd-border);
 }
 
-html:root body .vt-secao > h2 {
+html:root body .vt-confianca li:nth-child(-n + 2) {
+  border-top: 0;
+}
+
+html:root body .vt-confianca li:nth-child(odd) {
+  border-right: 1px solid var(--rd-border);
+}
+
+html:root body .vt-confianca strong {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: 700;
+}
+
+html:root body .vt-confianca strong svg,
+html:root body .vt-estrelas,
+html:root body .vt-instalador-nota svg,
+html:root body .vt-nota-geral svg {
+  color: var(--rd-accent);
+}
+
+html:root body .vt-confianca span {
+  color: var(--rd-muted);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+/* ---------- Secoes ---------- */
+html:root body .vt-secao {
+  padding-top: 40px;
+  padding-bottom: 40px;
+}
+
+html:root body .vt-secao + .vt-secao {
+  border-top: 1px solid var(--rd-border);
+}
+
+html:root body .vt-secao-topo h2,
+html:root body .vt-faixa h2,
+html:root body .vt-pro h2 {
   font-size: 24px;
   line-height: 32px;
   font-weight: 700;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+html:root body .vt-secao-topo .vt-apoio {
+  margin-top: 6px;
 }
 
 html:root body .vt-pagina h3 {
@@ -296,13 +505,93 @@ html:root body .vt-pagina h3 {
   font-weight: 600;
 }
 
-html:root body .vt-secao > .vt-botao {
-  margin-top: 16px;
-  width: 100%;
-  box-sizing: border-box;
+html:root body .vt-passos-acao {
+  display: grid;
+  margin-top: 20px;
 }
 
-/* Como funciona */
+/* Categorias por ambiente: peca sem borda, icone em circulo dourado claro, como fila de categorias de marketplace */
+html:root body .vt-categorias {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px 4px;
+  margin-top: 20px;
+}
+
+html:root body .vt-categorias a {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 10px 4px;
+  border-radius: 14px;
+  text-align: center;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+  transition: background-color 0.15s ease, transform 0.15s ease;
+}
+
+html:root body .vt-categorias a:hover {
+  background: var(--rd-surface);
+  transform: translateY(-2px);
+}
+
+html:root body .vt-categoria-icone {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--rd-accent-soft);
+  color: var(--rd-accent-text);
+  transition: background-color 0.15s ease;
+}
+
+html:root body .vt-categorias a:hover .vt-categoria-icone {
+  background: var(--rd-accent);
+  color: var(--rd-on-accent);
+}
+
+html:root body .vt-tipos {
+  margin-top: 20px;
+}
+
+/* Como funciona: duas abas e tres passos */
+html:root body .vt-abas {
+  display: inline-flex;
+  gap: 4px;
+  margin-top: 20px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--rd-tag-bg);
+  max-width: 100%;
+}
+
+html:root body .vt-aba {
+  flex: 1 1 0;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--rd-muted);
+  font: inherit;
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+html:root body .vt-aba[aria-selected='true'] {
+  background: var(--rd-surface);
+  color: var(--rd-text);
+  box-shadow: var(--rd-shadow);
+}
+
 html:root body .vt-passos {
   display: grid;
   gap: 12px;
@@ -310,47 +599,136 @@ html:root body .vt-passos {
 }
 
 html:root body .vt-passos li {
-  display: flex;
-  gap: 14px;
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas: 'icone numero' 'icone titulo' 'icone texto';
+  column-gap: 14px;
   padding: 16px;
-  border: 1px solid var(--rd-border);
   border-radius: 16px;
   background: var(--rd-surface);
+  box-shadow: var(--rd-shadow);
+}
+
+html:root body .vt-passo-icone {
+  grid-area: icone;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: var(--rd-accent-soft);
+  color: var(--rd-accent-text);
 }
 
 html:root body .vt-passo-numero {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  background: var(--rd-accent-soft);
+  grid-area: numero;
   color: var(--rd-accent-text);
-  font-size: 15px;
+  font-size: 13px;
+  line-height: 18px;
   font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+html:root body .vt-passos h3 {
+  grid-area: titulo;
+  margin-top: 2px;
 }
 
 html:root body .vt-passos p {
-  margin-top: 2px;
+  grid-area: texto;
+  margin-top: 4px;
+  color: var(--rd-muted);
+}
+
+/* Por que: faixa branca de fundo inteiro */
+html:root body .vt-pagina main > section.vt-faixa {
+  padding-top: 40px;
+  padding-bottom: 40px;
+  background: var(--rd-surface);
+  border-top: 1px solid var(--rd-border);
+  border-bottom: 1px solid var(--rd-border);
+}
+
+html:root body .vt-diferenciais {
+  display: grid;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+html:root body .vt-diferenciais li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas: 'icone titulo' 'icone texto';
+  column-gap: 14px;
+  padding: 16px;
+  border: 1px solid var(--rd-border);
+  border-radius: 16px;
+  background: var(--rd-bg);
+}
+
+html:root body .vt-diferencial-icone {
+  grid-area: icone;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--rd-accent-soft);
+  color: var(--rd-accent-text);
+}
+
+html:root body .vt-diferenciais h3 {
+  grid-area: titulo;
+}
+
+html:root body .vt-diferenciais p {
+  grid-area: texto;
+  margin-top: 4px;
   color: var(--rd-muted);
 }
 
 /* Avaliacoes */
+html:root body .vt-nota-geral {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  color: var(--rd-muted);
+}
+
+html:root body .vt-nota-geral strong {
+  color: var(--rd-text);
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: 700;
+}
+
 html:root body .vt-avaliacoes {
   display: grid;
   gap: 12px;
-  margin-top: 16px;
+  margin-top: 20px;
 }
 
 html:root body .vt-avaliacoes li {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 8px;
   padding: 16px;
-  border: 1px solid var(--rd-border);
   border-radius: 16px;
   background: var(--rd-surface);
+  box-shadow: var(--rd-shadow);
+}
+
+html:root body .vt-aspas {
+  position: absolute;
+  top: 14px;
+  right: 16px;
+  color: var(--rd-accent);
+  opacity: 0.4;
 }
 
 html:root body .vt-estrelas {
@@ -384,12 +762,11 @@ html:root body .vt-avaliacao-autor strong {
   font-weight: 600;
 }
 
-/* Instaladores */
+/* Instaladores: cartoes */
 html:root body .vt-instaladores {
-  margin-top: 16px;
-  border: 1px solid var(--rd-border);
-  border-radius: 16px;
-  background: var(--rd-surface);
+  display: grid;
+  gap: 12px;
+  margin-top: 20px;
 }
 
 html:root body .vt-instaladores li {
@@ -397,10 +774,9 @@ html:root body .vt-instaladores li {
   align-items: center;
   gap: 12px;
   padding: 14px 16px;
-}
-
-html:root body .vt-instaladores li + li {
-  border-top: 1px solid var(--rd-border);
+  border-radius: 16px;
+  background: var(--rd-surface);
+  box-shadow: var(--rd-shadow);
 }
 
 html:root body .vt-instaladores li > div {
@@ -413,8 +789,6 @@ html:root body .vt-instalador-foto {
   display: grid;
   place-items: center;
   flex: none;
-  width: 48px;
-  height: 48px;
   overflow: hidden;
   border-radius: 50%;
   background: var(--rd-tag-bg);
@@ -448,24 +822,34 @@ html:root body .vt-instalador-nota strong {
 }
 
 html:root body .vt-selo {
-  display: none;
+  display: inline-flex;
   align-items: center;
   gap: 4px;
   flex: none;
   padding: 4px 10px;
   border-radius: 999px;
-  background: var(--rd-tag-bg);
-  color: var(--rd-text);
+  background: var(--rd-success-bg);
+  color: var(--rd-success);
   font-size: 13px;
   line-height: 18px;
   font-weight: 600;
+}
+
+html:root body .vt-cidades {
+  margin-top: 24px;
+}
+
+html:root body .vt-cidades .vt-apoio {
+  margin-top: 12px;
+  font-size: 13px;
+  line-height: 18px;
 }
 
 /* Lojas */
 html:root body .vt-lojas {
   display: grid;
   gap: 12px;
-  margin-top: 16px;
+  margin-top: 20px;
 }
 
 html:root body .vt-lojas a {
@@ -473,9 +857,9 @@ html:root body .vt-lojas a {
   flex-direction: column;
   height: 100%;
   overflow: hidden;
-  border: 1px solid var(--rd-border);
   border-radius: 16px;
   background: var(--rd-surface);
+  box-shadow: var(--rd-shadow);
 }
 
 html:root body .vt-lojas img {
@@ -509,9 +893,9 @@ html:root body .vt-pagina main > section.vt-pro {
   display: grid;
   gap: 20px;
   width: min(1088px, calc(100% - 32px));
-  margin-top: 8px;
-  margin-bottom: 32px;
-  padding: 24px 20px;
+  margin-top: 16px;
+  margin-bottom: 8px;
+  padding: 28px 20px;
   border-radius: 16px;
   background: #1c1a17;
   color: #fff;
@@ -519,10 +903,6 @@ html:root body .vt-pagina main > section.vt-pro {
 
 html:root body .vt-pro h2 {
   color: #fff;
-  font-size: 24px;
-  line-height: 32px;
-  font-weight: 700;
-  text-wrap: balance;
 }
 
 html:root body .vt-pro p {
@@ -531,9 +911,29 @@ html:root body .vt-pro p {
   max-width: 52ch;
 }
 
+html:root body .vt-pro-lista {
+  display: grid;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+html:root body .vt-pro-lista li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 600;
+}
+
+html:root body .vt-pro-lista svg {
+  color: #e0bf78;
+}
+
 html:root body .vt-pro-acoes {
   display: grid;
   gap: 10px;
+  align-self: center;
 }
 
 html:root body .vt-pagina a.vt-botao--claro {
@@ -542,36 +942,121 @@ html:root body .vt-pagina a.vt-botao--claro {
   color: #fff;
 }
 
+html:root body .vt-pagina a.vt-botao--claro:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
 html:root body .vt-pagina .vt-pro a.vt-botao--primario {
   background: #c9a254;
   color: #1c1a17;
 }
 
-/* Rodape */
-html:root body .vt-rodape {
+/* Perguntas frequentes: acordeao nativo */
+html:root body .vt-perguntas {
   display: grid;
   gap: 8px;
-  padding-top: 24px;
+  margin-top: 20px;
+}
+
+html:root body .vt-pergunta {
+  border-radius: 14px;
+  background: var(--rd-surface);
+  box-shadow: var(--rd-shadow);
+}
+
+html:root body .vt-pergunta summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 56px;
+  padding: 12px 16px;
+  list-style: none;
+  cursor: pointer;
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 600;
+  border-radius: 14px;
+}
+
+html:root body .vt-pergunta summary::-webkit-details-marker {
+  display: none;
+}
+
+html:root body .vt-pergunta summary svg {
+  color: var(--rd-muted);
+  transition: transform 0.2s ease;
+}
+
+html:root body .vt-pergunta[open] summary svg {
+  transform: rotate(180deg);
+}
+
+html:root body .vt-pergunta p {
+  padding: 0 16px 16px;
+  color: var(--rd-muted);
+}
+
+/* Rodape em colunas */
+html:root body .vt-rodape {
+  padding-top: 32px;
   padding-bottom: 32px;
   border-top: 1px solid var(--rd-border);
 }
 
+html:root body .vt-rodape-colunas {
+  display: grid;
+  gap: 24px;
+}
+
+html:root body .vt-rodape-marca p {
+  margin-top: 12px;
+  max-width: 36ch;
+  color: var(--rd-muted);
+  font-size: 13px;
+  line-height: 18px;
+}
+
 html:root body .vt-rodape nav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 20px;
+  display: grid;
+  gap: 2px;
+}
+
+html:root body .vt-rodape nav h3 {
+  margin-bottom: 6px;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--rd-muted);
 }
 
 html:root body .vt-rodape nav a {
   display: inline-flex;
   align-items: center;
-  min-height: 44px;
+  min-height: 40px;
   color: var(--rd-text);
   font-size: 15px;
-  font-weight: 600;
+  font-weight: 500;
+  transition: color 0.15s ease;
 }
 
-html:root body .vt-rodape p {
+html:root body .vt-rodape nav a:hover {
+  color: var(--rd-accent-text);
+}
+
+html:root body .vt-rodape-base {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 16px;
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid var(--rd-border);
+}
+
+html:root body .vt-rodape-base p {
   color: var(--rd-muted);
   font-size: 13px;
   line-height: 18px;
@@ -594,6 +1079,10 @@ html:root body .vt-rodape p {
   html:root body .vt-botao--curto {
     padding: 0 12px;
   }
+
+  html:root body .vt-categorias {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 
 /* Aparelhos de 320 px: o atalho do instalador sai do topo (continua no bloco escuro e no rodape da pagina) */
@@ -603,18 +1092,19 @@ html:root body .vt-rodape p {
   }
 }
 
-html:root body .vt-abertura > * {
-  min-width: 0;
-}
-
-/* ---------- Telas largas ---------- */
+/* ---------- Telas medias (tablet) ---------- */
 @media (min-width: 720px) {
-  html:root body .vt-so-largo {
+  html:root body .vt-pagina .vt-so-largo {
     display: inline-flex;
   }
 
+  html:root body .vt-chip {
+    min-height: 40px;
+  }
+
   html:root body .vt-topo,
-  html:root body .vt-pagina main > section,
+  html:root body .vt-pagina main > section:not(.vt-faixa),
+  html:root body .vt-faixa > .vt-interno,
   html:root body .vt-rodape {
     padding-inline: 24px;
   }
@@ -624,62 +1114,85 @@ html:root body .vt-abertura > * {
     align-items: end;
   }
 
-  html:root body .vt-passos,
-  html:root body .vt-avaliacoes,
-  html:root body .vt-lojas {
-    grid-template-columns: repeat(3, 1fr);
+  html:root body .vt-garantias {
+    grid-template-columns: repeat(3, auto);
+    justify-content: start;
+    gap: 8px 20px;
   }
 
-  html:root body .vt-passos li {
-    flex-direction: column;
+  html:root body .vt-confianca {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
-  html:root body .vt-instaladores {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-  }
-
-  html:root body .vt-instaladores li + li {
+  html:root body .vt-confianca li {
     border-top: 0;
-  }
-
-  html:root body .vt-instaladores li:nth-child(n + 3) {
-    border-top: 1px solid var(--rd-border);
-  }
-
-  html:root body .vt-instaladores li:nth-child(odd) {
     border-right: 1px solid var(--rd-border);
   }
 
-  html:root body .vt-selo {
-    display: inline-flex;
+  html:root body .vt-confianca li:last-child {
+    border-right: 0;
   }
 
-  html:root body .vt-secao > .vt-botao {
-    width: auto;
+  html:root body .vt-categorias {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+
+  html:root body .vt-categorias a {
+    font-size: 15px;
+    line-height: 22px;
+  }
+
+  html:root body .vt-passos,
+  html:root body .vt-avaliacoes,
+  html:root body .vt-lojas {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  html:root body .vt-passos li {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'icone' 'numero' 'titulo' 'texto';
+    row-gap: 0;
+    padding: 20px;
+  }
+
+  html:root body .vt-passo-icone {
+    margin-bottom: 14px;
+  }
+
+  html:root body .vt-passos-acao {
+    justify-content: start;
+  }
+
+  html:root body .vt-diferenciais,
+  html:root body .vt-instaladores {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  html:root body .vt-perguntas {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
   }
 
   html:root body .vt-pagina main > section.vt-pro {
-    grid-template-columns: 1fr auto;
+    grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
     width: min(1072px, calc(100% - 48px));
-    padding: 32px;
+    padding: 36px 32px;
   }
 
-  html:root body .vt-rodape {
-    grid-template-columns: auto 1fr auto;
-    align-items: center;
-    gap: 24px;
+  html:root body .vt-rodape-colunas {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
+/* ---------- Telas largas ---------- */
 @media (min-width: 960px) {
   html:root body .vt-abertura {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 11fr) minmax(0, 9fr);
     align-items: center;
     gap: 48px;
-    padding-top: 40px;
-    padding-bottom: 56px;
+    padding-top: 32px;
+    padding-bottom: 32px;
   }
 
   html:root body .vt-abertura h1 {
@@ -691,14 +1204,66 @@ html:root body .vt-abertura > * {
     aspect-ratio: 4 / 3;
   }
 
-  html:root body .vt-secao {
-    padding-top: 48px;
-    padding-bottom: 48px;
+  html:root body .vt-flutuante {
+    left: 20px;
+    bottom: 20px;
+  }
+
+  html:root body .vt-secao,
+  html:root body .vt-pagina main > section.vt-faixa {
+    padding-top: 56px;
+    padding-bottom: 56px;
+  }
+
+  html:root body .vt-secao-topo h2,
+  html:root body .vt-faixa h2,
+  html:root body .vt-pro h2 {
+    font-size: 32px;
+    line-height: 40px;
+  }
+
+  html:root body .vt-diferenciais {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  html:root body .vt-diferenciais li {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'icone' 'titulo' 'texto';
+    padding: 20px;
+  }
+
+  html:root body .vt-diferencial-icone {
+    margin-bottom: 14px;
+  }
+
+  html:root body .vt-instaladores {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  html:root body .vt-instaladores li {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 20px;
+  }
+
+  html:root body .vt-instaladores li > div {
+    width: 100%;
+  }
+
+  html:root body .vt-rodape-colunas {
+    grid-template-columns: 1.4fr 1fr 1fr 1fr;
+    gap: 32px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html:root body .vt-botao {
+  html:root body .vt-pagina :is(.vt-botao, .vt-chip, .vt-topo-link, .vt-categorias a, .vt-categoria-icone, .vt-aba, .vt-pergunta summary svg, .vt-pedido-entrada, .vt-rodape nav a) {
     transition: none;
+  }
+
+  html:root body .vt-categorias a:hover,
+  html:root body .vt-botao:active {
+    transform: none;
   }
 }
