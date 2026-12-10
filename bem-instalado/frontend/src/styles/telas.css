@@ -185,11 +185,12 @@ html:root body .tl-pagina .tl-botao--bloco {
 }
 
 @media (max-width: 639px) {
-  html:root body .tl-pagina .tl-cabecalho {
+  /* so quando a acao e o botao em bloco; um link simples (ex.: Agenda em Orcamentos) continua na linha do titulo */
+  html:root body .tl-pagina .tl-cabecalho:has(.tl-acoes .tl-botao--bloco) {
     flex-wrap: wrap;
   }
 
-  html:root body .tl-pagina .tl-cabecalho .tl-acoes {
+  html:root body .tl-pagina .tl-cabecalho:has(.tl-acoes .tl-botao--bloco) .tl-acoes {
     width: 100%;
   }
 }
