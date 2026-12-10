@@ -685,7 +685,7 @@ html:root body .ig-installer-profile .ig-profile-name-row h1 {
   }
 }
 
-/* Tela larga: o nome (24 px) partia em duas linhas numa coluna de 300 px ("InstalaPro Home / Premium");
+/* Tela larga: o nome (24 px) partia em duas linhas numa coluna de 300 px (o nome da conta de demonstracao caia em duas linhas);
    a coluna das acoes no tamanho do botao (nao 176 px fixos) da a folga que faltava. */
 @media (min-width: 900px) {
   html:root body .dashboard-reference-layout .ig-installer-profile .ig-profile-hero-card {
