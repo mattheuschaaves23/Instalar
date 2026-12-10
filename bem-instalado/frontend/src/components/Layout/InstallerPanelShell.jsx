@@ -4,6 +4,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useSubscription } from '../../contexts/SubscriptionContext';
 import { formatPanelBadgeCount, getPanelBadgeValue, usePanelBadgeCounts } from './panelBadgeCounts';
 import { hasAdminAccess } from '../../utils/adminAccess';
+import { hidesPlans } from '../../utils/storePlanCopy';
 import BrandMark from './BrandMark';
 import BrandWordmark from './BrandWordmark';
 
@@ -29,7 +30,7 @@ const PANEL_NAV_ITEMS = [
   { to: '/products', label: 'Produtos', icon: 'products' },
   { to: '/profile', label: 'Perfil', icon: 'profile', section: 'CONTA' },
   { to: '/pdf-profissional', label: 'PDF profissional', icon: 'file' },
-  { to: '/subscription', label: 'Assinatura', icon: 'card' },
+  { to: '/subscription', label: 'Assinatura', icon: 'card', plan: true },
   { to: '/notifications', label: 'Notificações', icon: 'bell', badgeKey: 'notifications' },
   { to: '/settings', label: 'Configurações', icon: 'settings' },
   { to: '/support', label: 'Suporte', icon: 'help' },
@@ -116,7 +117,7 @@ export function SidebarContent({ allowCollapse = false, badgeCounts, collapsed =
   const { isPro, loading, subscription } = useSubscription();
   const canSeeAdmin = !IS_INSTALLER_APP && hasAdminAccess(user);
   const navItems = useMemo(() => {
-    const visibleItems = PANEL_NAV_ITEMS.filter((item) => !item.webOnly || !IS_INSTALLER_APP);
+    const visibleItems = PANEL_NAV_ITEMS.filter((item) => (!item.webOnly || !IS_INSTALLER_APP) && (!item.plan || !hidesPlans()));
     return canSeeAdmin ? [...visibleItems, ADMIN_NAV_ITEM] : visibleItems;
   }, [canSeeAdmin]);
 
@@ -140,7 +141,7 @@ export function SidebarContent({ allowCollapse = false, badgeCounts, collapsed =
         <span className="ref-panel-avatar">{initials}</span>
         <div>
           <strong>{userName}</strong>
-          <small>{loading && !subscription ? 'Consultando plano' : isPro ? 'Instalador Pro' : 'Instalador Grátis'}</small>
+          <small>{hidesPlans() ? 'Instalador' : loading && !subscription ? 'Consultando plano' : isPro ? 'Instalador Pro' : 'Instalador Grátis'}</small>
         </div>
       </div>
 
@@ -189,7 +190,7 @@ export default function InstallerPanelShell({ children }) {
   const canSeeAdmin = !IS_INSTALLER_APP && hasAdminAccess(user);
   const searchableItems = useMemo(
     () => {
-      const visibleItems = PANEL_NAV_ITEMS.filter((item) => !item.webOnly || !IS_INSTALLER_APP);
+      const visibleItems = PANEL_NAV_ITEMS.filter((item) => (!item.webOnly || !IS_INSTALLER_APP) && (!item.plan || !hidesPlans()));
       return canSeeAdmin ? [...visibleItems, ADMIN_NAV_ITEM] : visibleItems;
     },
     [canSeeAdmin]

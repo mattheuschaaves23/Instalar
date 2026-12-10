@@ -11,11 +11,11 @@ const getTheme = () => typeof document !== 'undefined' && document.documentEleme
 const getServerTheme = () => 'light';
 const subscribeFixedSurface = () => () => {};
 
-export default function BrandImage({ variant = 'logo', surface = 'auto', className = '', fallback, ...imageProps }) {
+export default function BrandImage({ variant = 'wordmark', surface = 'auto', className = '', fallback, ...imageProps }) {
   const siteTheme = useSyncExternalStore(surface === 'auto' ? subscribeTheme : subscribeFixedSurface, getTheme, getServerTheme);
   const [failedSource, setFailedSource] = useState('');
   const resolvedSurface = surface === 'dark' || surface === 'light' ? surface : siteTheme;
-  const asset = (BRAND_IMAGES[variant] || BRAND_IMAGES.logo)[resolvedSurface];
+  const asset = (BRAND_IMAGES[variant] || BRAND_IMAGES.wordmark)[resolvedSurface];
   if (failedSource === asset.src) return fallback || <span className="brand-wordmark-fallback">{BRAND_NAME}</span>;
   return (
     <img

@@ -11,7 +11,7 @@ import PlanUsage from '../Subscription/PlanUsage';
 import MarketplaceProposal from './MarketplaceProposal';
 import { ModerationActions } from '../Moderation/Moderation';
 import { formatOpportunityDate, getLinkedBudgetAction, getOpportunityArea, getOpportunityState, getOpportunityTitle, mergeOpportunityPage } from './opportunityView';
-import { planLinkLabel } from '../../utils/storePlanCopy';
+import { hidesPlans, iosPlanLimitMessage, planLinkLabel } from '../../utils/storePlanCopy';
 import { NativeWhatsApp } from '../../utils/budgetWhatsApp';
 import './Opportunities.css';
 
@@ -91,6 +91,7 @@ export function OpportunityDetail({ item, eligibility, sending, onInterest, onCl
   const closed = ['closed', 'completed', 'canceled', 'expired'].includes(state.key);
   const budgetAction = getLinkedBudgetAction(item);
   const readinessLink = eligibility.requirement_code === 'FREE_INTEREST_LIMIT' ? '/subscription' : '/profile';
+  const hidePlanLimit = readinessLink === '/subscription' && hidesPlans();
   return (
     <aside className="opp-detail" id="opp-order-detail" aria-label="Detalhes do pedido">
       <button className="opp-back-to-list" type="button" onClick={onClose}><OpportunityIcon name="back" />Voltar aos pedidos</button>
@@ -129,6 +130,7 @@ export function OpportunityDetail({ item, eligibility, sending, onInterest, onCl
         ) : item.interest_whatsapp_url ? <WhatsAppAction href={item.interest_whatsapp_url} primary>Reabrir WhatsApp</WhatsAppAction>
           : item.interested_by_me ? null : eligibility.can_express_interest !== false
             ? <><button className="opp-primary" type="button" disabled={sending} onClick={() => onInterest(item)}><OpportunityIcon name={item.can_contact_on_interest ? 'whatsapp' : 'check'} size={21} />{sending ? 'Registrando interesse...' : 'Tenho interesse'}</button><p className="opp-action-note">{item.can_contact_on_interest ? 'Abre o WhatsApp. Você envia a mensagem.' : 'Seu interesse será apresentado ao cliente.'}<br />O cliente escolhe o profissional.</p></>
+            : hidePlanLimit ? <p className="opp-action-note">{iosPlanLimitMessage('FREE_INTEREST_LIMIT')}</p>
             : <><Link className="opp-primary" to={readinessLink}>{readinessLink === '/subscription' ? planLinkLabel('Conhecer o Pro') : 'Revisar meu perfil'}</Link><p className="opp-action-note">{eligibility.message || 'Complete os dados essenciais para demonstrar interesse.'}</p></>}
       </footer>
     </aside>
@@ -140,7 +142,7 @@ export default function Opportunities() {
   const [params] = useSearchParams();
   const rawId = params.get('pedido');
   const linkedId = /^[1-9]\d{0,9}$/.test(rawId || '') && Number(rawId) <= 2147483647 ? rawId : null;
-  const { refreshSubscription } = useSubscription();
+  const { isPro, refreshSubscription } = useSubscription();
   const [filters, setFilters] = useState(initialFilters);
   const [search, setSearch] = useState('');
   const [showFilters, setShowFilters] = useState(false);
@@ -260,7 +262,9 @@ export default function Opportunities() {
       </div>
       {showFilters ? <div className="opp-more-filters" id="opp-more-filters"><label>Local da instalação<select value={filters.place} onChange={(event) => changeFilter({ place: event.target.value })}><option value="">Todos os locais</option><option value="residential">Casa ou apartamento</option><option value="commercial">Empresa ou loja</option><option value="other">Outro local</option></select></label><label className="opp-checkbox"><input type="checkbox" checked={filters.photos} onChange={(event) => changeFilter({ photos: event.target.checked })} />Somente pedidos com fotos</label>{hasSearch ? <button type="button" className="opp-text-button" onClick={clearFilters}>Limpar filtros</button> : null}</div> : null}
       <PlanUsage compact className="opp-plan-usage" usageKey="monthly_interests" />
-      {result.eligibility.message ? <div className="opp-readiness"><p>{result.eligibility.message}</p><Link to={result.eligibility.requirement_code === 'FREE_INTEREST_LIMIT' ? '/subscription' : '/profile'}>{result.eligibility.requirement_code === 'FREE_INTEREST_LIMIT' ? planLinkLabel('Conhecer o Pro') : 'Revisar perfil'}</Link></div> : null}
+      {result.eligibility.message && result.eligibility.requirement_code === 'FREE_INTEREST_LIMIT' && hidesPlans()
+        ? <div className="opp-readiness"><p>{iosPlanLimitMessage('FREE_INTEREST_LIMIT')}</p></div>
+        : result.eligibility.message ? <div className="opp-readiness"><p>{result.eligibility.message}</p><Link to={result.eligibility.requirement_code === 'FREE_INTEREST_LIMIT' ? '/subscription' : '/profile'}>{result.eligibility.requirement_code === 'FREE_INTEREST_LIMIT' ? planLinkLabel('Conhecer o Pro') : 'Revisar perfil'}</Link></div> : null}
       </>}
       <section role={linkedId ? undefined : 'tabpanel'} id="opp-results" aria-label={linkedId ? 'Pedido da notificação' : undefined} aria-labelledby={linkedId ? undefined : 'opp-tab-' + filters.status} className="opp-results" aria-busy={result.loading}>
         <div className="opp-browser-list">
@@ -283,7 +287,8 @@ export default function Opportunities() {
         </div>
         {!result.error && selected ? <OpportunityDetail key={selected.id} item={selected} eligibility={result.eligibility} sending={sendingId === selected.id} onInterest={handleInterest} onClose={() => { if (linkedId) navigate('/opportunities'); else { setSelectedId(null); setDetailOpen(false); } }} onUpdated={reload} titleRef={detailTitle} /> : <div className="opp-detail-placeholder"><OpportunityIcon name="briefcase" size={32} /><p>Selecione um pedido para ver os detalhes.</p></div>}
       </section>
-      {linkedId ? null : <p className="opp-rodape">Tem cliente que chega por fora? <Link to="/profile#link-para-clientes">Link para clientes</Link></p>}
+      {/* iPhone: o link para clientes e do Pro; para quem e Gratis a secao nao existe no perfil. */}
+      {linkedId || (!isPro && hidesPlans()) ? null : <p className="opp-rodape">Tem cliente que chega por fora? <Link to="/profile#link-para-clientes">Link para clientes</Link></p>}
     </div>
   );
 }

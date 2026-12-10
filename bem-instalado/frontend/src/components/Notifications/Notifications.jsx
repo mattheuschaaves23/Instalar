@@ -7,6 +7,7 @@ import PaginationControls from '../Layout/PaginationControls';
 import { notifyPanelBadgeCountsChanged } from '../Layout/panelBadgeCounts';
 import { getWebPushSupport, registerWebPushNotifications, webPushStatusMessage } from '../../services/webPushNotifications';
 import { describeNotification, notificationDate, notificationTypes } from './notificationView';
+import { visibleNotifications } from '../../utils/storePlanCopy';
 import './Notifications.css';
 
 const PAGE_SIZE = 8;
@@ -79,7 +80,7 @@ export default function Notifications() {
     setLoadError('');
     api.get('/notifications', { signal: control.signal })
       .then(({ data }) => {
-        if (!control.signal.aborted) setItems(Array.isArray(data) ? data : data?.notifications || []);
+        if (!control.signal.aborted) setItems(visibleNotifications(Array.isArray(data) ? data : data?.notifications || []));
       })
       .catch((error) => {
         if (!control.signal.aborted) setLoadError(error.response?.data?.error || 'Não foi possível carregar as notificações.');

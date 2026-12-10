@@ -6,7 +6,7 @@ import { EstadoCarregando, EstadoErro, EstadoVazio } from '../Layout/Estado';
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { formatDateTime } from '../../utils/formatters';
-import { planLinkLabel } from '../../utils/storePlanCopy';
+import { hidesPlans, planLinkLabel } from '../../utils/storePlanCopy';
 import Icone from '../Layout/Icone';
 import './Suporte.css';
 
@@ -38,6 +38,16 @@ export const PERGUNTAS = [
   { id: 'limites', assunto: 'plano', pergunta: 'Onde vejo os limites do meu plano?',
     resposta: 'Em Assinatura aparece o seu plano e quanto você já usou neste mês. Interesses e orçamentos são renovados no primeiro dia de cada mês.', para: '/subscription', rotuloPlano: true },
 ];
+
+// iPhone (diretrizes 3.1.1 e 3.1.3 da App Store): sem o assunto "Plano e limites" nem a pergunta
+// que leva a Assinatura, tela que o iPhone nao abre.
+export function assuntosVisiveis(ios = hidesPlans()) {
+  return ios ? ASSUNTOS.filter((item) => item.id !== 'plano') : ASSUNTOS;
+}
+
+export function perguntasVisiveis(ios = hidesPlans()) {
+  return ios ? PERGUNTAS.filter((item) => item.assunto !== 'plano') : PERGUNTAS;
+}
 
 const PRIMEIRAS = 5;
 const IDEIA_TOM = { done: 'bom', rejected: 'ruim', planned: 'marca' };
@@ -225,7 +235,8 @@ export default function SupportCentral({ view, changeView, chat, ideas }) {
   const [assunto, setAssunto] = useState('');
   const [todas, setTodas] = useState(false);
   const termo = semAcento(busca.trim());
-  const perguntas = useMemo(() => PERGUNTAS.filter((item) => {
+  const assuntos = assuntosVisiveis();
+  const perguntas = useMemo(() => perguntasVisiveis().filter((item) => {
     if (termo) return semAcento(`${item.pergunta} ${item.resposta}`).includes(termo);
     return !assunto || item.assunto === assunto;
   }), [termo, assunto]);
@@ -236,7 +247,7 @@ export default function SupportCentral({ view, changeView, chat, ideas }) {
   const temConversa = !chat.loading && !chat.error && chat.messages.length > 0;
   const estado = temConversa ? estadoDaConversa(chat.conversation, chat.messages) : null;
   const ultima = temConversa ? chat.messages.at(-1) : null;
-  const assuntoAtual = ASSUNTOS.find((item) => item.id === assunto);
+  const assuntoAtual = assuntos.find((item) => item.id === assunto);
   const recolhidas = !termo && !assunto && !todas && perguntas.length > PRIMEIRAS;
   const visiveis = recolhidas ? perguntas.slice(0, PRIMEIRAS) : perguntas;
   const ideiasAbertas = ideas.items.filter((item) => ['new', 'reviewing', 'planned'].includes(item.status)).length;
@@ -270,7 +281,7 @@ export default function SupportCentral({ view, changeView, chat, ideas }) {
         <section aria-labelledby="sp-assuntos" className="tl-secao">
           <h2 className="tl-bloco-titulo" id="sp-assuntos">Escolha um assunto</h2>
           <div className="sp-assuntos">
-            {ASSUNTOS.map((item) => (
+            {assuntos.map((item) => (
               <button aria-pressed={assunto === item.id} className="sp-assunto" key={item.id}
                 onClick={() => setAssunto(assunto === item.id ? '' : item.id)} type="button">
                 <Icone nome={item.icone} tamanho={22} />

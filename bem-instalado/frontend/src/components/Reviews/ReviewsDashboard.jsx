@@ -7,7 +7,7 @@ import { formatShortDate } from '../../utils/formatters';
 import { formatStarRating, installerRating, starFillPercent } from '../../utils/installerRating';
 import Icone from '../Layout/Icone';
 import { useSubscription } from '../../contexts/SubscriptionContext';
-import { planLinkLabel } from '../../utils/storePlanCopy';
+import { hidesPlans, planLinkLabel } from '../../utils/storePlanCopy';
 import './Reviews.css';
 import { ModerationActions } from '../Moderation/Moderation';
 
@@ -350,7 +350,8 @@ export default function ReviewsDashboard() {
         )}
       </section>
 
-      {!isPro ? (
+      {/* iPhone: sem convite ao Pro (diretrizes 3.1.1 e 3.1.3 da App Store). */}
+      {!isPro && !hidesPlans() ? (
         <p className="tl-plano-linha">
           <span>O plano Pro libera evolução dos últimos 6 meses, comparação mensal, distribuição de notas e estatísticas de comentários.</span>
           <Link to="/subscription">{planLinkLabel('Ver plano Pro')}</Link>

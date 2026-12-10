@@ -70,7 +70,8 @@ describe('Entrar, Cadastro e Recuperar senha no celular', () => {
 
   it('a lista do plano no cadastro fica recolhida e o rótulo é E-mail', () => {
     const jsx = ler('components/Auth/Register.jsx');
-    expect(jsx).toMatch(/<details className="auth-plan-detalhe">\s*<summary>O que vem no plano Grátis<\/summary>\s*<ul className="auth-plan-list">/);
+    // No iPhone o resumo nao cita plano (hidesPlans, App Store 3.1.1); no Android e no site segue o mesmo texto.
+    expect(jsx).toMatch(/<details className="auth-plan-detalhe">\s*<summary>\{hidesPlans\(\) \? 'O que vem na sua conta' : 'O que vem no plano Grátis'\}<\/summary>\s*<ul className="auth-plan-list">/);
     expect(jsx).toContain('<span className="field-label">E-mail</span>');
   });
 

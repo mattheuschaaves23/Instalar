@@ -85,5 +85,9 @@ oferece a contingência `instalapro://auth/callback`. Os plugins oficiais
 `@capacitor/app` e `@capacitor/browser` recebem o link, fecham a aba de login e
 concluem a sessão dentro do aplicativo.
 
-Ao trocar o certificado de assinatura ou adotar o Play App Signing, atualize o
-SHA-256 em `assetlinks.json` antes de distribuir a nova versão.
+O `assetlinks.json` lista dois certificados: `4B:4F:...:C0:D3` (chave de
+upload, que assina o APK do site e o AAB enviado) e `B9:3C:...:9C:1D` (chave
+do Play App Signing, que assina o app instalado pela Play Store). Os dois
+precisam continuar no arquivo; o teste `src/utils/assetLinks.test.js` confere.
+Ao trocar o certificado de assinatura, atualize o SHA-256 em `assetlinks.json`
+antes de distribuir a nova versão.

@@ -48,14 +48,14 @@ async (page) => {
   await page.screenshot({ path: 'output/qa/new-brand-home.png' });
   await page.evaluate(() => window.scrollTo(0, 500));
   await page.locator('.lp6-header.is-scrolled').waitFor();
-  await checkImage('.lp6-brand img', 'wordmark-light.png');
+  await checkImage('.lp6-brand img', 'wordmark-dark.png');
   await setTheme('dark');
   await checkImage('.lp6-brand img', 'wordmark-dark.png');
 
   for (const path of ['/cliente/entrar', '/instalador/entrar']) {
     await page.goto(origin + path, { waitUntil: 'domcontentloaded' });
     await setTheme('light');
-    await checkImage(path.startsWith('/cliente') ? '.client-login-brand-logo img' : '.installer-login-brand-logo img', 'logo-dark.png');
+    await checkImage(path.startsWith('/cliente') ? '.client-login-brand-logo img' : '.installer-login-brand-logo img', 'wordmark-dark.png');
     if (path.startsWith('/instalador')) await page.waitForFunction(() => {
       const photo = document.querySelector('.installer-login-worker-photo');
       return photo?.complete && photo.naturalWidth > 0 && photo.getAttribute('src') === '/auth/installer-login-worker-instalarpro-2026.jpg';
@@ -69,7 +69,7 @@ async (page) => {
     const selector = '.brand-wordmark-image';
     await page.locator(selector).first().waitFor();
     await page.waitForFunction(() => [...document.querySelectorAll('.brand-wordmark-image')].some(img => img.complete && img.naturalWidth > 0));
-    const old = await page.locator(selector).evaluateAll(imgs => imgs.some(img => !img.getAttribute('src').includes('/instalarpro-2026/')));
+    const old = await page.locator(selector).evaluateAll(imgs => imgs.some(img => !/\/instalarpro-2026\/wordmark-(dark|light)\.png$/.test(img.getAttribute('src'))));
     if (old) throw new Error('Legacy logo remains on ' + path);
   }
   await page.goto(origin + '/installers/42', { waitUntil: 'domcontentloaded' });

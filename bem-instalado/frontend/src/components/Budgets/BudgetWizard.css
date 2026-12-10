@@ -20,9 +20,8 @@
   min-height: clamp(3.65rem, 6vw, 5.15rem);
   padding: 0.7rem clamp(1rem, 2.8vw, 2.75rem);
 }
-.quote-wordmark { color: var(--quote-ink); font-size: clamp(1.3rem, 2.4vw, 2.3rem); letter-spacing: -0.055em; font-weight: 760; text-decoration: none; white-space: nowrap; }
-.quote-wordmark:hover { color: var(--quote-ink); }
-.quote-wordmark span { color: var(--quote-link); }
+.quote-wordmark { display: block; flex: 0 1 clamp(7.8rem, 15vw, 13rem); min-width: 0; text-decoration: none; }
+.quote-wordmark .brand-wordmark { display: block; width: 100%; }
 .quote-topbar-title { border-inline-start: 1px solid var(--quote-border); padding-inline-start: clamp(0.85rem, 2.2vw, 2rem); font-weight: 750; font-size: clamp(1rem, 1.75vw, 1.75rem); }
 .quote-workspace {
   --quote-gutter: clamp(1rem, 4.2vw, 4rem);
@@ -86,9 +85,9 @@
 .quote-wizard .quote-plan-usage { margin: 0 0 1rem; border-radius: 0.65rem; }
 .quote-client-picker, .quote-draft { padding: clamp(0.85rem, 1.65vw, 1.75rem); }
 .quote-draft { margin-bottom: 1rem; }
-.quote-pricing-picker { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: .75rem; }
+.quote-pricing-picker { display: grid; grid-template-columns: minmax(0, 1fr); width: min(100%, 44rem); gap: .6rem; }
 .quote-pricing-choice {
-  min-height: 5.5rem; padding: .85rem 1rem; text-align: start; border: 1px solid var(--quote-control);
+  min-height: 4.5rem; padding: .7rem 1rem; text-align: start; border: 1px solid var(--quote-control);
   border-radius: .55rem; color: var(--quote-ink); background: var(--quote-surface); display: grid; align-content: center; gap: .25rem;
 }
 .quote-pricing-choice:hover { border-color: var(--quote-blue); background: var(--quote-faint); }
@@ -225,10 +224,29 @@
 .quote-removal[hidden] { display: none; }
 .quote-removal-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.7rem 1rem; }
 .quote-payment-top { display: flex; align-items: center; flex-wrap: wrap; gap: 0.72rem 1.2rem; }
-.quote-payment-top select { min-width: 8.2rem; }
+.quote-installment-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  width: min(100%, 26rem);
+  align-items: end;
+  gap: .35rem .85rem;
+}
+.quote-installment-fields .quote-help { grid-column: 1 / -1; }
 .quote-payment-detail summary { color: var(--quote-link); cursor: pointer; font-size: 0.88rem; font-weight: 650; width: fit-content; }
-.quote-pay-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr)); gap: 0.6rem 1rem; margin: 0.75rem 0; }
-.quote-pay-method { min-width: 0; display: grid; align-content: start; gap: 0.3rem; }
+.quote-pay-options { margin-block: .65rem .25rem; }
+.quote-pay-head, .quote-pay-method {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(5.6rem, 24%);
+  align-items: center;
+  gap: .55rem .8rem;
+  padding-block: .38rem;
+  min-height: 2.65rem;
+}
+.quote-pay-head { min-height: 0; color: var(--quote-muted); font-size: .8rem; font-weight: 650; }
+.quote-pay-method { border-top: 1px solid var(--quote-border); }
+.quote-pay-method .quote-check { min-height: 2rem; }
+.quote-pay-pix { padding-inline-start: 1.7rem; }
+.quote-pay-discount { grid-column: 2; }
 .quote-financial h2 { padding: clamp(0.9rem, 1.65vw, 1.65rem); }
 .quote-financial dl { padding: 0 clamp(0.9rem, 1.65vw, 1.65rem); }
 .quote-financial dl > div, .quote-total { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; column-gap: 0.65rem; }
@@ -305,7 +323,7 @@
   gap: 0.85rem;
   padding-block: 0.45rem;
 }
-.quote-wizard-form[data-client-picker] .quote-wordmark { font-size: clamp(1.2rem, 2vw, 1.65rem); }
+.quote-wizard-form[data-client-picker] .quote-wordmark { flex-basis: clamp(7.8rem, 13vw, 10.5rem); }
 .quote-wizard-form[data-client-picker] .quote-topbar-title { padding-inline-start: 0.85rem; font-size: 1rem; }
 .quote-wizard-form[data-client-picker] .quote-workspace {
   width: min(100%, 65rem);

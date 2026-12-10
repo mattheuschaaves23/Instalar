@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { Link, useLocation } from 'react-router';
 import { formatStatusLabel } from '../../utils/formatters';
+import BrandWordmark from '../Layout/BrandWordmark';
 import './AdminWorkspace.css';
 
 export const adminSections = [
@@ -68,7 +69,7 @@ export function AdminWorkspace({ children }) {
       <a className="ip-admin-skip" href="#admin-content">Ir para o conteúdo</a>
       <aside className="ip-admin-rail">
         <Link className="ip-admin-brand" to="/admin" aria-label="InstalarPro, visão geral do painel ADM">
-          <strong>Instalar<span>Pro</span></strong><small>Painel ADM</small>
+          <BrandWordmark size="sm" /><small>Painel ADM</small>
         </Link>
         <nav ref={menuRef} className="ip-admin-nav" aria-label="Áreas administrativas">
           {adminSections.map(([key, label]) => (

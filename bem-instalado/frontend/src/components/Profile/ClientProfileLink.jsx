@@ -3,7 +3,7 @@ import { Link, useLocation } from 'react-router';
 import api from '../../services/api';
 import linkContract from '../../../../shared/installerClientLink.json';
 import { isNativeStoreApp } from '../../utils/nativePlatform';
-import { planLinkLabel } from '../../utils/storePlanCopy';
+import { hidesPlans, planLinkLabel } from '../../utils/storePlanCopy';
 
 // No app das lojas nao se manda ativar/assinar o Pro (politica de pagamento das lojas).
 export function clientLinkPlanCopy(storeApp = isNativeStoreApp()) {
@@ -55,6 +55,10 @@ export default function ClientProfileLink() {
       setCopyStatus('manual');
     }
   };
+
+  // iPhone: o link e do Pro. Quem e Gratis nao ve a secao; quem e Pro ve sem citar o plano.
+  const ios = hidesPlans();
+  if (ios && link?.status === linkContract.status.planRequired) return null;
 
   return (
     <section aria-labelledby="client-profile-link-title" className="profile-client-link" id="link-para-clientes">

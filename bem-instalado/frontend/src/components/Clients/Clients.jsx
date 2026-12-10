@@ -5,7 +5,7 @@ import toast from 'react-hot-toast';
 import api from '../../services/api';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import { useSubscription } from '../../contexts/SubscriptionContext';
-import { planLinkLabel } from '../../utils/storePlanCopy';
+import { hidesPlans, planLinkLabel } from '../../utils/storePlanCopy';
 import PaginationControls from '../Layout/PaginationControls';
 import ClientForm from './ClientForm';
 import './Clients.css';
@@ -369,7 +369,7 @@ export default function Clients() {
           {!loading && !error ? (
             <footer className="clients-directory-list-footer">
               <span role="status">{results.length} {results.length === 1 ? 'cliente' : 'clientes'}</span>
-              {Number.isInteger(clientLimit) ? (
+              {Number.isInteger(clientLimit) && !hidesPlans() ? (
                 <div className="clients-directory-quota">
                   {clients.length} de {clientLimit} no plano Grátis
                   <Link to="/subscription">{planLinkLabel('Conhecer o Pro')}</Link>

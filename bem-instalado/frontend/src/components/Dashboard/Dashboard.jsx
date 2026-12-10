@@ -6,7 +6,7 @@ import { useSubscription } from '../../contexts/SubscriptionContext';
 import { formatCurrency } from '../../utils/formatters';
 import { resolveDashboardAdMedia } from '../../utils/dashboardAdMedia';
 import { PANEL_BADGE_REFRESH_EVENT } from '../Layout/panelBadgeCounts';
-import { planLinkLabel } from '../../utils/storePlanCopy';
+import { hidesPlans, planLinkLabel, visibleDashboardAds } from '../../utils/storePlanCopy';
 import Icone from '../Layout/Icone';
 import './Dashboard.css';
 import './Inicio.css';
@@ -128,7 +128,7 @@ function DashboardAds() {
     api.get('/public/dashboard-ads', { signal: controller.signal })
       .then(({ data }) => {
         if (controller.signal.aborted || !Array.isArray(data?.ads)) return;
-        setAds(data.ads.filter((ad) => ad?.title && ['image', 'video', 'text'].includes(ad.media_type)));
+        setAds(visibleDashboardAds(data.ads.filter((ad) => ad?.title && ['image', 'video', 'text'].includes(ad.media_type))));
       })
       .catch(() => {});
     return () => controller.abort();
@@ -426,7 +426,8 @@ function DashboardContent({ primeiroNome }) {
             {current ? <ProposalChart data={current} /> : <p className="do-note do-chart-placeholder">{overviewFailed ? 'Propostas indisponíveis.' : 'Carregando propostas…'}</p>}
           </section>
         </div></div>
-      ) : (
+      ) : hidesPlans() ? null : (
+        // iPhone: sem cota nem convite ao Pro (diretrizes 3.1.1 e 3.1.3 da App Store).
         <aside aria-label="Seu plano" className="ini-plano">
           <div className="ini-plano-texto">
             {budgetLimit != null ? (

@@ -6,6 +6,7 @@ import AuthShell from '../Layout/AuthShell';
 import PasswordField from './PasswordField';
 import Turnstile, { isTurnstileEnabled } from '../Security/Turnstile';
 import { isNativeStoreApp } from '../../utils/nativePlatform';
+import { hidesPlans } from '../../utils/storePlanCopy';
 
 const highlights = [
   {
@@ -87,7 +88,7 @@ export default function Register() {
         turnstile_token: turnstileToken,
       });
 
-      toast.success('Conta criada. Seu plano Grátis permanente já está ativo.');
+      toast.success(hidesPlans() ? 'Conta criada.' : 'Conta criada. Seu plano Grátis permanente já está ativo.');
       navigate('/dashboard');
     } catch (error) {
       setTurnstileToken('');
@@ -164,6 +165,7 @@ export default function Register() {
         </label>
 
         <section className="auth-plan-box">
+          {hidesPlans() ? null : <>
           <p className="field-label">Plano do instalador</p>
           <p className="mt-1 text-lg font-semibold text-[var(--gold-strong)]">Grátis, sem prazo para acabar</p>
           <p className="mt-1 text-sm text-[var(--muted)]">
@@ -171,8 +173,9 @@ export default function Register() {
               ? 'Comece sem cobrança.'
               : `Comece sem cobrança. Quando precisar de mais volume, assine o Pro por R$ ${PLAN_PRICE.toFixed(2).replace('.', ',')} por mês.`}
           </p>
+          </>}
           <details className="auth-plan-detalhe">
-            <summary>O que vem no plano Grátis</summary>
+            <summary>{hidesPlans() ? 'O que vem na sua conta' : 'O que vem no plano Grátis'}</summary>
             <ul className="auth-plan-list">
               {planBenefits.map((benefit) => (
                 <li key={benefit}>{benefit}</li>

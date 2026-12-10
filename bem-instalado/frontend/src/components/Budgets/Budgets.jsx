@@ -13,7 +13,7 @@ import {
   BUDGET_DATE_PERIODS, BUDGET_FILTERS, canCompleteBudget, formatBudgetDate, formatShortCurrency, getBudgetCounts,
   getBudgetDateRange, getMonthlySummary, getVisibleBudgets, groupBudgetsByMonth,
 } from './budgetListView';
-import { planLinkLabel } from '../../utils/storePlanCopy';
+import { hidesPlans, planLinkLabel } from '../../utils/storePlanCopy';
 import { exportErrorMessage, exportFile } from '../../utils/exportFile';
 import { openBudgetWhatsApp } from '../../utils/budgetWhatsApp';
 import { isNativeStoreApp } from '../../utils/nativePlatform';
@@ -485,7 +485,7 @@ export default function Budgets() {
       {!loading && !loadError ? (
         <footer className="tl-plano-linha ol-rodape">
           <p aria-live="polite">{visibleBudgets.length} {visibleBudgets.length === 1 ? 'orçamento' : 'orçamentos'}</p>
-          {!isPro && budgetLimit != null ? (
+          {!isPro && budgetLimit != null && !hidesPlans() ? (
             <p>Plano Grátis: {budgetsUsed} de {budgetLimit} usados neste mês · <Link to="/subscription">{planLinkLabel('Conhecer o Pro')}</Link></p>
           ) : null}
         </footer>
