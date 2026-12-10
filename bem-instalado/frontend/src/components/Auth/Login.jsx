@@ -188,7 +188,11 @@ const trustItems = [
   {
     icon: 'shield',
     title: 'Sessão protegida',
-    copy: 'Acesso com senha e recuperação por e-mail.',
+    copy: (
+      <>
+        Acesso com senha e recuperação por <span className="nao-quebra">e-mail</span>.
+      </>
+    ),
   },
   {
     icon: 'headset',
@@ -211,6 +215,7 @@ export default function Login() {
   const [rememberMe, setRememberMe] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [oauthSubmitting, setOauthSubmitting] = useState(false);
+  const [loginError, setLoginError] = useState('');
   const canUseGoogle = authCapabilities.oauth.google && !isIosInstallerApp();
 
   useEffect(() => {
@@ -243,6 +248,7 @@ export default function Login() {
   }, []);
 
   const handleChange = (event) => {
+    setLoginError('');
     setForm((current) => ({ ...current, [event.target.name]: event.target.value }));
   };
 
@@ -254,6 +260,7 @@ export default function Login() {
     }
 
     setSubmitting(true);
+    setLoginError('');
 
     try {
       await login(
@@ -265,11 +272,11 @@ export default function Login() {
       navigate('/dashboard', { replace: true });
     } catch (error) {
       const suggestedPortal = error.response?.data?.suggested_portal;
-      toast.error(
-        IS_INSTALLER_APP && suggestedPortal
-          ? 'Este aplicativo aceita somente contas de instalador.'
-          : getAuthRequestErrorMessage(error)
-      );
+      const message = IS_INSTALLER_APP && suggestedPortal
+        ? 'Este aplicativo aceita somente contas de instalador.'
+        : getAuthRequestErrorMessage(error);
+      setLoginError(message);
+      toast.error(message);
       if (suggestedPortal) {
         if (!IS_INSTALLER_APP) {
           navigate(suggestedPortal, { replace: true });
@@ -374,13 +381,13 @@ export default function Login() {
               <p>
                 {IS_INSTALLER_APP
                   ? 'Acesse sua conta para ver novas oportunidades.'
-                  : 'Use o e-mail e a senha informados no cadastro.'}
+                  : <>Use o <span className="nao-quebra">e-mail</span> e a senha informados no cadastro.</>}
               </p>
             </div>
 
             <label className="installer-login-field">
               <span>E-mail</span>
-              <div className="installer-login-input-wrap">
+              <div className="installer-login-input-wrap" data-invalid={loginError ? 'true' : undefined}>
                 <InstallerLoginIcon name="mail" />
                 <input
                   autoCapitalize="none"
@@ -400,7 +407,7 @@ export default function Login() {
 
             <label className="installer-login-field">
               <span>Senha</span>
-              <div className="installer-login-input-wrap">
+              <div className="installer-login-input-wrap" data-invalid={loginError ? 'true' : undefined}>
                 <InstallerLoginIcon name="lock" />
                 <input
                   autoCapitalize="none"
@@ -441,6 +448,12 @@ export default function Login() {
                 </Link>
               ) : null}
             </div>
+
+            {loginError ? (
+              <p className="entrada-erro" role="alert">
+                {loginError}
+              </p>
+            ) : null}
 
             <button className="installer-login-submit" disabled={submitting} type="submit">
               <span>{submitting ? 'Entrando...' : 'Entrar'}</span>

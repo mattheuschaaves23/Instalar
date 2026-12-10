@@ -1,4 +1,14 @@
+import { Link } from 'react-router';
 import BrandWordmark from './BrandWordmark';
+
+function SetaVoltar() {
+  return (
+    <svg aria-hidden="true" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" viewBox="0 0 24 24">
+      <path d="M19 12H5" />
+      <path d="m11 6-6 6 6 6" />
+    </svg>
+  );
+}
 
 export default function AuthShell({
   eyebrow,
@@ -13,9 +23,16 @@ export default function AuthShell({
   landingNote = '',
   landingAudienceBlocks = [],
   compact = false,
+  backTo = '/instalador/entrar',
+  backLabel = 'Voltar',
 }) {
   return (
     <div data-compact={compact ? 'true' : 'false'} className={`auth-scene auth-shell-wrap min-h-screen overflow-x-hidden px-4 md:px-6 lg:px-8 ${compact ? 'py-5' : 'py-8'}`}>
+      {backTo ? (
+        <Link className="auth-login-back" to={backTo}>
+          <SetaVoltar /> {backLabel}
+        </Link>
+      ) : null}
       <div
         className={`auth-shell-grid mx-auto grid max-w-6xl gap-6 ${
           compact
@@ -33,7 +50,8 @@ export default function AuthShell({
 
           <div className="relative z-10">
             <p className="eyebrow">{eyebrow}</p>
-            <BrandWordmark className="mt-2" size={compact ? 'md' : 'lg'} />
+            <BrandWordmark className="auth-visual-logo auth-visual-logo--claro mt-2" size={compact ? 'md' : 'lg'} surface="light" />
+            <BrandWordmark className="auth-visual-logo auth-visual-logo--escuro mt-2" size={compact ? 'md' : 'lg'} surface="dark" />
             <h1 className={`auth-visual-title ${compact ? 'page-title text-[2.9rem]' : 'hero-title'} mt-4`}>{title}</h1>
             <p className="page-copy mt-4 max-w-xl">{description}</p>
 

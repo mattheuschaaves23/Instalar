@@ -5788,3 +5788,7 @@ html[data-site-theme='light'] :is(
   border: 1px solid #aaa69e !important;
   background: #ffffff !important;
 }
+
+/* QA 10/12/2026: rotulo "ACOMPANHAR PEDIDO" tinha 10,9 px; links "Criar novo pedido" e "Entrar na minha conta" tinham 20 px de alvo. */
+html:root body .client-app-kicker { font-size: 12px; line-height: 16px; }
+html:root body .client-app-tracking-lookup-footer a { display: inline-flex; align-items: center; min-height: 44px; }

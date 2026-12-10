@@ -388,3 +388,7 @@ html[data-site-theme='dark'] .do-charts { grid-template-columns: minmax(0, 1.62f
   .dashboard-overview { --do-line: var(--do-control-line); --do-muted: var(--do-text); }
   html[data-site-theme='dark'] .dashboard-overview { --do-line: var(--do-control-line); --do-muted: var(--do-text); }
 }
+
+/* QA 10/12/2026: legenda do grafico de propostas tinha 11,5 px; nada abaixo de 12 px. */
+.do-proposal-legend li, .do-proposal-legend li span { font-size: 12px; line-height: 16px; }
+.do-proposal-legend strong { font-size: 13px; }

@@ -38,6 +38,8 @@ beforeEach(() => {
   fixtures.subscription = { isPro: false, loading: false, subscription: { plan: 'free' }, planAccess: { limits: {} }, refreshSubscription: vi.fn(async () => null) };
 });
 
+const semMascara = (css) => css.replace(/(?:-webkit-)?mask-image:[^;]*;/g, '');
+
 describe('base do painel (painel.css)', () => {
   it('e carregado depois da base da marca e das telas de entrada', () => {
     const entry = read('index.jsx');
@@ -47,13 +49,14 @@ describe('base do painel (painel.css)', () => {
   });
 
   it('nao cria um segundo sistema: cores vem dos tokens (so branco, preto e o ouro da marca em rgba)', () => {
-    const literals = painelCss.replace(/\/\*[\s\S]*?\*\//g, '').replace(/url\("data:[^"]*"\)/g, '').match(/#[0-9a-fA-F]{3,8}\b|rgba?\([^)]*\)/g) || [];
+    // QA 10/12/2026: mask-image (esmaecido do fim do menu) nao e cor nem degrade visual; sai da conta.
+    const literals = semMascara(painelCss).replace(/\/\*[\s\S]*?\*\//g, '').replace(/url\("data:[^"]*"\)/g, '').match(/#[0-9a-fA-F]{3,8}\b|rgba?\([^)]*\)/g) || [];
     const allowed = /^(#fff(fff)?|#fbfaf7|#e3dfd6|#cfc9bc|#5a564f|rgba\((0, 0, 0|20, 20, 20|255, 255, 255|14, 13, 10|201, 162, 84|213, 170, 85), [\d.]+\))$/i;
     expect(literals.filter((color) => !allowed.test(color))).toEqual([]);
   });
 
   it('sem degrade, sem emoji e sem fonte fora da base', () => {
-    expect(painelCss).not.toMatch(/gradient\(/);
+    expect(semMascara(painelCss)).not.toMatch(/gradient\(/);
     expect(painelCss).not.toMatch(/\p{Extended_Pictographic}/u);
     const fonts = [];
     painel.walkDecls('font-family', (decl) => fonts.push(decl.value));

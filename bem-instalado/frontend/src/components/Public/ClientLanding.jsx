@@ -140,10 +140,10 @@ export function montarConfianca(resumo) {
   if (resumo?.instaladores) numeros.push({ valor: String(resumo.instaladores), texto: 'instaladores de papel de parede' });
   if (resumo?.cidades) numeros.push({ valor: String(resumo.cidades), texto: 'cidades com instalador' });
   const fatos = [
-    { valor: 'Só papel de parede', texto: 'instaladores do ramo, nenhum faz-tudo' },
-    { valor: 'Pedido grátis', texto: 'sem cadastro e sem taxa para o cliente' },
-    { valor: 'Você escolhe', texto: 'seu contato só vai para quem você escolher' },
-    { valor: 'Orçamento pelo painel', texto: 'proposta e agenda no mesmo lugar' },
+    { valor: 'Só papel de parede', texto: 'Instaladores do ramo, nenhum faz‑tudo' },
+    { valor: 'Pedido grátis', texto: 'Sem cadastro e sem taxa para o cliente' },
+    { valor: 'Você escolhe', texto: 'Seu contato só vai para quem você escolher' },
+    { valor: 'Orçamento pelo painel', texto: 'Proposta e agenda no mesmo lugar' },
   ];
   return [...numeros, ...fatos].slice(0, 4);
 }

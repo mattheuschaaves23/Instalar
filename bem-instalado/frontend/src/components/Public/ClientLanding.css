@@ -440,7 +440,7 @@ html:root body .vt-confianca {
 
 html:root body .vt-confianca li {
   display: grid;
-  gap: 2px;
+  gap: 4px;
   padding: 14px 16px;
   border-top: 1px solid var(--rd-border);
 }

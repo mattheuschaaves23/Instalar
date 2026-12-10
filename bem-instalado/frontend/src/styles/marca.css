@@ -130,3 +130,8 @@ html[data-site-theme='dark'] body .dashboard-reference-layout :is(.plan-usage, .
 html[data-site-theme='dark'] body .plan-usage-label {
   color: var(--ip-ouro) !important;
 }
+
+/* Palavra que nao pode partir na quebra de linha (ex.: "e-mail" virava "e-" / "mail"). */
+.nao-quebra {
+  white-space: nowrap;
+}

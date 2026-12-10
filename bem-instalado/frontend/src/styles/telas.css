@@ -176,6 +176,25 @@ html:root body .tl-pagina .tl-botao--bloco {
   width: 100%;
 }
 
+/* Acao principal no cabecalho: botao de tamanho normal a direita do titulo na tela larga;
+   no celular o cabecalho quebra e o botao ocupa a linha inteira (como em Orcamentos). */
+@media (min-width: 640px) {
+  html:root body .tl-pagina .tl-cabecalho .tl-acoes .tl-botao--bloco {
+    width: auto;
+  }
+}
+
+@media (max-width: 639px) {
+  /* so quando a acao e o botao em bloco; um link simples (ex.: Agenda em Orcamentos) continua na linha do titulo */
+  html:root body .tl-pagina .tl-cabecalho:has(.tl-acoes .tl-botao--bloco) {
+    flex-wrap: wrap;
+  }
+
+  html:root body .tl-pagina .tl-cabecalho:has(.tl-acoes .tl-botao--bloco) .tl-acoes {
+    width: 100%;
+  }
+}
+
 /* Estado em uma linha: icone + texto, cor so quando o estado pede */
 html:root body .tl-pagina .tl-status {
   display: inline-flex;
@@ -780,4 +799,87 @@ html:root body .tl-estado > .tl-botao.tl-botao--primario {
 
 html:root body .tl-estado[data-embutido='sim'][data-estado='carregando'] {
   padding: 0;
+}
+
+/* ===== QA visual 10/12/2026 ===== */
+
+/* Caixa de dialogo do sistema (usada em Orcamentos > Aprovar e agendar): fundo escurecido, cartao branco,
+   titulo de bloco, apoio, campo e as duas acoes do sistema. Antes era o lux-panel antigo com botao em degrade. */
+html:root body .tl-pagina .tl-dialogo-fundo {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(22, 21, 19, 0.55);
+}
+
+html:root body .tl-pagina .tl-dialogo {
+  display: grid;
+  gap: 20px;
+  width: min(100%, 440px);
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  padding: 24px;
+  border-radius: var(--tl-raio);
+  background: var(--rd-surface);
+  box-shadow: 0 24px 64px rgba(22, 21, 19, 0.28);
+}
+
+html:root body .tl-pagina .tl-dialogo-cabecalho {
+  display: grid;
+  gap: 4px;
+}
+
+html:root body .tl-pagina .tl-dialogo-acoes {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+@media (max-width: 479px) {
+  html:root body .tl-pagina .tl-dialogo-acoes {
+    flex-direction: column-reverse;
+  }
+
+  html:root body .tl-pagina .tl-dialogo-acoes .tl-botao {
+    width: 100%;
+  }
+}
+
+/* Abas de Clientes no celular: a fila rola de lado; um esmaecido na borda avisa que ha mais, em vez do corte seco. */
+@media (max-width: 639px) {
+  html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .clients-directory-tabs {
+    padding-right: 24px !important;
+    mask-image: linear-gradient(90deg, #000 calc(100% - 32px), transparent 100%);
+    -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 32px), transparent 100%);
+  }
+}
+
+/* Notificacoes: o titulo do aviso e o texto principal (estava menor que a mensagem) e
+   "Marcar todas como lidas" fica na mesma linha dos filtros, a direita. */
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .notifications-copy h3 {
+  color: var(--rd-text) !important;
+  font-size: 15px !important;
+  font-weight: 600 !important;
+  line-height: 20px !important;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .notifications-copy p {
+  margin-top: 2px !important;
+}
+
+@media (min-width: 761px) {
+  html:root body .notifications-inbox .notifications-toolbar {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    column-gap: 16px;
+  }
+}
+
+@media (max-width: 760px) {
+  html:root body .notifications-inbox .notifications-ler-todas {
+    font-size: 14px;
+  }
 }

@@ -668,3 +668,32 @@ html:root body .profile-editor-page .profile-social-more > summary > span {
 html:root body .profile-editor-page .pf-ed-aparencia[open] > summary {
   margin-bottom: 8px;
 }
+
+/* QA 10/12/2026 */
+/* O nome partia em duas ou tres linhas com espaco sobrando: overflow-wrap: anywhere deixava o h1 encolher ate o minimo no flex. */
+html:root body .ig-installer-profile .ig-profile-name-row h1 {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: break-word !important;
+}
+
+/* Projetos, avaliacoes e clientes do cabecalho sao links: 44 px de toque no celular (eram 24). */
+@media (max-width: 899px) {
+  html:root body .ig-installer-profile .ig-profile-stats a {
+    min-height: 44px;
+    align-items: center;
+  }
+}
+
+/* Tela larga: o nome (24 px) partia em duas linhas numa coluna de 300 px (o nome da conta de demonstracao caia em duas linhas);
+   a coluna das acoes no tamanho do botao (nao 176 px fixos) da a folga que faltava. */
+@media (min-width: 900px) {
+  html:root body .dashboard-reference-layout .ig-installer-profile .ig-profile-hero-card {
+    grid-template-columns: 9rem minmax(0, 1fr) max-content;
+  }
+
+  html:root body .dashboard-reference-layout .ig-installer-profile .ig-profile-hero-actions {
+    width: max-content !important;
+    min-width: 0 !important;
+  }
+}

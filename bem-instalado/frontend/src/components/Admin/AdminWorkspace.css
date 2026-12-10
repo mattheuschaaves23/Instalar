@@ -366,3 +366,9 @@ html:root body .ip-admin .ip-admin-task-list .ip-admin-link {
     flex: 1 1 auto;
   }
 }
+
+/* QA 10/12/2026: no celular o link "Voltar ao painel" (absoluto, 3 px de area) ficava por cima da marca "InstalarPro / Painel ADM". */
+@media (max-width: 880px) {
+  .ip-admin-brand { padding-right: 150px; }
+  .ip-admin-back { top: 6px; right: 8px; min-height: 44px; padding: 0 8px; font-size: 13px; }
+}

@@ -495,18 +495,16 @@ export default function Budgets() {
       </div>
 
       {approvalDraft.budgetId ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(4,4,4,0.72)] px-4 backdrop-blur-md">
-          <div aria-labelledby="budget-approval-title" aria-modal="true" role="dialog" className="lux-panel w-full max-w-lg p-6 sm:p-7">
-            <p className="eyebrow">Aprovação guiada</p>
-            <h2 id="budget-approval-title" className="mt-3 text-2xl font-semibold text-[var(--text)]">Agendar instalação</h2>
-            <p className="mt-3 text-sm leading-7 text-[var(--muted)]">
-              Defina a data e a hora para a instalação antes de aprovar o orçamento.
-            </p>
+        <div className="tl-dialogo-fundo">
+          <div aria-labelledby="budget-approval-title" aria-describedby="budget-approval-copy" aria-modal="true" role="dialog" className="tl-dialogo">
+            <div className="tl-dialogo-cabecalho">
+              <h2 id="budget-approval-title" className="tl-bloco-titulo">Agendar instalação</h2>
+              <p id="budget-approval-copy" className="tl-apoio">Defina a data e a hora da instalação antes de aprovar o orçamento.</p>
+            </div>
 
-            <label className="mt-6 block">
-              <span className="field-label">Data e hora</span>
+            <label className="tl-campo">
+              <span>Data e hora</span>
               <input
-                className="field-input"
                 disabled={Boolean(mutatingBudgetId)}
                 onChange={(event) =>
                   setApprovalDraft((current) => ({ ...current, scheduleDate: event.target.value }))
@@ -516,12 +514,12 @@ export default function Budgets() {
               />
             </label>
 
-            <div className="mt-6 flex flex-wrap gap-3">
-              <button disabled={Boolean(mutatingBudgetId)} className="gold-button w-full sm:w-auto" onClick={approveBudget} type="button">
-                {mutatingBudgetId ? 'Aprovando...' : 'Confirmar aprovação'}
-              </button>
-              <button disabled={Boolean(mutatingBudgetId)} className="ghost-button w-full sm:w-auto" onClick={closeApprovalModal} type="button">
+            <div className="tl-dialogo-acoes">
+              <button disabled={Boolean(mutatingBudgetId)} className="tl-botao" onClick={closeApprovalModal} type="button">
                 Cancelar
+              </button>
+              <button disabled={Boolean(mutatingBudgetId)} className="tl-botao tl-botao--primario" onClick={approveBudget} type="button">
+                {mutatingBudgetId ? 'Aprovando...' : 'Confirmar aprovação'}
               </button>
             </div>
           </div>

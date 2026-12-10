@@ -1371,3 +1371,40 @@ html:root body .email-verification-notice p {
   flex: 1 1 16rem;
   margin: 0;
 }
+
+/* ===== QA visual 10/12/2026: menu lateral =====
+   Em 768 a 800 px de altura o menu nao cabia e o ultimo item aparecia cortado ao meio, colado no Sair.
+   Itens mais compactos (40 px), rotulos de secao com menos margem e, quando ainda precisar rolar,
+   um esmaecido no fim avisa que ha mais itens em vez de cortar o texto. */
+html:root body .dashboard-reference-layout.aqua-panel-theme .ref-panel-nav {
+  gap: 2px;
+  padding: 8px 12px 16px;
+  scrollbar-width: none;
+  mask-image: linear-gradient(180deg, #000 calc(100% - 28px), transparent 100%);
+  -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 28px), transparent 100%);
+}
+
+html:root body .dashboard-reference-layout.aqua-panel-theme .ref-panel-nav::-webkit-scrollbar {
+  display: none;
+}
+
+html:root body .dashboard-reference-layout.aqua-panel-theme .ref-panel-nav-block > p {
+  margin: 12px 0 4px !important;
+}
+
+html:root body .dashboard-reference-layout.aqua-panel-theme .ref-panel-nav-block:first-child > p {
+  margin-top: 4px !important;
+}
+
+html:root body .dashboard-reference-layout.aqua-panel-theme .ref-panel-nav-link {
+  min-height: 40px !important;
+  padding-block: 0 !important;
+}
+
+/* Selo numerico do sino e do cabecalho do celular: 12 px (era 10,5) numa caixa de 20 px. */
+html:root body .dashboard-reference-layout.aqua-panel-theme :is(.ref-panel-bell, .ref-panel-mobile-header nav a, .ref-panel-nav-link) em {
+  min-width: 20px;
+  min-height: 20px;
+  font-size: 12px !important;
+  line-height: 20px;
+}

@@ -68,7 +68,7 @@ export default function AccountDeletionPage() {
           <strong>Canal de privacidade</strong>
           <p>
             Se precisar de ajuda, escreva para{' '}
-            <a href="mailto:instalaproo@gmail.com">instalaproo@gmail.com</a> usando o e-mail
+            <a href="mailto:instalaproo@gmail.com">instalaproo@gmail.com</a> usando o <span className="nao-quebra">e-mail</span>{' '}
             cadastrado na conta.
           </p>
         </aside>

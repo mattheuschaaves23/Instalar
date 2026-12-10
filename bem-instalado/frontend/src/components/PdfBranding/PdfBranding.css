@@ -139,8 +139,8 @@ html[data-site-theme='dark'] .quote-studio {
 .quote-template-icon[data-template='classic'] i:last-child { border: 1px solid #35495b; height: 7px; background: transparent; }
 .quote-template-icon[data-template='compact'] i:first-child { height: 9px; width: 46%; justify-self: end; border: 1px solid #175daa; background: transparent; }
 .quote-template-icon[data-template='compact'] i:nth-child(2) { background: #175daa; }
-.quote-template-label { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 3px 5px; }
-.quote-template-label small { --quote-color: var(--studio-accent); font-size: .65rem; }
+.quote-template-label { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 2px; }
+.quote-template-label small { --quote-color: var(--studio-accent); font-size: 12px; line-height: 16px; font-weight: 700; } /* QA 10/12: era 10,4 px e quebrava "Estudio Pro" em duas linhas desiguais; o selo fica sempre embaixo */
 .quote-studio-fields { display: grid; gap: 11px; margin-top: 12px; }
 .quote-studio-field, .quote-studio-colors { display: grid; gap: 6px; color: var(--studio-ink); font-size: .82rem; font-weight: 650; }
 .quote-studio :is(.quote-studio-field input, .quote-studio-field textarea, .quote-studio-field select, .quote-studio-custom-color input[type='text']) {
@@ -550,3 +550,8 @@ html:root body .dashboard-reference-layout .quote-studio .quote-studio-top .quot
   background: none !important;
   color: var(--rd-accent-text) !important;
 }
+
+/* QA 10/12/2026: os grupos recolhiveis (Aparencia do papel, Textos e validade, O que aparece no PDF) e o link
+   "Alterar logo e foto no perfil" tinham 20 px de alvo no celular; 44 px, como o resto do sistema. */
+.quote-studio-editable summary { min-height: 44px; }
+.quote-studio .quote-studio-profile-link { display: inline-flex; align-items: center; min-height: 44px; }

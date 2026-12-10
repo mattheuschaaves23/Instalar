@@ -72,7 +72,8 @@ describe('Entrar, Cadastro e Recuperar senha no celular', () => {
     const jsx = ler('components/Auth/Register.jsx');
     // No iPhone o resumo nao cita plano (hidesPlans, App Store 3.1.1); no Android e no site segue o mesmo texto.
     expect(jsx).toMatch(/<details className="auth-plan-detalhe">\s*<summary>\{hidesPlans\(\) \? 'O que vem na sua conta' : 'O que vem no plano Grátis'\}<\/summary>\s*<ul className="auth-plan-list">/);
-    expect(jsx).toContain('<span className="field-label">E-mail</span>');
+    // QA 10/12: o rotulo continua "E-mail"; o asterisco de obrigatorio e um span a parte dentro dele.
+    expect(jsx).toMatch(/<span className="field-label">E-mail(<span[^>]*className="field-obrigatorio"[^>]*> \*<\/span>)?<\/span>/);
   });
 
   it('no celular o Entrar mostra só o formulário (sem o bloco escuro de propaganda nem a faixa de três itens)', () => {
