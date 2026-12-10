@@ -69,9 +69,9 @@ site do InstalarPro.
 
 Escrever em inglês. Opção (a), ordem do Fellipe em 09/12/2026: o app do iPhone não
 mostra plano, Pro, cota, preço nem caminho para a tela de plano; quem já é Pro usa os
-recursos normalmente (`src/utils/iosPlanVisibility.test.jsx`). A segunda frase de
-"Plans" conta à Apple que há contas com limites maiores combinados fora do app, para
-não parecer recurso escondido (2.3.1). Tirar a frase só com decisão do Fellipe.
+recursos normalmente (`src/utils/iosPlanVisibility.test.jsx`). A frase de "Plans"
+sobre contas com limites maiores combinados fora do app saiu por decisão do Fellipe
+(09/12/2026 ~23:20). A conta de demonstração do revisor fica no Pro.
 
 ```text
 InstalarPro is a free app for professional wallpaper installers in Brazil,
@@ -99,9 +99,7 @@ Sponsored card: the dashboard may show one card labeled "Patrocinado" with
 partner content sold directly by our company. There is no ad SDK and no tracking.
 
 Plans: the iOS app sells nothing. It has no in-app purchases and shows no plans,
-prices, purchase screens or links to buy anything. Some installer accounts have
-higher usage limits that were arranged outside the app; the app only reads the
-account's limits from our server.
+prices, purchase screens or links to buy anything.
 
 Camera and microphone are requested only when the user chooses to take a photo or
 record a video to upload (profile, portfolio, products, certificate).
