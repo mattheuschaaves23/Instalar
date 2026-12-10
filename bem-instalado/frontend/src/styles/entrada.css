@@ -1372,10 +1372,17 @@ html[data-site-theme] body :is(.auth-web-login, .auth-shell-wrap) :is(input, sel
 
 /* ---- Erro escrito na tela (QA 10/12/2026): antes o erro de login e de cadastro so aparecia num aviso flutuante que some ---- */
 html[data-site-theme] body :is(.auth-web-login, .auth-shell-wrap) .field-error {
-  margin: 6px 0 0;
-  color: var(--rd-danger);
-  font-size: 13px;
-  line-height: 18px;
+  margin: 6px 0 0 !important;
+  color: var(--rd-danger) !important;
+  font-size: 13px !important;
+  line-height: 18px !important;
+}
+
+html[data-site-theme] body :is(.auth-web-login, .auth-shell-wrap) .field-ajuda {
+  margin: 6px 0 0 !important;
+  color: var(--rd-muted) !important;
+  font-size: 13px !important;
+  line-height: 18px !important;
 }
 
 html[data-site-theme] body :is(.auth-web-login, .auth-shell-wrap) .field-obrigatorio {

@@ -183,10 +183,11 @@ export default function Register() {
         <PasswordField
           autoComplete="new-password"
           error={fieldErrors.password}
+          hint="Pelo menos 10 caracteres, com letras e números."
           label="Senha"
           name="password"
           onChange={handleChange}
-          placeholder="Mínimo de 10 caracteres, com letras e números"
+          placeholder="Crie uma senha"
           required
           value={form.password}
         />
