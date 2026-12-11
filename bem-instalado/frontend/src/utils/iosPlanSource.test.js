@@ -40,7 +40,7 @@ const INVENTORY = {
   'components/Settings/Settings.jsx': ['iphone', 5],
   'components/Subscription/PlanUsage.jsx': ['iphone', 6],
   'components/Support/SupportCentral.jsx': ['iphone', 6],
-  'utils/storePlanCopy.js': ['iphone', 5],
+  'utils/storePlanCopy.js': ['iphone', 6],
   'components/Admin/AdminDashboard.jsx': ['fora', 4],
   'components/Admin/AdminViews.jsx': ['fora', 8],
   'components/Admin/AdminWorkspace.jsx': ['fora', 1],

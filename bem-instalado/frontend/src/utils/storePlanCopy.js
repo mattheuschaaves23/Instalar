@@ -58,7 +58,9 @@ const billingTitles = new Set([
   'assinatura atualizada pelo administrador',
   'pagamento confirmado',
   'pagamento confirmado pelo administrador',
+  'pagamento atualizado pelo administrador',
   'pagamento revertido',
+  'plano alterado',
 ]);
 
 export function isPlanNotification(item) {
