@@ -136,14 +136,25 @@ describe('lista de orçamentos no formato do Invoice Fly', () => {
     expect(css).toMatch(/\.tl-botao--primario \{[^}]*background: var\(--rd-accent\);[^}]*color: var\(--rd-on-accent\)/);
   });
 
-  it('"Cadastro incompleto" sai da frente do cartão: fica no menu, junto de "Completar cadastro"', async () => {
+  it('destaca cadastro incompleto no cartão e oferece um atalho para completar', async () => {
     api.get.mockResolvedValueOnce({ data: [{ ...records[0], client_id: 7, client_profile_complete: false }] });
     await open();
-    expect(table().queryByText('Cadastro incompleto')).toBeNull();
+    expect(table().getByText('Cadastro incompleto')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Mais ações do orçamento #2001' }));
     const link = screen.getByRole('link', { name: /Completar cadastro/ });
-    expect(link.textContent).toContain('Cadastro incompleto');
     expect(link.getAttribute('href')).toBe('/clients?editar=7&origem=orcamentos');
+  });
+
+  it('recolhe os filtros de um mês selecionado e preserva a seleção', async () => {
+    await open();
+    const toggle = screen.getByRole('button', { name: /^Filtrar/ });
+    const nov = within(screen.getByRole('list', { name: 'Orçado por mês' })).getAllByRole('button')[1];
+    fireEvent.click(nov);
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(nov.getAttribute('aria-pressed')).toBe('true');
+    expect(table().getByText('Cliente novembro')).toBeTruthy();
   });
 });
 
