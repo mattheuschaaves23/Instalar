@@ -88,6 +88,6 @@ describe('Entrar, Cadastro e Recuperar senha no celular', () => {
 describe('PDF profissional', () => {
   it('a moldura da tela usa as cores do painel (o azul era da moldura, não do documento)', () => {
     const css = ler('components/PdfBranding/PdfBranding.css');
-    expect(css).toMatch(/html:root:not\(\[data-site-theme='dark'\]\) body \.quote-studio \{[^}]*--studio-accent: var\(--rd-accent-text\);[^}]*--studio-action: var\(--rd-accent\)/);
+    expect(css).toMatch(/html:root body \.quote-studio \{[^}]*--studio-accent: var\(--rd-accent-text\);[^}]*--studio-action: var\(--rd-accent\)/);
   });
 });

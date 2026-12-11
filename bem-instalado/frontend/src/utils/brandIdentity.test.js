@@ -1,4 +1,4 @@
-// Identidade pública preto/dourado, painel escuro preto/azul, fontes e nome da marca.
+// Identidade preto/dourado na vitrine e no painel, fontes e nome da marca.
 import { describe, expect, it } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';

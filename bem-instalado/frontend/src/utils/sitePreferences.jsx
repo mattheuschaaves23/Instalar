@@ -66,15 +66,15 @@ function getContrastText(hex) {
 
 function buildAccentTokens(accentColor, theme) {
   const lightTheme = theme === 'light';
-  const accent = lightTheme ? normalizeHexColor(accentColor) : '#75b4ff';
+  const accent = lightTheme ? normalizeHexColor(accentColor) : DEFAULT_SITE_PREFERENCES.accentColor;
   const { r, g, b } = hexToRgb(accent);
   const isDefaultGold = accent === '#c9a254';
-  const strong = lightTheme ? (isDefaultGold ? '#d4a125' : mixColor(accent, '#ffffff', 0.24)) : '#a4ceff';
-  const deep = lightTheme ? (isDefaultGold ? '#7a5a16' : mixColor(accent, '#000000', 0.38)) : '#103f74';
-  const background = lightTheme ? '#f7f5f0' : '#0b0d10';
-  const panel = lightTheme ? '#ffffff' : '#11161d';
-  const panelSoft = lightTheme ? '#f2efe8' : '#161e28';
-  const panelElevated = lightTheme ? '#e4e0d7' : '#202c3a';
+  const strong = lightTheme ? (isDefaultGold ? '#d4a125' : mixColor(accent, '#ffffff', 0.24)) : '#e5c78a';
+  const deep = lightTheme ? (isDefaultGold ? '#7a5a16' : mixColor(accent, '#000000', 0.38)) : '#563a00';
+  const background = lightTheme ? '#f7f5f0' : '#101010';
+  const panel = lightTheme ? '#ffffff' : '#141414';
+  const panelSoft = lightTheme ? '#f2efe8' : '#1c1a16';
+  const panelElevated = lightTheme ? '#e4e0d7' : '#2a2721';
   const strongRgb = hexToRgb(strong);
   const deepRgb = hexToRgb(deep);
   const backgroundRgb = hexToRgb(background);
@@ -86,7 +86,7 @@ function buildAccentTokens(accentColor, theme) {
     accent,
     strong,
     deep,
-    contrast: lightTheme ? (isDefaultGold ? '#141414' : getContrastText(accent)) : '#0b1728',
+    contrast: lightTheme && !isDefaultGold ? getContrastText(accent) : '#141414',
     rgb: `${r}, ${g}, ${b}`,
     strongRgb: `${strongRgb.r}, ${strongRgb.g}, ${strongRgb.b}`,
     deepRgb: `${deepRgb.r}, ${deepRgb.g}, ${deepRgb.b}`,

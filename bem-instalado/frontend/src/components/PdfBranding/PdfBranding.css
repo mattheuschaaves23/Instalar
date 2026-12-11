@@ -1,32 +1,10 @@
 .quote-studio {
-  --studio-ink: #10243c;
-  --studio-muted: #465b73;
-  --studio-line: #cfdae6;
-  --studio-panel: #fff;
-  --studio-field: #fff;
-  --studio-desk: #e8eef5;
-  --studio-soft: #edf5ff;
-  --studio-accent: #175daa;
-  --studio-action: #175daa;
-  --studio-error: #a22535;
   display: grid;
   gap: 20px;
   width: min(100%, 1200px);
   margin-inline: auto;
   color: var(--studio-ink);
   font-family: var(--fonte-ui);
-}
-
-html[data-site-theme='dark'] .quote-studio {
-  --studio-ink: var(--dark-ui-text, #edf3fb);
-  --studio-muted: var(--dark-ui-muted, #b5c3d6);
-  --studio-line: var(--dark-ui-line, #33465d);
-  --studio-panel: var(--dark-ui-surface, #11161d);
-  --studio-field: #161e28;
-  --studio-desk: #192535;
-  --studio-soft: #20334b;
-  --studio-accent: var(--dark-ui-accent-strong, #a4ceff);
-  --studio-error: #ffb4bb;
 }
 
 .quote-studio :where(h1, h2, h3, p, fieldset) { margin: 0; }
@@ -63,8 +41,8 @@ html[data-site-theme='dark'] .quote-studio {
 }
 .quote-studio .quote-studio-button:not(:disabled):hover { border-color: var(--studio-accent); background: var(--studio-soft); color: var(--studio-ink); }
 .quote-studio .quote-studio-primary,
-.quote-studio .quote-studio-primary:not(:disabled):hover { background: var(--studio-action); color: white; border-color: var(--studio-action); }
-.quote-studio .quote-studio-primary:not(:disabled):hover { background: #0f4887; border-color: #0f4887; }
+.quote-studio .quote-studio-primary:not(:disabled):hover { background: var(--studio-action); color: var(--studio-on-action); border-color: var(--studio-action); }
+.quote-studio .quote-studio-primary:not(:disabled):hover { background: var(--studio-action-hover); border-color: var(--studio-action-hover); }
 .quote-studio button:disabled { opacity: .56; cursor: not-allowed; }
 .quote-studio-notice {
   display: flex;
@@ -355,7 +333,7 @@ html[data-site-theme] .dashboard-reference-layout.aqua-panel-theme .quote-studio
    O azul era da moldura (botoes, aviso, abas), nao do documento. A cor do PDF continua sendo a que o instalador escolhe.
    Referencia de layout: editores de documento no celular (Invoice Generator, Canva): alternancia editar/previa em pilula,
    modelos em miniatura, uma acao de salvar. */
-html:root:not([data-site-theme='dark']) body .quote-studio {
+html:root body .quote-studio {
   --studio-ink: var(--rd-text);
   --studio-muted: var(--rd-muted);
   --studio-line: var(--rd-border);
@@ -365,6 +343,9 @@ html:root:not([data-site-theme='dark']) body .quote-studio {
   --studio-soft: var(--rd-accent-soft);
   --studio-accent: var(--rd-accent-text);
   --studio-action: var(--rd-accent);
+  --studio-action-hover: var(--rd-accent-hover);
+  --studio-on-action: var(--rd-on-accent);
+  --studio-error: var(--rd-danger);
 }
 
 html:root body .quote-studio .quote-studio-top h1 {

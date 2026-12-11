@@ -105,7 +105,7 @@ html[data-site-theme='dark'] {
   }
 }
 
-/* Os botões primários do painel escuro usam o realce azul com texto escuro. */
+/* Os botões primários do painel escuro usam o dourado com texto escuro. */
 html[data-site-theme='dark'] body :is(
   .budget-list .budget-list-button.is-primary,
   .clients-directory-primary,
