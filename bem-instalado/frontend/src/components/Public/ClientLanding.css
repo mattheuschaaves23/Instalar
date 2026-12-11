@@ -1,5 +1,4 @@
-/* Pagina inicial (lote "pagina inicial", 10/12/2026): mesma linguagem do painel (tokens --rd-, letra 13/15/17/24/32/44,
-   botao dourado liso de 48 px, cartao branco com sombra leve). Um bloco escuro de marca, o do instalador.
+/* A vitrine pública mantém sua própria paleta preta e dourada, independentemente do painel.
    Sem degrade, sem carrossel, sem letra serifada, sem animacao por keyframes: so transicoes curtas de cor e posicao.
    Estrutura: topo, abertura com busca e foto, faixa de confianca, categorias, como funciona (duas abas), por que,
    avaliacoes, instaladores e cidades, lojas, bloco do instalador, perguntas frequentes, rodape em colunas.
@@ -7,6 +6,22 @@
 @import '../../styles/redesenho.css';
 
 html:root body .vt-pagina {
+  --rd-bg: #080808;
+  --rd-surface: #141414;
+  --rd-surface-2: #1d1d1d;
+  --rd-border: #343028;
+  --rd-border-input: #867b66;
+  --rd-text: #f7f5f0;
+  --rd-muted: #c6c2b9;
+  --rd-accent: #c9a254;
+  --rd-on-accent: #141414;
+  --rd-accent-text: #e5c78a;
+  --rd-accent-soft: #2e2516;
+  --rd-success: #8fd3aa;
+  --rd-success-bg: #17301f;
+  --rd-tag-bg: #27241f;
+  --rd-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+  color-scheme: dark;
   min-height: 100dvh;
   background: var(--rd-bg);
   color: var(--rd-text);

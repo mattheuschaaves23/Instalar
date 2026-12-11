@@ -1,11 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import api from '../../services/api';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import { formatCurrency } from '../../utils/formatters';
 import PaginationControls from '../Layout/PaginationControls';
 import ProductThumbnail from './ProductThumbnail';
-import { prepareProductPhoto, sortProducts, useProductPhotos } from './productPhotos';
+import { matchesProductName, prepareProductPhoto, sortProducts, useProductPhotos } from './productPhotos';
 import limits from '../../../../shared/quoteProducts.json';
 import Icone from '../Layout/Icone';
 import { EstadoCarregando, EstadoErro, EstadoVazio } from '../Layout/Estado';
@@ -31,9 +31,13 @@ export default function Products() {
   const nameInput = useRef(null);
   const createTrigger = useRef(null);
   const pageSize = limits.catalogPageSize;
-  const totalPages = Math.max(1, Math.ceil((items?.length ?? 0) / pageSize));
+  const ordered = useMemo(() => sortProducts(items ?? []), [items]);
+  const filtered = useMemo(() => busca.trim()
+    ? ordered.filter((item) => matchesProductName(item.name, busca))
+    : ordered, [ordered, busca]);
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const currentPage = Math.min(page, totalPages);
-  const visible = items ? sortProducts(items).slice((currentPage - 1) * pageSize, currentPage * pageSize) : [];
+  const visible = filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize);
   const photos = useProductPhotos(visible);
   const editorPhotos = useProductPhotos(editor?.id && !visible.some((item) => item.id === editor.id) ? [editor] : []);
   const previewPhoto = newPhoto === undefined ? photos[editor?.id] ?? editorPhotos[editor?.id] : newPhoto;
@@ -122,9 +126,11 @@ export default function Products() {
     } finally { lock.current = false; setSaving(false); }
   }
 
-  const termo = busca.trim().toLocaleLowerCase('pt-BR');
-  const filtrados = items && termo ? sortProducts(items).filter((item) => item.name.toLocaleLowerCase('pt-BR').includes(termo)) : null;
-  const linhas = filtrados ?? visible;
+  function updateSearch(value) {
+    setBusca(value);
+    setPage(1);
+  }
+
   const temFoto = Boolean(newPhoto || (newPhoto === undefined && editor?.photo_version));
 
   if (editor) {
@@ -182,10 +188,10 @@ export default function Products() {
           </button>
         </div>
       </header>
-      {items && items.length > 5 ? (
+      {items && (items.length > 5 || busca) ? (
         <label className="tl-busca">
           <Icone nome="busca" />
-          <input aria-label="Buscar produto" onChange={(event) => setBusca(event.target.value)} placeholder="Buscar produto" type="search" value={busca} />
+          <input aria-label="Buscar produto" onChange={(event) => updateSearch(event.target.value)} placeholder="Buscar produto" type="search" value={busca} />
         </label>
       ) : null}
       {items === null ? (failure
@@ -193,13 +199,13 @@ export default function Products() {
         : <EstadoCarregando>Carregando produtos…</EstadoCarregando>
       ) : !items.length ? (
         <EstadoVazio icone="pedido" titulo="Nenhum produto ainda">Salve os itens que você mais usa. Eles entram no orçamento com o preço já preenchido.</EstadoVazio>
-      ) : !linhas.length ? (
-        <EstadoVazio acao={<button className="tl-botao" onClick={() => setBusca('')} type="button">Limpar busca</button>} icone="busca" titulo="Nenhum produto encontrado">Nenhum item do catálogo combina com a busca.</EstadoVazio>
+      ) : !visible.length ? (
+        <EstadoVazio acao={<button className="tl-botao" onClick={() => updateSearch('')} type="button">Limpar busca</button>} icone="busca" titulo="Nenhum produto encontrado">Nenhum item do catálogo combina com a busca.</EstadoVazio>
       ) : (
         <>
           {failure ? <p className="pd-erro" role="alert">{failure}</p> : null}
           <ul aria-label="Catálogo de produtos" className="tl-cartao pd-lista">
-            {linhas.map((item) => (
+            {visible.map((item) => (
               <li key={item.id}>
                 <button aria-label={`Editar ${item.name}`} className="pd-item" disabled={saving} onClick={() => open(item)} type="button">
                   <ProductThumbnail photo={photos[item.id]} />
@@ -210,9 +216,9 @@ export default function Products() {
               </li>
             ))}
           </ul>
-          {filtrados ? null : <PaginationControls currentPage={currentPage} onPageChange={setPage} totalPages={totalPages} />}
+          <PaginationControls currentPage={currentPage} onPageChange={setPage} totalPages={totalPages} />
           <footer className="tl-plano-linha pd-rodape">
-            <p aria-live="polite">{items.length} {items.length === 1 ? 'produto' : 'produtos'}</p>
+            <p aria-live="polite">{filtered.length} {filtered.length === 1 ? 'produto' : 'produtos'}</p>
             <p><Link to="/budgets/new">Criar orçamento</Link></p>
           </footer>
         </>

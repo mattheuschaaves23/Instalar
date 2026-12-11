@@ -5,7 +5,7 @@ on:
   push:
     branches:
       - main
-    paths:
+    paths: &ios_paths
       - ".github/workflows/ios.yml"
       - "bem-instalado/frontend/ios/**"
       - "bem-instalado/frontend/src/**"
@@ -13,6 +13,9 @@ on:
       - "bem-instalado/frontend/package-lock.json"
       - "bem-instalado/frontend/capacitor.config.json"
       - "bem-instalado/frontend/.env.ios"
+  pull_request:
+    branches: [main]
+    paths: *ios_paths
 
 permissions:
   contents: read
@@ -20,6 +23,7 @@ permissions:
 jobs:
   validate-ios:
     runs-on: macos-26
+    timeout-minutes: 40
 
     defaults:
       run:
@@ -28,6 +32,8 @@ jobs:
     steps:
       - name: Baixar código
         uses: actions/checkout@v6
+        with:
+          persist-credentials: false
 
       - name: Configurar Node.js
         uses: actions/setup-node@v6
@@ -43,8 +49,7 @@ jobs:
         run: npm ci
 
       - name: Gerar aplicativo web dos instaladores
-        # Chave PÚBLICA do widget Turnstile (a mesma da Vercel). Variável de repositório,
-        # não segredo. Sem ela o build para com erro (scripts/appBuildEnv.mjs).
+        # Variável pública do repositório, não segredo. O build não aceita chave de teste.
         env:
           REACT_APP_TURNSTILE_SITE_KEY: ${{ vars.REACT_APP_TURNSTILE_SITE_KEY }}
         run: npm run build:ios:web

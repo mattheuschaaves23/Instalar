@@ -27,23 +27,23 @@
 
 html[data-site-theme='dark'] .dashboard-overview {
   color-scheme: dark;
-  --do-background: #15120c;
-  --do-surface: #221e15;
-  --do-text: #f7f4ee;
-  --do-muted: #cbc7be;
-  --do-line: #4a453d;
-  --do-control-line: #8e7b55;
-  --do-primary: var(--ip-ouro);
-  --do-on-primary: var(--ip-preto);
-  --do-link: #e3bc6e;
-  --do-chart: #dcb15c;
-  --do-approved: #e2b864;
-  --do-approved-text: #1e1a11;
+  --do-background: var(--rd-bg);
+  --do-surface: var(--rd-surface);
+  --do-text: var(--rd-text);
+  --do-muted: var(--rd-muted);
+  --do-line: var(--rd-border);
+  --do-control-line: var(--rd-border-input);
+  --do-primary: var(--rd-accent);
+  --do-on-primary: var(--rd-on-accent);
+  --do-link: var(--rd-accent-text);
+  --do-chart: var(--rd-accent);
+  --do-approved: var(--rd-accent);
+  --do-approved-text: var(--rd-on-accent);
   --do-pending: #ffbf54;
   --do-pending-text: #2b1a06;
   --do-rejected: #ff8386;
   --do-rejected-text: #391216;
-  --do-notice: #3c2d0e;
+  --do-notice: var(--rd-accent-soft);
 }
 
 .dashboard-overview h1,

@@ -105,7 +105,7 @@ html[data-site-theme='dark'] {
   }
 }
 
-/* Tema escuro: os botoes primarios das telas sao dourados; o texto continua preto (7,7:1). */
+/* Os botões primários do painel escuro usam o realce azul com texto escuro. */
 html[data-site-theme='dark'] body :is(
   .budget-list .budget-list-button.is-primary,
   .clients-directory-primary,
@@ -114,7 +114,7 @@ html[data-site-theme='dark'] body :is(
   .do-button.is-primary
 ),
 html[data-site-theme='dark'] body .budget-list .budget-list-button.is-primary * {
-  color: var(--ip-preto) !important;
+  color: var(--rd-on-accent) !important;
 }
 
 /* Cota do plano: rotulo dourado claro reprovava no fundo claro (2:1); no escuro o cartao era branco. */
@@ -128,7 +128,7 @@ html[data-site-theme='dark'] body .dashboard-reference-layout :is(.plan-usage, .
 }
 
 html[data-site-theme='dark'] body .plan-usage-label {
-  color: var(--ip-ouro) !important;
+  color: var(--rd-accent-text) !important;
 }
 
 /* Palavra que nao pode partir na quebra de linha (ex.: "e-mail" virava "e-" / "mail"). */

@@ -66,15 +66,15 @@ function getContrastText(hex) {
 
 function buildAccentTokens(accentColor, theme) {
   const lightTheme = theme === 'light';
-  const accent = lightTheme ? normalizeHexColor(accentColor) : '#c9a254';
+  const accent = lightTheme ? normalizeHexColor(accentColor) : '#75b4ff';
   const { r, g, b } = hexToRgb(accent);
   const isDefaultGold = accent === '#c9a254';
-  const strong = lightTheme ? (isDefaultGold ? '#d4a125' : mixColor(accent, '#ffffff', 0.24)) : '#d4a125';
-  const deep = lightTheme ? (isDefaultGold ? '#7a5a16' : mixColor(accent, '#000000', 0.38)) : '#563a00';
-  const background = lightTheme ? '#f7f5f0' : '#101010';
-  const panel = lightTheme ? '#ffffff' : '#181511';
-  const panelSoft = lightTheme ? '#f2efe8' : '#201d16';
-  const panelElevated = lightTheme ? '#e4e0d7' : '#2f2a22';
+  const strong = lightTheme ? (isDefaultGold ? '#d4a125' : mixColor(accent, '#ffffff', 0.24)) : '#a4ceff';
+  const deep = lightTheme ? (isDefaultGold ? '#7a5a16' : mixColor(accent, '#000000', 0.38)) : '#103f74';
+  const background = lightTheme ? '#f7f5f0' : '#0b0d10';
+  const panel = lightTheme ? '#ffffff' : '#11161d';
+  const panelSoft = lightTheme ? '#f2efe8' : '#161e28';
+  const panelElevated = lightTheme ? '#e4e0d7' : '#202c3a';
   const strongRgb = hexToRgb(strong);
   const deepRgb = hexToRgb(deep);
   const backgroundRgb = hexToRgb(background);
@@ -86,7 +86,7 @@ function buildAccentTokens(accentColor, theme) {
     accent,
     strong,
     deep,
-    contrast: lightTheme ? (isDefaultGold ? '#141414' : getContrastText(accent)) : '#141414',
+    contrast: lightTheme ? (isDefaultGold ? '#141414' : getContrastText(accent)) : '#0b1728',
     rgb: `${r}, ${g}, ${b}`,
     strongRgb: `${strongRgb.r}, ${strongRgb.g}, ${strongRgb.b}`,
     deepRgb: `${deepRgb.r}, ${deepRgb.g}, ${deepRgb.b}`,
@@ -169,13 +169,13 @@ export function applySitePreferences(nextPreferences = readSitePreferences()) {
   root.style.setProperty('--gold', tokens.accent);
   root.style.setProperty('--gold-strong', tokens.strong);
   root.style.setProperty('--gold-soft', `rgba(${tokens.rgb}, ${lightTheme ? '0.16' : '0.14'})`);
-  root.style.setProperty('--line', lightTheme ? '#b9b5ad' : '#49443c');
-  root.style.setProperty('--text', lightTheme ? '#141414' : '#f5f3ed');
-  root.style.setProperty('--muted', lightTheme ? '#5a564f' : '#c6c2b9');
+  root.style.setProperty('--line', lightTheme ? '#b9b5ad' : 'var(--dark-ui-line)');
+  root.style.setProperty('--text', lightTheme ? '#141414' : 'var(--dark-ui-text)');
+  root.style.setProperty('--muted', lightTheme ? '#5a564f' : 'var(--dark-ui-muted)');
   root.style.setProperty('--shadow', lightTheme ? '0 14px 32px rgba(57, 45, 25, 0.11)' : '0 30px 80px rgba(0, 0, 0, 0.45)');
   root.style.setProperty('--ref-gold', tokens.accent);
   root.style.setProperty('--ref-gold-strong', tokens.strong);
-  root.style.setProperty('--ref-line', lightTheme ? '#b9b5ad' : '#49443c');
+  root.style.setProperty('--ref-line', lightTheme ? '#b9b5ad' : 'var(--dark-ui-line)');
   root.style.setProperty('--route-line-gold', `rgba(${tokens.rgb}, ${lightTheme ? '0.52' : '0.22'})`);
   root.dataset.siteTheme = preferences.theme;
   root.dataset.siteDensity = preferences.density;

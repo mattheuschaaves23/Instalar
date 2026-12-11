@@ -250,6 +250,7 @@ export default function Opportunities() {
           <button className="opp-secondary opp-atualizar" disabled={result.loading} onClick={reload} title="Atualizar" type="button"><OpportunityIcon name="refresh" /><span>Atualizar</span></button>
         </div>
       </header>
+      {linkedId || (!isPro && hidesPlans()) ? null : <p className="opp-link-clientes">Tem cliente que chega por fora? <Link to="/profile#link-para-clientes">Link para clientes</Link></p>}
       {linkedId ? null : <><div className="opp-tabs" role="tablist" aria-label="Situação das oportunidades">{TABS.map((item, index) => <button key={item.value} ref={(node) => { tabRefs.current[index] = node; }} role="tab" id={'opp-tab-' + item.value} aria-selected={filters.status === item.value} aria-controls="opp-results" tabIndex={filters.status === item.value ? 0 : -1} type="button" onClick={() => changeTab(item.value)} onKeyDown={(event) => {
         const next = event.key === 'ArrowRight' ? (index + 1) % TABS.length : event.key === 'ArrowLeft' ? (index + TABS.length - 1) % TABS.length : event.key === 'Home' ? 0 : event.key === 'End' ? TABS.length - 1 : null;
         if (next === null) return;
@@ -287,8 +288,6 @@ export default function Opportunities() {
         </div>
         {!result.error && selected ? <OpportunityDetail key={selected.id} item={selected} eligibility={result.eligibility} sending={sendingId === selected.id} onInterest={handleInterest} onClose={() => { if (linkedId) navigate('/opportunities'); else { setSelectedId(null); setDetailOpen(false); } }} onUpdated={reload} titleRef={detailTitle} /> : <div className="opp-detail-placeholder"><OpportunityIcon name="briefcase" size={32} /><p>Selecione um pedido para ver os detalhes.</p></div>}
       </section>
-      {/* iPhone: o link para clientes e do Pro; para quem e Gratis a secao nao existe no perfil. */}
-      {linkedId || (!isPro && hidesPlans()) ? null : <p className="opp-rodape">Tem cliente que chega por fora? <Link to="/profile#link-para-clientes">Link para clientes</Link></p>}
     </div>
   );
 }

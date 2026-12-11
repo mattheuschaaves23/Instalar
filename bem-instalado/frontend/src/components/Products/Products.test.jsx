@@ -50,3 +50,32 @@ it('mantém a busca acessível depois de arquivar um item com filtro ativo', asy
   expect(screen.getByRole('button', { name: 'Editar Damasco' })).toBeTruthy();
   expect(screen.queryByRole('button', { name: 'Editar Papel azul' })).toBeNull();
 });
+
+it('ordena e pagina os resultados sem perder a busca; uma nova busca volta à primeira página', async () => {
+  catalog = [
+    ...Array.from({ length: 9 }, (_, index) => product(9 - index, `Papel ${9 - index}`)),
+    product(10, 'Adesivo'),
+  ];
+  open();
+  await screen.findByRole('button', { name: 'Editar Adesivo' });
+  fireEvent.change(search(), { target: { value: 'papel' } });
+  const list = screen.getByRole('list', { name: 'Catálogo de produtos' });
+  expect(within(list).getAllByRole('button').map((row) => row.getAttribute('aria-label'))).toEqual(
+    Array.from({ length: 8 }, (_, index) => `Editar Papel ${index + 1}`),
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'Próxima' }));
+  expect(search().value).toBe('papel');
+  expect(within(list).getAllByRole('button').map((row) => row.getAttribute('aria-label'))).toEqual(['Editar Papel 9']);
+  fireEvent.change(search(), { target: { value: 'sem resultado' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Limpar busca' }));
+  expect(screen.getByRole('button', { name: 'Editar Adesivo' })).toBeTruthy();
+});
+
+it('tenta carregar novamente quando a primeira consulta falha', async () => {
+  catalog = [product(1, 'Papel azul')];
+  api.get.mockRejectedValueOnce(new Error('offline'));
+  open();
+  expect(await screen.findByText('Não foi possível carregar os produtos.')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Tentar novamente' }));
+  expect(await screen.findByRole('button', { name: 'Editar Papel azul' })).toBeTruthy();
+});

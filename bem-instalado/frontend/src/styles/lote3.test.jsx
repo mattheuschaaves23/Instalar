@@ -55,8 +55,8 @@ describe('Oportunidades', () => {
     expect(jsx).toMatch(/className="opp-secondary opp-atualizar"[^>]*title="Atualizar"/);
   });
 
-  it('o link para clientes continua na tela, depois da lista', () => {
-    expect(jsx).toMatch(/className="opp-rodape">[^<]*<Link to="\/profile#link-para-clientes">Link para clientes<\/Link>/);
+  it('o link para clientes leva ao compartilhamento do perfil', () => {
+    expect(jsx).toMatch(/<Link to="\/profile#link-para-clientes">Link para clientes<\/Link>/);
   });
 });
 

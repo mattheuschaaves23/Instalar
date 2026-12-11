@@ -79,7 +79,7 @@ describe('variáveis obrigatórias do build do aplicativo', () => {
   }, 30000);
 
   it('workflows do Android e do iOS passam a chave ao build web do aplicativo', () => {
-    for (const [file, script] of [['android.yml', 'build:android:web'], ['ios.yml', 'build:ios:web']]) {
+    for (const [file, script] of [['android.yml', 'build:android:web'], ['ios.yml', 'build:ios:web'], ['ios-testflight.yml', 'build:ios:web']]) {
       const workflow = parse(readFileSync(new URL(`../../../.github/workflows/${file}`, import.meta.url), 'utf8'));
       const steps = Object.values(workflow.jobs).flatMap((job) => job.steps);
       const build = steps.find((step) => String(step.run || '').includes(script));

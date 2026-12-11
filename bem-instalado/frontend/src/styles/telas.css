@@ -147,8 +147,8 @@ html:root body .tl-pagina .tl-botao--primario {
 }
 
 html:root body .tl-pagina .tl-botao--primario:hover {
-  background: #bd9547;
-  border-color: #bd9547;
+  background: var(--rd-accent-hover);
+  border-color: var(--rd-accent-hover);
 }
 
 html:root body .tl-pagina .tl-botao--quieto {

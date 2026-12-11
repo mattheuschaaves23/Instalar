@@ -447,10 +447,11 @@ function DashboardContent({ primeiroNome }) {
 function DataBloco({ data }) {
   const dia = new Date(data);
   if (Number.isNaN(dia.getTime())) return <Icone className="ini-linha-icone" nome="agenda" />;
+  const parts = scheduleDayFormatter.formatToParts(dia);
   return (
     <span aria-hidden="true" className="ini-data">
-      <b>{dia.getDate()}</b>
-      <small>{new Intl.DateTimeFormat('pt-BR', { month: 'short' }).format(dia).replace('.', '')}</small>
+      <b>{parts.find(({ type }) => type === 'day')?.value}</b>
+      <small>{parts.find(({ type }) => type === 'month')?.value.replace('.', '')}</small>
     </span>
   );
 }

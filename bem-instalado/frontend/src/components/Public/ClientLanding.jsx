@@ -179,7 +179,7 @@ function Cabecalho({ user }) {
   return (
     <header className="vt-topo">
       <Link aria-label="InstalarPro, página inicial" className="vt-marca" to="/">
-        <BrandImage fetchPriority="high" surface="auto" variant="wordmark" />
+        <BrandImage fetchPriority="high" surface="dark" variant="wordmark" />
       </Link>
       <nav aria-label="Navegação principal" className="vt-topo-nav">
         <a className="vt-topo-link vt-so-largo" href="#como-funciona">Como funciona</a>
@@ -511,7 +511,7 @@ function Rodape({ user }) {
     <footer className="vt-rodape">
       <div className="vt-rodape-colunas">
         <div className="vt-rodape-marca">
-          <BrandImage surface="auto" variant="wordmark" />
+          <BrandImage surface="dark" variant="wordmark" />
           <p>Clientes pedem a instalação de papel de parede, instaladores da região respondem.</p>
         </div>
         <nav aria-label="Para clientes">

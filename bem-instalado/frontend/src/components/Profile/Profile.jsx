@@ -71,10 +71,10 @@ export default function Profile() {
       <header className="tl-cabecalho profile-owner-heading">
         <div><h1 className="tl-titulo">Meu perfil</h1><p className="tl-sub">É assim que o cliente vê você.</p></div>
       </header>
+      <ClientProfileLink key={profile.id} />
       <ProfileReadiness profile={profile} onEdit={openRequiredData} />
       {previewUnavailable ? <p className="tl-apoio">Não foi possível atualizar avaliações ou agenda. <button className="tl-link" onClick={retryPreview} type="button">Atualizar prévia</button></p> : null}
       <InstallerProfile ownerPreview={preview} />
-      <ClientProfileLink key={profile.id} />
     </section>
     ) : null}
   </>;

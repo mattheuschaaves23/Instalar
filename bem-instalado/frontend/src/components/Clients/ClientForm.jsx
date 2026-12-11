@@ -287,21 +287,24 @@ export default function ClientForm({ allowIncomplete = false, client = null, qui
     </label>
   );
 
-  // No cadastro completo o endereco aparece em dois tempos: primeiro so o CEP; a busca (ou "Não sei o CEP") abre o resto.
+  // No cadastro completo, a busca por CEP ou o preenchimento manual revela os demais campos.
   const enderecoInteiro = !requireDetails || enderecoManual || digitsOnly(form.zip_code).length === 8
     || [form.street, form.house_number, form.neighborhood, form.city, form.state, form.address_reference].some((value) => String(value || '').trim());
+  const zipHintId = requireDetails && enderecoManual ? `${titleId}-cep-help` : undefined;
+  const zipStatusId = zipStatus ? `${titleId}-cep-status` : undefined;
   const documento = field(documentLabel, 'document_id', { inputMode: isCompany ? 'text' : 'numeric', maxLength: isCompany ? 18 : 14, placeholder: requireDetails ? documentPlaceholder : undefined, required: requireDetails });
   const endereco = (
     <>
       <div className="quote-client-cep quote-client-field">
         <label htmlFor={`${titleId}-cep`}>CEP{marker(requireDetails)}</label>
         <div className="quote-client-cep-row">
-          <input aria-describedby={zipStatus ? `${titleId}-cep-status` : undefined} aria-invalid={zipStatus?.error || undefined} autoComplete="postal-code" id={`${titleId}-cep`} inputMode="numeric" name="zip_code" onChange={handleChange} placeholder="00000-000" required={requireDetails} value={form.zip_code} />
+          <input aria-describedby={[zipHintId, zipStatusId].filter(Boolean).join(' ') || undefined} aria-invalid={zipStatus?.error || undefined} autoComplete="postal-code" id={`${titleId}-cep`} inputMode="numeric" name="zip_code" onChange={handleChange} placeholder="00000-000" required={requireDetails} value={form.zip_code} />
           <button className="quote-client-button" disabled={lookingUpZip} onClick={lookupZipCode} type="button">{lookingUpZip ? 'Buscando…' : 'Buscar CEP'}</button>
         </div>
-        {zipStatus && <p className="quote-client-cep-status" data-error={zipStatus.error} id={`${titleId}-cep-status`} role={zipStatus.error ? 'alert' : 'status'}>{zipStatus.text}</p>}
+        {zipHintId && <p className="quote-client-cep-status" id={zipHintId}>O CEP continua obrigatório no cadastro completo.</p>}
+        {zipStatus && <p className="quote-client-cep-status" data-error={zipStatus.error} id={zipStatusId} role={zipStatus.error ? 'alert' : 'status'}>{zipStatus.text}</p>}
       </div>
-      {!enderecoInteiro && <button className="cf-sem-cep" onClick={() => setEnderecoManual(true)} type="button">Não sei o CEP</button>}
+      {!enderecoInteiro && <button className="cf-sem-cep" onClick={() => setEnderecoManual(true)} type="button">Preencher endereço manualmente</button>}
       {enderecoInteiro && <>
       <div className="quote-client-address-row">
         {field('Rua', 'street', { autoComplete: 'address-line1', required: requireDetails })}

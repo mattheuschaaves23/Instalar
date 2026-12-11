@@ -1,7 +1,7 @@
 name: iOS TestFlight
 
-# Gera o .ipa assinado do app dos instaladores e envia ao App Store Connect (TestFlight),
-# sem precisar de Mac: roda no macOS hospedado pelo GitHub (gratuito em repositório público).
+# Por padrão compila para o simulador sem credenciais. Só gera e envia o .ipa assinado
+# ao App Store Connect (TestFlight) quando o envio é marcado explicitamente.
 #
 # Só roda por disparo manual (Actions > iOS TestFlight > Run workflow), nunca em push ou
 # pull request, porque usa as chaves da conta Apple guardadas como segredos do repositório.
@@ -26,9 +26,9 @@ on:
   workflow_dispatch:
     inputs:
       enviar_ao_testflight:
-        description: "Enviar o .ipa ao App Store Connect depois de gerar"
+        description: "Assinar o .ipa e enviar ao App Store Connect (desmarcado: só compila sem assinatura)"
         type: boolean
-        default: true
+        default: false
 
 permissions:
   contents: read
@@ -56,6 +56,7 @@ jobs:
           persist-credentials: false
 
       - name: Conferir segredos da Apple
+        if: ${{ inputs.enviar_ao_testflight }}
         env:
           APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
           APP_STORE_CONNECT_KEY_IDENTIFIER: ${{ secrets.APP_STORE_CONNECT_KEY_IDENTIFIER }}
@@ -83,6 +84,7 @@ jobs:
         run: xcodebuild -version
 
       - name: Instalar ferramentas de assinatura (codemagic-cli-tools)
+        if: ${{ inputs.enviar_ao_testflight }}
         # Ferramenta de código aberto (GPL-3.0) que usa a App Store Connect API para criar ou
         # reaproveitar o certificado e o perfil da App Store e enviar o build. Roda aqui, no
         # runner do GitHub; não exige conta na Codemagic. Versão fixa de propósito: o passo
@@ -107,20 +109,33 @@ jobs:
       - name: Sincronizar projeto iOS
         run: npx cap sync ios
 
+      - name: Compilar sem assinatura no simulador
+        if: ${{ !inputs.enviar_ao_testflight }}
+        working-directory: bem-instalado/frontend/ios/App
+        run: |
+          xcodebuild \
+            -project App.xcodeproj \
+            -scheme App \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -destination "generic/platform=iOS Simulator" \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
       - name: Número do build
-        # A versão (MARKETING_VERSION, ex. 1.0.38) vem do projeto. O número do build vira
-        # <CURRENT_PROJECT_VERSION>.<número da execução> (ex. 38.3): a App Store Connect recusa
-        # número repetido dentro da mesma versão.
+        if: ${{ inputs.enviar_ao_testflight }}
+        # O terceiro componente distingue as tentativas da mesma execução (ex.: 38.3.2).
         shell: bash
         run: |
           projeto=ios/App/App.xcodeproj/project.pbxproj
           base=$(grep -m1 -oE 'CURRENT_PROJECT_VERSION = [0-9]+;' "$projeto" | grep -oE '[0-9]+')
-          numero="${base}.${GITHUB_RUN_NUMBER}"
+          numero="${base}.${GITHUB_RUN_NUMBER}.${GITHUB_RUN_ATTEMPT}"
           sed -i '' -E "s/CURRENT_PROJECT_VERSION = [0-9]+;/CURRENT_PROJECT_VERSION = ${numero};/" "$projeto"
-          test "$(grep -c "CURRENT_PROJECT_VERSION = ${numero};" "$projeto")" = 2
+          test "$(grep -Fc "CURRENT_PROJECT_VERSION = ${numero};" "$projeto")" = 2
           echo "Versão $(grep -m1 -oE 'MARKETING_VERSION = [0-9.]+' "$projeto" | grep -oE '[0-9.]+$'), build ${numero}" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Preparar assinatura (certificado e perfil da App Store)
+        if: ${{ inputs.enviar_ao_testflight }}
         # use-profiles grava a assinatura no projeto, só nos alvos do App. Não passar
         # CODE_SIGN_* ou PROVISIONING_PROFILE_SPECIFIER na linha de comando: isso vale para os
         # pacotes do Swift Package Manager também e quebra o archive.
@@ -136,6 +151,7 @@ jobs:
           xcode-project use-profiles --project ios/App/App.xcodeproj --export-options-plist "$HOME/export_options.plist"
 
       - name: Gerar o .ipa assinado
+        if: ${{ inputs.enviar_ao_testflight }}
         run: >-
           xcode-project build-ipa --project ios/App/App.xcodeproj --scheme App
           --export-options-plist "$HOME/export_options.plist"
@@ -149,6 +165,6 @@ jobs:
         run: app-store-connect publish --path "build/ios/ipa/*.ipa"
 
       - name: Remover chaves do runner
-        if: always()
+        if: ${{ always() && inputs.enviar_ao_testflight }}
         shell: bash
         run: keychain use-login || true

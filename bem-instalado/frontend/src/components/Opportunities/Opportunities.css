@@ -191,15 +191,15 @@ html[data-site-theme] .opp-workspace .marketplace-proposal :is(input, textarea) 
 /* ===== Rodada 3, lote 3 (07/12/2026): menos controles antes do primeiro pedido =====
    Eram 7 (dois botoes, tres abas, busca, regiao, filtros, uso do plano, ordenacao). Agora no celular:
    titulo com Atualizar em icone, abas, busca + filtros na mesma linha; a regiao abre junto dos filtros;
-   o uso do plano e o link para clientes ficam depois da lista. */
-html:root body .opp-workspace .opp-rodape {
-  margin: 16px 0 0;
+   o link para clientes fica junto do cabeçalho. */
+html:root body .opp-workspace .opp-link-clientes {
+  margin: 0;
   font-size: 15px;
   line-height: 22px;
   color: var(--rd-muted);
 }
 
-html:root body .opp-workspace .opp-rodape a {
+html:root body .opp-workspace .opp-link-clientes a {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
@@ -266,12 +266,12 @@ html:root body .opp-workspace .opp-rodape a {
     margin: 16px 0 0;
   }
 
-  html:root body .opp-workspace .opp-rodape {
+  html:root body .opp-workspace .opp-link-clientes {
     order: 6;
   }
 }
 
-html:root body .dashboard-reference-layout .opp-workspace .opp-rodape a {
+html:root body .dashboard-reference-layout .opp-workspace .opp-link-clientes a {
   color: var(--rd-accent-text) !important;
 }
 

@@ -107,10 +107,12 @@ const planNotifications = [
   { id: 4, title: 'Pagamento revertido', message: 'A Asaas informou um estorno ou cancelamento. A validade da assinatura foi atualizada.', type: 'warning', read: false, created_at: '2026-12-09T10:00:00Z' },
   { id: 7, title: 'Novidade no InstalarPro', message: 'Conheça o plano Pro.', type: 'info', read: false, created_at: '2026-12-09T13:00:00Z' },
 ];
-const otherNotifications = [
+const operationalExamples = [
   { id: 8, title: 'Plano de manutenção', message: 'O suporte fará uma atualização hoje.', type: 'info', read: true, created_at: '2026-12-09T13:00:00Z' },
   { id: 9, title: 'Orçamento aprovado: Linha Pro', message: 'Falta só a assinatura do cliente no orçamento.', type: 'success', action_path: '/budgets', read: true, created_at: '2026-12-09T13:00:00Z' },
   { id: 10, title: 'Pagamento da instalação', message: 'Confira a forma de pagamento do serviço.', type: 'info', read: true, created_at: '2026-12-09T13:00:00Z' },
+];
+const otherNotifications = [
   { id: 2, title: 'Orçamento aprovado', message: 'O orçamento #1041 foi aprovado.', type: 'success', read: true, created_at: '2026-12-01T12:00:00Z' },
   { id: 1, title: 'Instalação agendada', message: 'Confira os detalhes.', type: 'info', read: true, created_at: '2026-12-01T10:00:00Z' },
 ];
@@ -213,14 +215,18 @@ describe('iPhone, conta Grátis: nenhuma tela fala de plano nem leva à tela de 
   });
 
   it('notificações de pagamento e assinatura não aparecem; as do trabalho seguem', async () => {
-    const text = visible(await domMarkup('/notifications', <Notifications />));
+    fx.data['/notifications'].push(...operationalExamples);
+    const markup = await domMarkup('/notifications', <Notifications />);
+    const text = visible(markup);
     expect(text).toContain('Orçamento aprovado');
     expect(text).toContain('Instalação agendada');
-    for (const item of otherNotifications) expect(text).toContain(item.title);
+    for (const item of operationalExamples) expect(text).toContain(item.title);
     for (const item of planNotifications) expect(text).not.toContain(item.title);
+    expect(markup).not.toMatch(PLAN_LINK);
   });
 
   it('contador de notificações do painel ignora as de pagamento e assinatura', async () => {
+    fx.data['/notifications'].push(...operationalExamples);
     function Titles() {
       const { notifications } = useNotifications();
       return <ul>{notifications.map((item) => <li key={item.id}>{item.title}</li>)}</ul>;
@@ -228,7 +234,7 @@ describe('iPhone, conta Grátis: nenhuma tela fala de plano nem leva à tela de 
     render(<NotificationProvider><Titles /></NotificationProvider>);
     await screen.findByText('Orçamento aprovado');
     expect(screen.queryByText('Pagamento confirmado')).toBeNull();
-    expect(screen.getAllByRole('listitem')).toHaveLength(otherNotifications.length);
+    expect(screen.getAllByRole('listitem')).toHaveLength(otherNotifications.length + operationalExamples.length);
   });
 
   it('anúncio do painel que leva ao próprio site some; o de parceiro continua', async () => {

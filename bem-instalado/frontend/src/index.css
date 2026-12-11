@@ -89,23 +89,23 @@
 
 /* Shared dark palette. The light theme keeps its existing component colors. */
 html[data-site-theme='dark'] {
-  --dark-ui-surface: #181511;
-  --dark-ui-subtle: #1d1910;
-  --dark-ui-selected: #2f2a22;
-  --dark-ui-hover: #47350f;
-  --dark-ui-line: #49443c;
-  --dark-ui-control: #8d7a54;
-  --dark-ui-accent-line: #a1854e;
-  --dark-ui-fill: #7d5300;
-  --dark-ui-fill-deep: #563a00;
-  --dark-ui-fill-light: #e9cf9d;
-  --dark-ui-on-fill: #faf7f3;
-  --dark-ui-on-light: #1b160e;
-  --dark-ui-accent: #d5aa55;
-  --dark-ui-accent-rgb: 213, 170, 85;
-  --dark-ui-accent-strong: #e5c78a;
-  --dark-ui-text: #f5f3ed;
-  --dark-ui-muted: #c6c2b9;
+  --dark-ui-surface: #11161d;
+  --dark-ui-subtle: #101a26;
+  --dark-ui-selected: #172c44;
+  --dark-ui-hover: #1e3956;
+  --dark-ui-line: #33465d;
+  --dark-ui-control: #7892af;
+  --dark-ui-accent-line: #648cb7;
+  --dark-ui-fill: #165ca6;
+  --dark-ui-fill-deep: #103f74;
+  --dark-ui-fill-light: #b3d5ff;
+  --dark-ui-on-fill: #f4f8ff;
+  --dark-ui-on-light: #0b1728;
+  --dark-ui-accent: #75b4ff;
+  --dark-ui-accent-rgb: 117, 180, 255;
+  --dark-ui-accent-strong: #a4ceff;
+  --dark-ui-text: #edf3fb;
+  --dark-ui-muted: #b5c3d6;
   accent-color: var(--dark-ui-accent);
 }
 

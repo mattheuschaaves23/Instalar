@@ -33,10 +33,10 @@ describe('Meu perfil', () => {
     expect(container.textContent).not.toMatch(/[✓○]/);
   });
 
-  it('o perfil vem antes do link para clientes (o convite ao Pro não abre a tela) e a ação de editar é dourada', () => {
+  it('o link para clientes vem antes da prévia e a ação de editar usa a cor do tema', () => {
     const jsx = ler('components/Profile/Profile.jsx');
-    expect(jsx.indexOf('<InstallerProfile ownerPreview')).toBeLessThan(jsx.indexOf('<ClientProfileLink'));
-    expect(jsx.indexOf('<InstallerProfile ownerPreview')).toBeGreaterThan(-1);
+    expect(jsx.indexOf('<ClientProfileLink')).toBeGreaterThan(-1);
+    expect(jsx.indexOf('<ClientProfileLink')).toBeLessThan(jsx.indexOf('<InstallerProfile ownerPreview'));
     const css = ler('components/Profile/MeuPerfil.css');
     expect(css).toMatch(/\.ig-profile-hero-actions \.ig-profile-primary-action \{[^}]*background: var\(--rd-accent\) !important/);
     expect(css).toMatch(/\.ig-profile-store \{[^}]*background: var\(--rd-surface-2/);

@@ -1,12 +1,8 @@
-// Base visual da marca (brandbook InstalarPro v3.0, dez/2026): paleta preto e dourado, fontes
-// Playfair Display (titulos) e Inter (interface) e o nome InstalarPro. O painel tinha azul e
-// azul-petroleo por tela, fontes pedidas e nao carregadas (Poppins, Manrope, Cormorant) e o nome
-// antigo "InstalaPro" no aparelho. Estes testes seguram a base quando telas novas chegarem.
+// Identidade pública preto/dourado, painel escuro preto/azul, fontes e nome da marca.
 import { describe, expect, it } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import {
-  brandPaletteFiles,
   convertText,
   findBluishColors,
   hueAndChroma,
@@ -18,10 +14,6 @@ const SRC = path.resolve(__dirname, '..');
 const FRONTEND = path.resolve(SRC, '..');
 const read = (file) => fs.readFileSync(path.resolve(FRONTEND, file), 'utf8');
 
-function lineOf(text, index) {
-  return text.slice(0, index).split('\n').length;
-}
-
 function sourceFiles(dir, pattern) {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const full = path.join(dir, entry.name);
@@ -31,15 +23,15 @@ function sourceFiles(dir, pattern) {
 }
 
 describe('paleta da marca', () => {
-  it('nenhuma cor azul ou azul-petroleo no CSS do app (rode scripts/brandPalette.mjs --write)', () => {
-    const offenders = [];
-    for (const file of brandPaletteFiles(SRC)) {
-      const text = fs.readFileSync(file, 'utf8');
-      for (const { color, index } of findBluishColors(text)) {
-        offenders.push(`${path.relative(SRC, file)}:${lineOf(text, index)} ${color}`);
-      }
-    }
-    expect(offenders).toEqual([]);
+  it('mantém as cores da vitrine próprias e com contraste de leitura', () => {
+    const css = read('src/components/Public/ClientLanding.css');
+    const block = css.match(/html:root body \.vt-pagina \{([^}]+)\}/)?.[1] || '';
+    const token = (name) => block.match(new RegExp(`--rd-${name}:\\s*#([0-9a-f]{6});`, 'i'))?.[1];
+    expect(token('bg')).toBe('080808');
+    expect(token('accent')).toBe('c9a254');
+    const luminance = (name) => relativeLuminance(token(name).match(/../g).map((part) => parseInt(part, 16)));
+    expect((luminance('text') + .05) / (luminance('bg') + .05)).toBeGreaterThan(4.5);
+    expect((luminance('accent') + .05) / (luminance('on-accent') + .05)).toBeGreaterThan(4.5);
   });
 
   it('enxerga o trio RGB solto de variavel (--site-accent-rgb: 49, 151, 170;), que pintava menu e barra inferior de azul', () => {

@@ -14,6 +14,7 @@ html:root {
   --rd-text: #161513;
   --rd-muted: #5f5b54;
   --rd-accent: #c9a254;
+  --rd-accent-hover: #bd9547;
   --rd-on-accent: #161513;
   --rd-accent-text: #7a5a16;
   --rd-accent-soft: #f6efdf;
@@ -32,24 +33,35 @@ html:root {
 }
 
 html[data-site-theme='dark']:root {
-  --rd-bg: #0d0c0a;
-  --rd-surface: #1a1814;
-  --rd-surface-2: #221f19;
-  --rd-border: #2e2a23;
-  --rd-border-input: #8c8371;
-  --rd-text: #f5f3ed;
-  --rd-muted: #b9b4a9;
-  --rd-accent-text: #e0bf78;
-  --rd-accent-soft: #2e2717;
+  --rd-bg: #0b0d10;
+  --rd-surface: var(--dark-ui-surface);
+  --rd-surface-2: var(--site-panel-soft);
+  --rd-border: var(--dark-ui-line);
+  --rd-border-input: var(--dark-ui-control);
+  --rd-text: var(--dark-ui-text);
+  --rd-muted: var(--dark-ui-muted);
+  --rd-accent: var(--dark-ui-accent);
+  --rd-accent-hover: var(--dark-ui-accent-strong);
+  --rd-on-accent: var(--dark-ui-on-light);
+  --rd-accent-text: var(--dark-ui-accent-strong);
+  --rd-accent-soft: var(--dark-ui-selected);
   --rd-danger: #f2a8a8;
   --rd-danger-bg: #3a1c1c;
   --rd-success: #8fd3aa;
   --rd-success-bg: #17301f;
   --rd-warning: #e5c78a;
   --rd-warning-bg: #342c1c;
-  --rd-tag: #d2cdc2;
-  --rd-tag-bg: #2a2721;
+  --rd-tag: var(--dark-ui-text);
+  --rd-tag-bg: var(--site-panel-elevated);
   --rd-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+/* Ações legadas usam os nomes do brandbook; a área autenticada segue o tema Preto. */
+html[data-site-theme='dark'] body :is(.dashboard-reference-layout, .quote-wizard, .quote-client-modal) {
+  --ip-ouro: var(--rd-accent);
+  --ip-ouro-acao: var(--rd-accent-hover);
+  --ip-ouro-escuro: var(--rd-accent-text);
+  --cor-foco: var(--rd-accent);
 }
 
 /* Os tokens do painel (Dias 3 a 5) passam a ler os do redesenho: todas as telas mudam juntas. */

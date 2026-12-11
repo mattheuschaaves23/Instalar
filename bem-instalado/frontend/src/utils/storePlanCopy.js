@@ -54,13 +54,22 @@ function plainText(value) {
 
 // Avisos de pagamento, assinatura e plano gravados pelo backend (ex.: "Pagamento
 // confirmado", "Assinatura atualizada pelo administrador").
-// O ADM tambem manda comunicado para todos; o que falar de plano, Pro ou assinatura some.
+const billingTitles = new Set([
+  'assinatura atualizada pelo administrador',
+  'pagamento confirmado',
+  'pagamento confirmado pelo administrador',
+  'pagamento revertido',
+]);
+
 export function isPlanNotification(item) {
+  const path = String(item?.action_path || '').split(/[?#]/, 1)[0];
+  if (isIosHiddenPath(path, true) || ['billing', 'subscription', 'subscription_payment'].includes(item?.type)) return true;
+  if (/^\/(agenda|budgets|opportunities|reviews)(\/|$)/.test(path)) return false;
+
   const title = plainText(item?.title);
   const text = `${title} ${plainText(item?.message)}`;
-  return /^(assinatura|pagamento|plano|cobranca)\b/.test(title)
-    || /\b(planos?|assinatura|assinaturas|assine|assinar|upgrade)\b/.test(text)
-    || /\bPro\b/.test(`${item?.title || ''} ${item?.message || ''}`);
+  return billingTitles.has(title)
+    || /\b(?:planos? (?:instalarpro |do instalarpro )?(?:pro|gratis)|assinatura (?:do instalarpro|pro)|assine (?:o )?(?:instalarpro )?pro|upgrade (?:para o? ?)?pro|ativar (?:o )?pro)\b/.test(text);
 }
 
 export function visibleNotifications(items, ios = hidesPlans()) {
