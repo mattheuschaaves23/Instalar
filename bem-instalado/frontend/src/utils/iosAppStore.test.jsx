@@ -136,6 +136,16 @@ describe('workflow de envio ao TestFlight', () => {
   });
 });
 
+it('valida o simulador antes de mesclar alterações do app sem usar segredos nem assinar', () => {
+  const config = parse(readFileSync(new URL('../../../../.github/workflows/ios.yml', import.meta.url), 'utf8'));
+  expect(config.on.pull_request.branches).toEqual(['main']);
+  expect(config.on.pull_request.paths).toContain('bem-instalado/frontend/ios/**');
+  const steps = config.jobs['validate-ios'].steps;
+  expect(steps[0].with['persist-credentials']).toBe(false);
+  expect(steps.find(({ run }) => run?.includes('xcodebuild \\')).run).toContain('CODE_SIGNING_ALLOWED=NO');
+  expect(JSON.stringify(config)).not.toMatch(/secrets\.|upload-artifact|app-store-connect publish/);
+});
+
 const fixtures = vi.hoisted(() => ({ platform: 'ios' }));
 vi.mock('./nativePlatform', () => ({
   isNativeStoreApp: () => fixtures.platform !== 'web',
