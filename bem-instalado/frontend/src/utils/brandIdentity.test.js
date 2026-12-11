@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import {
+  brandPaletteFiles,
   convertText,
   findBluishColors,
   hueAndChroma,
@@ -23,6 +24,21 @@ function sourceFiles(dir, pattern) {
 }
 
 describe('paleta da marca', () => {
+  it('não deixa azul na base da interface; a arte dos modelos de PDF é independente', () => {
+    const azul = brandPaletteFiles(SRC).flatMap((file) =>
+      findBluishColors(fs.readFileSync(file, 'utf8')).map(({ color }) => `${path.relative(SRC, file)}: ${color}`)
+    );
+    expect(azul).toEqual([]);
+  });
+
+  it('o editor de PDF usa as cores do tema na moldura escura, inclusive no botão principal', () => {
+    const editor = read('src/components/PdfBranding/PdfBranding.css');
+    const skin = editor.match(/html:root body \.quote-studio\s*\{([^}]+)\}/)?.[1] || '';
+    expect(skin).toContain('--studio-desk: var(--rd-tag-bg)');
+    expect(skin).toContain('--studio-action: var(--rd-accent)');
+    expect(skin).toContain('--studio-action-hover: var(--rd-accent-hover)');
+    expect(skin).toContain('--studio-on-action: var(--rd-on-accent)');
+  });
   it('mantém as cores da vitrine próprias e com contraste de leitura', () => {
     const css = read('src/components/Public/ClientLanding.css');
     const block = css.match(/html:root body \.vt-pagina \{([^}]+)\}/)?.[1] || '';
