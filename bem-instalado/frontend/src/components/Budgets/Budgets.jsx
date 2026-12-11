@@ -135,7 +135,7 @@ function BudgetActions({ budget, busy, onApprove, onReject, onDownload, onWhatsA
           </details>
           {budget.client_id ? (
             <Link to={`/clients?editar=${budget.client_id}&origem=orcamentos`}>
-              {budget.client_profile_complete === false ? <><span>Completar cadastro</span><span className="tl-apoio ol-menu-nota">Cadastro incompleto</span></> : 'Editar cadastro'}
+              {budget.client_profile_complete === false ? 'Completar cadastro' : 'Editar cadastro'}
             </Link>
           ) : null}
           {canEdit && !editIsMain ? <Link to={`/budgets/${budget.id}/edit`}>Editar orçamento</Link> : null}
@@ -306,6 +306,7 @@ export default function Budgets() {
 
   const toggleMonth = (month, active) => {
     setDateFilter(active ? DEFAULT_DATE_FILTER : { period: 'custom', from: month.from, to: month.to });
+    if (!active) setFiltersOpen(true);
     setCurrentPage(1);
   };
 
@@ -317,7 +318,7 @@ export default function Budgets() {
 
   const statusLabel = BUDGET_FILTERS.find((filter) => filter.value === status)?.label;
   const activeFilters = (status !== 'all' ? 1 : 0) + (dateFilter.period !== DEFAULT_DATE_FILTER.period ? 1 : 0);
-  const filtersVisible = filtersOpen || dateFilter.period === 'custom';
+  const filtersVisible = filtersOpen;
 
   return (
     <section className="tl-pagina ol-pagina" aria-labelledby="budget-list-title">
@@ -370,7 +371,7 @@ export default function Budgets() {
             onChange={(event) => { setQuery(event.target.value); setCurrentPage(1); }} />
         </label>
         <div className="ol-ferramentas-botoes">
-          <button aria-controls={filtersId} aria-expanded={filtersVisible} className="tl-botao tl-botao--pequeno" onClick={() => setFiltersOpen(!filtersOpen)} type="button">
+          <button aria-controls={filtersId} aria-expanded={filtersVisible} className="tl-botao tl-botao--pequeno" onClick={() => setFiltersOpen((open) => !open)} type="button">
             <Icone nome="filtro" tamanho={18} /><span>Filtrar</span>{activeFilters ? <span className="ol-contador">{activeFilters}</span> : null}
           </button>
           <label className="tl-botao tl-botao--pequeno ol-ordenar">
@@ -456,7 +457,10 @@ export default function Budgets() {
                   return (
                     <li className="tl-cartao ol-item" data-status={budget.status} key={budget.id}>
                       <div className="ol-item-topo">
-                        <strong className="ol-cliente">{budget.client_name || 'Cliente não informado'}</strong>
+                        <div className="ol-cliente-dados">
+                          <strong className="ol-cliente">{budget.client_name || 'Cliente não informado'}</strong>
+                          {budget.client_profile_complete === false ? <span className="tl-status ol-cadastro" data-tom="atencao">Cadastro incompleto</span> : null}
+                        </div>
                         {semValor ? null : <strong className="ol-valor">{formatCurrency(budget.total_amount)}</strong>}
                       </div>
                       <div className="ol-item-meta">

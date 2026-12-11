@@ -358,6 +358,18 @@ html:root body .ol-pagina .ol-cliente {
   overflow-wrap: anywhere;
 }
 
+html:root body .ol-pagina .ol-cliente-dados {
+  display: grid;
+  justify-items: start;
+  min-width: 0;
+  gap: 2px;
+}
+
+html:root body .ol-pagina .ol-cadastro {
+  max-width: 100%;
+  white-space: normal;
+}
+
 html:root body .ol-pagina .ol-valor {
   flex: none;
   font-size: 17px;
@@ -521,13 +533,6 @@ html:root body .ol-pagina .ol-rodape p {
   }
 
   html:root body .ol-pagina .ol-periodo { grid-column: 1 / -1; max-width: 420px; }
-}
-
-html:root body .ol-pagina .ol-menu > a:has(.ol-menu-nota) {
-  display: grid;
-  align-content: center;
-  gap: 0;
-  min-height: 56px;
 }
 
 html:root body .ol-pagina .ol-cabecalho {
