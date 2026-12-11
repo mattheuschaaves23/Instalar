@@ -10,6 +10,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { existsSync, readFileSync } from 'node:fs';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router';
+import { parse } from 'yaml';
 import { AD_FILE_ACCEPT } from './dashboardAdMedia';
 
 const read = (relative) => readFileSync(new URL(relative, import.meta.url), 'utf8');
@@ -97,6 +98,21 @@ describe('workflow de envio ao TestFlight', () => {
       expect(workflow).toContain(`\${{ secrets.${name} }}`);
     }
     expect(workflow).not.toMatch(/BEGIN (RSA |EC )?PRIVATE KEY/);
+  });
+
+  it('não entrega as credenciais de assinatura aos passos de dependências, build web ou artefato', () => {
+    const { env, jobs: { testflight: job } } = parse(workflow);
+    const isAppleSecret = (entry) => /secrets\.(?:APP_STORE_CONNECT_|CERTIFICATE_PRIVATE_KEY)/.test(entry);
+    const credentials = (stepEnv) => Object.values(stepEnv || {}).filter(isAppleSecret);
+    expect(credentials(env)).toHaveLength(0);
+    expect(credentials(job.env)).toHaveLength(0);
+    expect(job.steps.filter(({ env: stepEnv }) => credentials(stepEnv).length).map(({ name }) => name)).toEqual([
+      'Conferir segredos da Apple',
+      'Preparar assinatura (certificado e perfil da App Store)',
+      'Enviar ao App Store Connect (TestFlight)',
+    ]);
+    const publish = job.steps.find(({ name }) => name === 'Enviar ao App Store Connect (TestFlight)');
+    expect(publish.env).not.toHaveProperty('CERTIFICATE_PRIVATE_KEY');
   });
 });
 
