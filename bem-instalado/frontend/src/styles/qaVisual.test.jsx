@@ -27,7 +27,7 @@ import PasswordRecovery from '../components/Auth/PasswordRecovery';
 import AuthShell from '../components/Layout/AuthShell';
 
 const SRC = path.resolve(__dirname, '..');
-const ler = (arquivo) => fs.readFileSync(path.resolve(SRC, arquivo), 'utf8');
+const ler = (arquivo) => fs.readFileSync(path.resolve(SRC, arquivo), 'utf8').replace(/\r\n/g, '\n');
 const semComentarios = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '');
 const bloco = (css, inicio) => {
   const i = css.indexOf(inicio);

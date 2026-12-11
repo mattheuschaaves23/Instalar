@@ -49,7 +49,7 @@ const PASSOS = {
   cliente: [
     { icone: 'pedido', titulo: 'Conte o que precisa', texto: 'Ambiente, medidas e local da instalação. Leva poucos minutos e não pede cadastro.' },
     { icone: 'grupo', titulo: 'Receba interessados', texto: 'Instaladores da sua região veem o pedido e demonstram interesse.' },
-    { icone: 'certoCirculo', titulo: 'Escolha com quem falar', texto: 'Compare perfil, trabalhos e avaliações. Seu contato só vai para quem você escolher.' },
+    { icone: 'certoCirculo', titulo: 'Escolha com quem falar', texto: 'Compare perfis, trabalhos e avaliações antes de escolher o instalador.' },
   ],
   instalador: [
     { icone: 'pessoa', titulo: 'Crie seu perfil', texto: 'Conta grátis, com foto, região atendida e trabalhos feitos.' },
@@ -61,7 +61,7 @@ const PASSOS = {
 const DIFERENCIAIS = [
   { icone: 'rolo', titulo: 'Só papel de parede', texto: 'Todo instalador daqui trabalha com papel de parede. Nenhum perfil genérico de faz-tudo.' },
   { icone: 'escudo', titulo: 'Pedido grátis e sem cadastro', texto: 'Você descreve a instalação e publica. Não paga nada por isso.' },
-  { icone: 'grupo', titulo: 'Você escolhe', texto: 'Compare perfil, trabalhos e avaliações de clientes. Seu contato só vai para quem você escolher.' },
+  { icone: 'grupo', titulo: 'Você escolhe', texto: 'Compare perfis, trabalhos e avaliações. Você decide com quem seguir.' },
   { icone: 'agenda', titulo: 'Orçamento e agenda no mesmo lugar', texto: 'O instalador manda o orçamento pelo painel e marca a data com você.' },
 ];
 
@@ -76,7 +76,7 @@ const VANTAGENS_INSTALADOR = [
 export const PERGUNTAS = [
   { pergunta: 'Pedir instalador é grátis?', resposta: 'Sim. Publicar o pedido e receber instaladores interessados não custa nada para o cliente.' },
   { pergunta: 'Preciso me cadastrar para pedir?', resposta: 'Não. Você descreve a instalação, informa o local e como quer ser contatado. O pedido fica visível para os instaladores que atendem a sua região.' },
-  { pergunta: 'Quem vê meu contato?', resposta: 'Só o instalador que você escolher entre os interessados. Até lá, os instaladores veem o pedido, não o seu telefone.' },
+  { pergunta: 'Quem vê meu contato?', resposta: 'Seu telefone fica reservado até você escolher um instalador. Se você autorizar no pedido, os instaladores interessados também poderão falar com você pelo WhatsApp antes da escolha.' },
   { pergunta: 'Como escolho o instalador?', resposta: 'Compare o perfil, os trabalhos, as avaliações de clientes e o selo de certificado, quando houver. Depois escolha com quem falar.' },
   { pergunta: 'Como funciona o orçamento?', resposta: 'Depois de escolhido, o instalador manda o orçamento pelo painel. Você aceita ou recusa, e a instalação entra na agenda dele.' },
   { pergunta: 'Em quais cidades a InstalarPro funciona?', resposta: 'Em qualquer cidade onde houver instalador cadastrado. O pedido fica visível para quem atende a sua região.' },
@@ -142,7 +142,7 @@ export function montarConfianca(resumo) {
   const fatos = [
     { valor: 'Só papel de parede', texto: 'Instaladores do ramo, nenhum faz‑tudo' },
     { valor: 'Pedido grátis', texto: 'Sem cadastro e sem taxa para o cliente' },
-    { valor: 'Você escolhe', texto: 'Seu contato só vai para quem você escolher' },
+    { valor: 'Você escolhe', texto: 'Compare os perfis e decida com quem seguir' },
     { valor: 'Orçamento pelo painel', texto: 'Proposta e agenda no mesmo lugar' },
   ];
   return [...numeros, ...fatos].slice(0, 4);
@@ -542,7 +542,7 @@ function Rodape({ user }) {
       </div>
       <div className="vt-rodape-base">
         <p>© {new Date().getFullYear()} InstalarPro</p>
-        <p>Pedir é grátis. O contato só vai para o instalador que você escolher.</p>
+        <p>Pedir é grátis. Você decide se quer receber contatos antecipados pelo WhatsApp.</p>
       </div>
     </footer>
   );
