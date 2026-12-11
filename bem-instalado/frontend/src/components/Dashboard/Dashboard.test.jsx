@@ -43,6 +43,14 @@ const open = () => render(<MemoryRouter initialEntries={['/dashboard']}><Dashboa
 const metrics = () => within(screen.getByRole('region', { name: 'Indicadores do mês' }));
 const money = (amount) => new RegExp(amount.replace('.', '\\.'));
 
+it('mostra o mês e o dia de São Paulo mesmo quando já virou o mês em UTC', async () => {
+  response = { ...response, upcoming: [{ ...upcoming[0], date: '2026-12-01T01:00:00Z' }] };
+  open();
+  const appointment = (await screen.findByText(/Cliente fictício/)).closest('li');
+  expect(appointment.querySelector('.ini-data b').textContent).toBe('30');
+  expect(appointment.querySelector('.ini-data small').textContent).toBe('nov');
+});
+
 it('mostra o anúncio patrocinado entre o título e os indicadores do dashboard', async () => {
   ads = [{
     id: 1, title: 'Parceiro de teste', description: 'Materiais para instalação',

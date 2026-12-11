@@ -93,6 +93,26 @@ describe('workflow de envio ao TestFlight', () => {
     expect(workflow).toContain('npx cap sync ios');
   });
 
+  it('distingue novas tentativas no número do build', () => {
+    const { jobs: { testflight } } = parse(workflow);
+    const version = testflight.steps.find(({ name }) => name === 'Número do build');
+    expect(version.run).toContain('${GITHUB_RUN_NUMBER}.${GITHUB_RUN_ATTEMPT}');
+    expect(version.run).toContain('grep -F');
+  });
+
+  it('só assina ou envia com opt-in; sem opt-in, compila para o simulador', () => {
+    const config = parse(workflow);
+    expect(config.on.workflow_dispatch.inputs.enviar_ao_testflight.default).toBe(false);
+    const { steps } = config.jobs.testflight;
+    const signing = steps.filter(({ name }) => /Conferir segredos|Preparar assinatura|\.ipa assinado|Enviar ao App Store/.test(name));
+    expect(signing).toHaveLength(4);
+    expect(signing.every((step) => step.if === '${{ inputs.enviar_ao_testflight }}')).toBe(true);
+    const unsigned = steps.find(({ name }) => name === 'Compilar sem assinatura no simulador');
+    expect(unsigned.if).toBe('${{ !inputs.enviar_ao_testflight }}');
+    expect(unsigned.run).toContain('CODE_SIGNING_ALLOWED=NO');
+    expect(steps.some(({ uses }) => (uses || '').startsWith('actions/upload-artifact'))).toBe(false);
+  });
+
   it('chaves da Apple só por segredo do repositório, nunca escritas no arquivo', () => {
     for (const name of ['APP_STORE_CONNECT_ISSUER_ID', 'APP_STORE_CONNECT_KEY_IDENTIFIER', 'APP_STORE_CONNECT_PRIVATE_KEY', 'CERTIFICATE_PRIVATE_KEY']) {
       expect(workflow).toContain(`\${{ secrets.${name} }}`);

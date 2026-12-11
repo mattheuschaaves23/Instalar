@@ -42,6 +42,19 @@ beforeEach(() => responder());
 afterEach(() => { cleanup(); vi.clearAllMocks(); conta.user = null; });
 
 describe('página inicial', () => {
+  it('usa a logo de fundo escuro no topo e no rodapé independentemente do tema do painel', () => {
+    const anterior = document.documentElement.getAttribute('data-site-theme');
+    document.documentElement.setAttribute('data-site-theme', 'light');
+    try {
+      render(<MemoryRouter><ClientLanding /></MemoryRouter>);
+      const logos = screen.getAllByRole('img', { name: 'Logo InstalarPro' });
+      expect(logos).toHaveLength(2);
+      expect(logos.every((logo) => logo.dataset.brandSurface === 'dark')).toBe(true);
+    } finally {
+      if (anterior === null) document.documentElement.removeAttribute('data-site-theme');
+      else document.documentElement.setAttribute('data-site-theme', anterior);
+    }
+  });
   it('explica que o telefone só é compartilhado antes da escolha se o cliente autorizar', () => {
     const faq = PERGUNTAS.find(({ pergunta }) => pergunta === 'Quem vê meu contato?');
     expect(faq?.resposta).toMatch(/se você autorizar.*instaladores interessados/i);
