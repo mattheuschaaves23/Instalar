@@ -42,6 +42,13 @@ beforeEach(() => responder());
 afterEach(() => { cleanup(); vi.clearAllMocks(); conta.user = null; });
 
 describe('página inicial', () => {
+  it('explica que o telefone só é compartilhado antes da escolha se o cliente autorizar', () => {
+    const faq = PERGUNTAS.find(({ pergunta }) => pergunta === 'Quem vê meu contato?');
+    expect(faq?.resposta).toMatch(/se você autorizar.*instaladores interessados/i);
+    const { container } = abrir();
+    expect(container.textContent).not.toMatch(/seu contato só vai para quem você escolher|o contato só vai para o instalador que você escolher/i);
+  });
+
   it('a ação principal está no primeiro bloco e leva o local digitado para o pedido', async () => {
     abrir();
     expect(screen.getByRole('heading', { level: 1 }).textContent).toMatch(/Instalador de papel de parede/);
