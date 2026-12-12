@@ -1,0 +1,137 @@
+/*
+ * Base visual InstalarPro (Dia 1 do polimento), a partir do brandbook v3.0 de dez/2026.
+ * Carregado depois do index.css. As cores e fontes ja foram trocadas no proprio CSS
+ * (scripts/brandPalette.mjs e var(--fonte-ui) / var(--fonte-titulo)); aqui ficam os tokens
+ * de tamanho e o padrao dos botoes e campos compartilhados.
+ *
+ * Contraste (WCAG): ouro #C9A254 com texto preto 7,7:1; ouro de acao #D4A125 com preto 8,9:1;
+ * ouro escuro #7A5A16 sobre branco 6,4:1 (texto e link no tema claro). Texto branco sobre ouro
+ * (2,4:1) e texto dourado claro sobre off-white (2,2:1) reprovam: nao usar.
+ * Valores marcados "proposto" nao estao no manual (que chama os HEX de "propostos").
+ */
+:root {
+  /* Escala de texto (manual p. 15, reduzida para tela de app: proposto) */
+  --texto-micro: 0.75rem;
+  --texto-pequeno: 0.875rem;
+  --texto-corpo: 1rem;
+  --texto-h3: 1.25rem;
+  --texto-h2: 1.625rem;
+  --texto-h1: 2.125rem;
+
+  /* Espaco, raio e toque (proposto; manual p. 16 pede respiro e p. 28 cantos arredondados) */
+  --espaco-1: 4px;
+  --espaco-2: 8px;
+  --espaco-3: 12px;
+  --espaco-4: 16px;
+  --espaco-5: 24px;
+  --espaco-6: 32px;
+  --raio-campo: 10px;
+  --raio-card: 16px;
+  --raio-pilula: 999px;
+  --toque-minimo: 44px;
+  --altura-campo: 48px;
+
+  /* Estados (proposto: o manual nao define; tons sobrios, sem verde intenso nem azul neon) */
+  --ip-erro: #b3261e;
+  --ip-sucesso: #2e7d4f;
+  --ip-aviso: #8a5a00;
+
+  --cor-foco: var(--ip-preto);
+}
+
+html[data-site-theme='dark'] {
+  --cor-foco: var(--ip-ouro-acao);
+}
+
+/* Foco visivel em tudo que recebe teclado (manual p. 28: "foco claro"). */
+:where(a, button, input, select, textarea, summary, [role='button'], [tabindex]):focus-visible {
+  outline: 2px solid var(--cor-foco);
+  outline-offset: 2px;
+}
+
+/* Botoes compartilhados (manual p. 28): pilula dourada com texto preto, sem degrade escuro. */
+:root .gold-button,
+:root .ghost-button,
+:root .danger-button {
+  min-height: var(--toque-minimo);
+  border-radius: var(--raio-pilula);
+  font-family: var(--fonte-ui);
+  letter-spacing: 0.01em;
+}
+
+:root :is(.gold-button, .installer-login-submit, .client-login-submit, .entry-panel-v2-primary, .entry-choice-client .entry-choice-cta) {
+  color: var(--ip-preto);
+  background: var(--ip-ouro);
+  border-color: var(--ip-ouro);
+  box-shadow: none;
+}
+
+:root :is(.gold-button, .installer-login-submit, .client-login-submit, .entry-panel-v2-primary, .entry-choice-client .entry-choice-cta):hover:not(:disabled) {
+  background: var(--ip-ouro-acao);
+  border-color: var(--ip-ouro-acao);
+}
+
+:root .ghost-button {
+  border-color: var(--ip-ouro);
+}
+
+:root .danger-button {
+  color: #ffffff;
+  background: var(--ip-erro);
+}
+
+:root :is(.gold-button, .ghost-button, .danger-button):disabled,
+:root :is(.gold-button, .ghost-button, .danger-button)[aria-disabled='true'] {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* Campo unico (manual p. 28): altura de toque, rotulo visivel, erro com texto. */
+:root :is(.field-input, .field-select, .field-textarea) {
+  min-height: var(--altura-campo);
+  border-radius: var(--raio-campo);
+  font-family: var(--fonte-ui);
+  font-size: var(--texto-corpo);
+}
+
+:root :is(.field-input, .field-select, .field-textarea)[aria-invalid='true'] {
+  border-color: var(--ip-erro);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root .gold-button::after {
+    animation: none;
+  }
+}
+
+/* Os botões primários do painel escuro usam o dourado com texto escuro. */
+html[data-site-theme='dark'] body :is(
+  .budget-list .budget-list-button.is-primary,
+  .clients-directory-primary,
+  .quote-client-modal .quote-client-button--primary,
+  .quote-wizard .quote-button--primary,
+  .do-button.is-primary
+),
+html[data-site-theme='dark'] body .budget-list .budget-list-button.is-primary * {
+  color: var(--rd-on-accent) !important;
+}
+
+/* Cota do plano: rotulo dourado claro reprovava no fundo claro (2:1); no escuro o cartao era branco. */
+:root .plan-usage-label {
+  color: var(--ip-ouro-escuro);
+}
+
+html[data-site-theme='dark'] body .dashboard-reference-layout :is(.plan-usage, .pro-feature-notice) {
+  border-color: var(--line) !important;
+  background: var(--site-panel-soft) !important;
+}
+
+html[data-site-theme='dark'] body .plan-usage-label {
+  color: var(--rd-accent-text) !important;
+}
+
+/* Palavra que nao pode partir na quebra de linha (ex.: "e-mail" virava "e-" / "mail"). */
+.nao-quebra {
+  white-space: nowrap;
+}

@@ -1,32 +1,10 @@
 .quote-studio {
-  --studio-ink: #10243c;
-  --studio-muted: #465b73;
-  --studio-line: #cfdae6;
-  --studio-panel: #fff;
-  --studio-field: #fff;
-  --studio-desk: #e8eef5;
-  --studio-soft: #edf5ff;
-  --studio-accent: #175daa;
-  --studio-action: #175daa;
-  --studio-error: #a22535;
   display: grid;
   gap: 20px;
   width: min(100%, 1200px);
   margin-inline: auto;
   color: var(--studio-ink);
-  font-family: 'Public Sans', 'Segoe UI', sans-serif;
-}
-
-html[data-site-theme='dark'] .quote-studio {
-  --studio-ink: var(--dark-ui-text, #edf3fb);
-  --studio-muted: var(--dark-ui-muted, #b5c3d6);
-  --studio-line: var(--dark-ui-line, #33465d);
-  --studio-panel: var(--dark-ui-surface, #11161d);
-  --studio-field: #161e28;
-  --studio-desk: #192535;
-  --studio-soft: #20334b;
-  --studio-accent: var(--dark-ui-accent-strong, #a4ceff);
-  --studio-error: #ffb4bb;
+  font-family: var(--fonte-ui);
 }
 
 .quote-studio :where(h1, h2, h3, p, fieldset) { margin: 0; }
@@ -43,7 +21,7 @@ html[data-site-theme='dark'] .quote-studio {
   justify-content: space-between;
   gap: 12px;
 }
-.quote-studio .quote-studio-top h1 { font: 750 clamp(1.6rem, 3vw, 2.25rem)/1.12 'Public Sans', 'Segoe UI', sans-serif; color: var(--studio-ink); }
+.quote-studio .quote-studio-top h1 { font: 750 clamp(1.6rem, 3vw, 2.25rem)/1.12 var(--fonte-ui); color: var(--studio-ink); }
 .quote-studio-top p { margin-top: 5px; color: var(--studio-muted); font-size: .92rem; }
 .quote-studio .quote-studio-button {
   display: inline-flex;
@@ -63,8 +41,8 @@ html[data-site-theme='dark'] .quote-studio {
 }
 .quote-studio .quote-studio-button:not(:disabled):hover { border-color: var(--studio-accent); background: var(--studio-soft); color: var(--studio-ink); }
 .quote-studio .quote-studio-primary,
-.quote-studio .quote-studio-primary:not(:disabled):hover { background: var(--studio-action); color: white; border-color: var(--studio-action); }
-.quote-studio .quote-studio-primary:not(:disabled):hover { background: #0f4887; border-color: #0f4887; }
+.quote-studio .quote-studio-primary:not(:disabled):hover { background: var(--studio-action); color: var(--studio-on-action); border-color: var(--studio-action); }
+.quote-studio .quote-studio-primary:not(:disabled):hover { background: var(--studio-action-hover); border-color: var(--studio-action-hover); }
 .quote-studio button:disabled { opacity: .56; cursor: not-allowed; }
 .quote-studio-notice {
   display: flex;
@@ -139,8 +117,8 @@ html[data-site-theme='dark'] .quote-studio {
 .quote-template-icon[data-template='classic'] i:last-child { border: 1px solid #35495b; height: 7px; background: transparent; }
 .quote-template-icon[data-template='compact'] i:first-child { height: 9px; width: 46%; justify-self: end; border: 1px solid #175daa; background: transparent; }
 .quote-template-icon[data-template='compact'] i:nth-child(2) { background: #175daa; }
-.quote-template-label { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 3px 5px; }
-.quote-template-label small { --quote-color: var(--studio-accent); font-size: .65rem; }
+.quote-template-label { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 2px; }
+.quote-template-label small { --quote-color: var(--studio-accent); font-size: 12px; line-height: 16px; font-weight: 700; } /* QA 10/12: era 10,4 px e quebrava "Estudio Pro" em duas linhas desiguais; o selo fica sempre embaixo */
 .quote-studio-fields { display: grid; gap: 11px; margin-top: 12px; }
 .quote-studio-field, .quote-studio-colors { display: grid; gap: 6px; color: var(--studio-ink); font-size: .82rem; font-weight: 650; }
 .quote-studio :is(.quote-studio-field input, .quote-studio-field textarea, .quote-studio-field select, .quote-studio-custom-color input[type='text']) {
@@ -152,7 +130,7 @@ html[data-site-theme='dark'] .quote-studio {
   border-radius: 6px;
   background: var(--studio-field);
   color: var(--studio-ink);
-  font: 400 .875rem/1.45 'Public Sans', 'Segoe UI', sans-serif;
+  font: 400 .875rem/1.45 var(--fonte-ui);
 }
 .quote-studio-field :is(input, textarea)::placeholder { color: var(--studio-muted); opacity: 1; }
 .quote-studio-field textarea { resize: vertical; }
@@ -350,3 +328,211 @@ html[data-site-theme] .dashboard-reference-layout.aqua-panel-theme .quote-studio
   .quote-paper-editorial-close .quote-paper-total { padding-inline: 4px; }
   .quote-paper-editorial-close .quote-paper-total strong { font-size: 1.35em; }
 }
+
+/* ===== Rodada 3, lote 2 (07/12/2026): a moldura da tela usa as cores do painel =====
+   O azul era da moldura (botoes, aviso, abas), nao do documento. A cor do PDF continua sendo a que o instalador escolhe.
+   Referencia de layout: editores de documento no celular (Invoice Generator, Canva): alternancia editar/previa em pilula,
+   modelos em miniatura, uma acao de salvar. */
+html:root body .quote-studio {
+  --studio-ink: var(--rd-text);
+  --studio-muted: var(--rd-muted);
+  --studio-line: var(--rd-border);
+  --studio-panel: var(--rd-surface);
+  --studio-field: var(--rd-surface);
+  --studio-desk: var(--rd-tag-bg);
+  --studio-soft: var(--rd-accent-soft);
+  --studio-accent: var(--rd-accent-text);
+  --studio-action: var(--rd-accent);
+  --studio-action-hover: var(--rd-accent-hover);
+  --studio-on-action: var(--rd-on-accent);
+  --studio-error: var(--rd-danger);
+}
+
+html:root body .quote-studio .quote-studio-top h1 {
+  font-size: 24px;
+  line-height: 32px;
+  font-weight: 700;
+}
+
+html:root body .quote-studio .quote-studio-top p {
+  font-size: 15px;
+  line-height: 22px;
+}
+
+html:root body .quote-studio .quote-studio-button {
+  min-height: 44px;
+  border-radius: 999px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+html:root body .quote-studio .quote-studio-button.quote-studio-primary {
+  border-color: transparent;
+  background: var(--rd-accent);
+  color: var(--rd-on-accent);
+}
+
+html:root body .quote-studio .quote-studio-notice {
+  border: 0;
+  border-radius: 12px;
+  background: var(--rd-accent-soft);
+  color: var(--rd-text);
+  font-size: 15px;
+  line-height: 22px;
+}
+
+html:root body .quote-studio .quote-studio-notice a {
+  color: var(--rd-accent-text);
+  font-weight: 600;
+}
+
+html:root body .quote-studio .quote-studio-mobile-views {
+  padding: 4px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--rd-tag-bg);
+}
+
+html:root body .quote-studio .quote-studio-mobile-views button {
+  min-height: 40px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--rd-muted);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+html:root body .quote-studio .quote-studio-mobile-views button[aria-pressed='true'] {
+  background: var(--rd-surface);
+  color: var(--rd-text);
+  box-shadow: var(--rd-shadow);
+}
+
+html:root body .quote-studio :is(.quote-studio-editor, .quote-studio-preview) {
+  border: 0;
+  border-radius: 16px;
+  box-shadow: var(--rd-shadow);
+}
+
+/* ===== Rodada 3, lote 3 (07/12/2026): estrutura do editor no celular =====
+   Referencia de layout: geradores de fatura (Zoho Invoice, Invoice Simple): o documento fica a vista enquanto se edita
+   e a acao de salvar/baixar fica sempre a mao. Antes a previa ficava escondida atras de uma aba
+   e o "Salvar modelo" no fim de uma folha longa. */
+html:root body .quote-studio .quote-studio-miniatura-dica {
+  display: none;
+}
+
+html:root body .quote-studio .quote-studio-top .quote-studio-button {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--rd-accent-text);
+}
+
+@media (max-width: 900px) {
+  html:root body .quote-studio .quote-studio-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  html:root body .quote-studio[data-mobile-view='edit'] .quote-studio-preview {
+    display: block;
+    order: -1;
+    padding: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  html:root body .quote-studio[data-mobile-view='edit'] .quote-studio-preview > :not(.quote-studio-desk, .quote-studio-miniatura-dica) {
+    display: none;
+  }
+
+  html:root body .quote-studio[data-mobile-view='edit'] .quote-studio-desk {
+    position: relative;
+    max-height: 190px;
+    padding: 12px 12px 0;
+    border-radius: 16px;
+    overflow: hidden;
+    cursor: pointer;
+  }
+
+  html:root body .quote-studio[data-mobile-view='edit'] .quote-studio-desk .quote-paper {
+    zoom: 0.55;
+    pointer-events: none;
+  }
+
+  html:root body .quote-studio[data-mobile-view='edit'] .quote-studio-desk::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 0;
+    height: 48px;
+    background: linear-gradient(to bottom, transparent, var(--studio-desk));
+  }
+
+  html:root body .quote-studio[data-mobile-view='edit'] .quote-studio-miniatura-dica {
+    display: block;
+    margin: 6px 0 0;
+    text-align: center;
+    font-size: 13px;
+    color: var(--rd-muted);
+  }
+
+  /* Salvar sempre a mao, acima da barra inferior (fixo: o painel corta o "sticky").
+     So para quem pode salvar; no Gratis o botao fica no fim da folha, como estava. */
+  html:root body .quote-studio[data-pro='sim'][data-mobile-view='edit'] .quote-studio-save {
+    position: fixed;
+    left: 16px;
+    right: 16px;
+    bottom: calc(80px + env(safe-area-inset-bottom));
+    z-index: 5;
+    flex-wrap: nowrap;
+    padding: 8px 8px 8px 16px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--rd-surface);
+    box-shadow: 0 4px 16px rgba(22, 21, 19, 0.16);
+  }
+
+  html:root body .quote-studio[data-pro='sim'][data-mobile-view='edit'] .quote-studio-editor {
+    padding-bottom: 72px;
+  }
+
+  html:root body .quote-studio[data-mobile-view='edit'] .quote-studio-desk .quote-paper {
+    width: 100%;
+  }
+}
+
+@media (max-height: 520px) and (max-width: 900px) {
+  html:root body .quote-studio[data-pro='sim'][data-mobile-view='edit'] .quote-studio-save {
+    bottom: 8px;
+  }
+}
+
+@media (max-width: 900px) {
+  html:root body .quote-studio[data-mobile-view='edit'] .quote-studio-preview,
+  html:root body .quote-studio[data-mobile-view='edit'] .quote-studio-desk {
+    width: 100%;
+    max-width: none;
+    box-sizing: border-box;
+  }
+
+  html:root body .quote-studio[data-mobile-view='edit'] .quote-studio-desk .quote-paper {
+    min-width: 0;
+    margin: 0;
+  }
+}
+
+html:root body .dashboard-reference-layout .quote-studio .quote-studio-top .quote-studio-button {
+  border: 0 !important;
+  background: none !important;
+  color: var(--rd-accent-text) !important;
+}
+
+/* QA 10/12/2026: os grupos recolhiveis (Aparencia do papel, Textos e validade, O que aparece no PDF) e o link
+   "Alterar logo e foto no perfil" tinham 20 px de alvo no celular; 44 px, como o resto do sistema. */
+.quote-studio-editable summary { min-height: 44px; }
+.quote-studio .quote-studio-profile-link { display: inline-flex; align-items: center; min-height: 44px; }

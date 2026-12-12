@@ -6,7 +6,7 @@ import { useConfirm } from '../../contexts/ConfirmContext';
 import { useSubscription } from '../../contexts/SubscriptionContext';
 import api from '../../services/api';
 import { readSitePreferences, resetSitePreferences, saveSitePreferences } from '../../utils/sitePreferences';
-import { planLinkLabel } from '../../utils/storePlanCopy';
+import { hidesPlans, planLinkLabel } from '../../utils/storePlanCopy';
 import { exportErrorMessage, exportFile } from '../../utils/exportFile';
 import { isNativeStoreApp } from '../../utils/nativePlatform';
 import { BlockedAccounts } from '../Moderation/Moderation';
@@ -19,7 +19,7 @@ const sections = [
 
 const themeOptions = [
   { value: 'light', label: 'Claro', detail: 'Fundo claro para ambientes bem iluminados.' },
-  { value: 'dark', label: 'Escuro', detail: 'Fundo preto e destaques em azul.' },
+  { value: 'dark', label: 'Escuro', detail: 'Fundo escuro, para pouca luz ou uso à noite.' },
 ];
 const densityOptions = [
   { value: 'comfortable', label: 'Espaçoso', detail: 'Mais espaço entre os itens.' },
@@ -86,30 +86,27 @@ function PreferenceRow({ id, icon, label, value, tone }) {
   </Link>;
 }
 
-function GeneralSettings({ preferences, isAdmin }) {
+// Rodada 3, lote 3: lista agrupada como a tela de Ajustes do celular. Cada linha abre a sua pagina;
+// no celular as abas de cima somem (repetiam a lista) e cada pagina ganha um "Voltar".
+function GeneralSettings({ preferences, isAdmin, onRestore }) {
   return <>
-    <div className="settings-v2__split">
-      <section className="settings-v2__panel"><h2>Preferências</h2>
-        <div className="settings-v2__rows">
-          <PreferenceRow id="tema" icon="theme" label="Tema" value={preferences.theme === 'dark' ? 'Escuro' : 'Claro'} />
-          <PreferenceRow id="espacamento" icon="spacing" tone="purple" label="Espaçamento" value={preferences.density === 'compact' ? 'Compacto' : 'Espaçoso'} />
-          <PreferenceRow id="animacoes" icon="motion" tone="green" label="Animações" value={preferences.motion === 'reduced' ? 'Reduzidas' : 'Suaves'} />
-        </div>
-      </section>
-      <section className="settings-v2__panel"><h2>Neste dispositivo</h2>
-        <div className="settings-v2__autosave">
-          <span className="settings-v2__row-icon" data-icon-tone="green"><SettingsIcon name="check" /></span>
-          <div><h3>Salvo automaticamente</h3><p>As preferências ficam neste navegador.</p></div>
-        </div>
-      </section>
-    </div>
-    <section className="settings-v2__panel"><h2>Privacidade da conta</h2>
+    <section className="settings-v2__panel settings-v2__grupo"><h2>Aparência</h2>
+      <div className="settings-v2__rows">
+        <PreferenceRow id="tema" icon="theme" label="Tema" value={preferences.theme === 'dark' ? 'Escuro' : 'Claro'} />
+        <PreferenceRow id="espacamento" icon="spacing" tone="purple" label="Espaçamento" value={preferences.density === 'compact' ? 'Compacto' : 'Espaçoso'} />
+        <PreferenceRow id="animacoes" icon="motion" tone="green" label="Animações" value={preferences.motion === 'reduced' ? 'Reduzidas' : 'Suaves'} />
+      </div>
+      <p className="settings-v2__small">Salvo automaticamente neste aparelho.</p>
+    </section>
+    <section className="settings-v2__panel settings-v2__grupo"><h2>Conta e privacidade</h2>
       <div className="settings-v2__rows">
         <PreferenceRow id="meus-dados" icon="user" label="Meus dados" />
+        <PreferenceRow id="bloqueios" icon="lock" tone="neutral" label="Contas bloqueadas" />
         <PreferenceRow id="exclusao" icon={isAdmin ? 'lock' : 'trash'} tone="neutral" label="Exclusão da conta"
           value={isAdmin ? 'Protegida no ADM' : undefined} />
       </div>
     </section>
+    <button className="settings-v2__button settings-v2__restaurar" onClick={onRestore} type="button"><SettingsIcon name="reset" size={17} />Restaurar padrão</button>
   </>;
 }
 
@@ -141,7 +138,7 @@ function PreferenceChoices({ groupId, heading, description, options, value, onCh
           {preview ? preview(option.value) : <span className="settings-v2__choice-icon"><SettingsIcon name={option.icon} size={24} /></span>}
           <span className="settings-v2__choice-text">
             <span className="settings-v2__choice-label"><strong>{option.label}</strong>
-              {option.pro ? <span className="settings-v2__badge">Pro</span> : null}
+              {option.pro && !hidesPlans() ? <span className="settings-v2__badge">Pro</span> : null}
               {selected ? <span className="settings-v2__badge settings-v2__badge--selected"><SettingsIcon name="check" size={14} />Selecionado</span> : null}
             </span>
             <span>{option.detail}</span>
@@ -151,7 +148,7 @@ function PreferenceChoices({ groupId, heading, description, options, value, onCh
     </div>
     <SettingsNote>{note}
       {checkingPlan ? ' Verificando seu plano…' : null}
-      {groupId === 'espacamento' && !compactAllowed && !checkingPlan ? <> <Link to="/subscription">{planLinkLabel('Ver plano Pro')}</Link></> : null}
+      {groupId === 'espacamento' && !compactAllowed && !checkingPlan && !hidesPlans() ? <> <Link to="/subscription">{planLinkLabel('Ver plano Pro')}</Link></> : null}
     </SettingsNote>
   </section>;
 }
@@ -255,7 +252,9 @@ export default function Settings() {
 
     const accepted = await confirm({
       title: 'Excluir conta definitivamente?',
-      message: 'A conta, o perfil, os pedidos e os dados vinculados serão removidos. Uma assinatura recorrente ativa será cancelada. Esta ação não pode ser desfeita.',
+      message: hidesPlans()
+        ? 'A conta, o perfil, os pedidos e os dados vinculados serão removidos. Esta ação não pode ser desfeita.'
+        : 'A conta, o perfil, os pedidos e os dados vinculados serão removidos. Uma assinatura recorrente ativa será cancelada. Esta ação não pode ser desfeita.',
       confirmText: 'Excluir minha conta',
       cancelText: 'Manter minha conta',
       tone: 'danger',
@@ -288,22 +287,23 @@ export default function Settings() {
     }
   };
 
-  return <section className="settings-v2">
-    <header className="settings-v2__heading">
-      <div><h1>Configurações</h1><p>Preferências do dispositivo e dados da sua conta.</p></div>
-      {tab === 'geral' ? <button className="settings-v2__button" onClick={restore} type="button"><SettingsIcon name="reset" size={17} />Restaurar padrão</button> : null}
+  return <section className="settings-v2" data-aba={tab}>
+    {tab !== 'geral' ? <Link className="settings-v2__voltar" to="/settings"><SettingsIcon name="arrow" size={17} />Configurações</Link> : null}
+    <header className="settings-v2__heading" data-aba={tab}>
+      <div><h1>Configurações</h1><p>Aparência do painel neste aparelho e dados da sua conta.</p></div>
     </header>
     <SettingsTabs active={tab} />
     <div className="settings-v2__content">
-      {tab === 'geral' ? <GeneralSettings preferences={preferences} isAdmin={isAdmin} /> : null}
+      {tab === 'geral' ? <GeneralSettings preferences={preferences} isAdmin={isAdmin} onRestore={restore} /> : null}
       {tab === 'tema' ? <PreferenceChoices key={tab} groupId="tema" heading="Tema do painel"
         description="Escolha como o painel aparece neste dispositivo." options={themeOptions} value={preferences.theme}
         onChange={(value) => selectPreference('theme', value)} preview={(value) => <ThemePreview theme={value} />}
         note="Salvo automaticamente neste dispositivo." /> : null}
       {tab === 'espacamento' ? <PreferenceChoices key={tab} groupId="espacamento" heading="Espaçamento do painel"
-        description="Escolha quanto espaço deixar entre os itens." options={densityOptions} value={preferences.density}
+        description="Escolha quanto espaço deixar entre os itens." options={hidesPlans() && !isPro ? densityOptions.filter((option) => !option.pro) : densityOptions} value={preferences.density}
         onChange={(value) => selectPreference('density', value)} preview={(value) => <DensityPreview density={value} />}
-        note="O modo compacto está disponível no plano Pro." compactAllowed={isPro} checkingPlan={planLoading} /> : null}
+        note={hidesPlans() ? 'Salvo automaticamente neste dispositivo.' : 'O modo compacto está disponível no plano Pro.'}
+        compactAllowed={isPro} checkingPlan={planLoading && !hidesPlans()} /> : null}
       {tab === 'animacoes' ? <PreferenceChoices key={tab} groupId="animacoes" heading="Movimento do painel"
         description="Escolha como os elementos se movem na tela." options={motionOptions} value={preferences.motion}
         onChange={(value) => selectPreference('motion', value)} note="A preferência vale neste dispositivo." /> : null}

@@ -1,0 +1,414 @@
+/* Assinatura (07/12/2026). Base em styles/telas.css. Referencia: paginas de planos do Jobber e do Joist
+   (nome, uma frase, preco grande, uma acao, lista com visto simples). Sem orbitas, brilho nem degrade. */
+html:root body .pl-pagina {
+  max-width: 880px;
+}
+
+html:root body .pl-pagina .pl-sobre {
+  margin-bottom: 4px;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+  color: var(--rd-accent-text);
+}
+
+html:root body .pl-pagina .tl-titulo span {
+  display: block;
+  color: inherit;
+  font: inherit;
+}
+
+html:root body .pl-pagina .tl-sub {
+  max-width: 56ch;
+}
+
+/* Plano de agora: uma linha no cabecalho (o cartao proprio repetia o "Plano atual" do cartao do plano) */
+html:root body .pl-pagina .pl-atual {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin-top: 12px;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--rd-text);
+}
+
+html:root body .pl-pagina .pl-atual strong {
+  font-weight: 600;
+}
+
+/* Planos */
+html:root body .pl-pagina .pl-planos {
+  display: grid;
+  gap: 16px;
+  align-items: start;
+}
+
+html:root body .pl-pagina .pl-plano {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+  padding: 20px;
+}
+
+html:root body .pl-pagina .pl-plano--pro {
+  box-shadow: 0 0 0 2px var(--rd-accent), var(--rd-shadow);
+}
+
+html:root body .pl-pagina .pl-plano-topo {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+html:root body .pl-pagina .pl-plano-nome {
+  font-family: var(--fonte-ui);
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 700;
+  color: var(--rd-text);
+}
+
+html:root body .pl-pagina .pl-etiqueta {
+  flex: none;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--rd-tag-bg);
+  color: var(--rd-tag);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+}
+
+html:root body .pl-pagina .pl-etiqueta--destaque {
+  background: var(--rd-accent-soft);
+  color: var(--rd-accent-text);
+}
+
+html:root body .pl-pagina .pl-preco {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+html:root body .pl-pagina .pl-preco strong {
+  font-family: var(--fonte-ui);
+  font-size: 36px;
+  line-height: 40px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--rd-text);
+  font-variant-numeric: tabular-nums;
+}
+
+html:root body .pl-pagina .pl-preco span {
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--rd-muted);
+}
+
+html:root body .pl-pagina .pl-descricao {
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--rd-muted);
+}
+
+html:root body .pl-pagina .pl-acao {
+  display: grid;
+  gap: 8px;
+}
+
+html:root body .pl-pagina .pl-meios {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0;
+  text-align: center;
+}
+
+html:root body .pl-pagina .pl-meios span + span::before {
+  content: '·';
+  margin: 0 6px;
+}
+
+html:root body .pl-pagina .pl-perfil {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  color: var(--rd-accent-text);
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+html:root body .pl-pagina .pl-itens {
+  display: grid;
+  gap: 12px;
+  padding-top: 16px;
+  border-top: 1px solid var(--rd-border);
+}
+
+html:root body .pl-pagina .pl-itens li {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--rd-text);
+}
+
+html:root body .pl-pagina .pl-itens .tl-icone {
+  margin-top: 2px;
+  color: var(--rd-success);
+}
+
+/* Uso do plano */
+html:root body .pl-pagina .pl-uso {
+  display: grid;
+  gap: 16px;
+}
+
+html:root body .pl-pagina .pl-uso-topo {
+  display: grid;
+  gap: 4px;
+}
+
+html:root body .pl-pagina .pl-uso-lista {
+  display: grid;
+  gap: 16px;
+}
+
+html:root body .pl-pagina .pl-uso-item {
+  display: grid;
+  gap: 8px;
+}
+
+html:root body .pl-pagina .pl-uso-linha {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--rd-text);
+}
+
+html:root body .pl-pagina .pl-uso-linha strong {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+html:root body .pl-pagina .pl-uso-linha small {
+  font-size: 15px;
+  font-weight: 400;
+  color: var(--rd-muted);
+}
+
+html:root body .pl-pagina .pl-uso-trilho {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--rd-tag-bg);
+  overflow: hidden;
+}
+
+html:root body .pl-pagina .pl-uso-trilho i {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--rd-accent);
+}
+
+html:root body .pl-pagina .pl-uso-item[data-limite='sim'] .pl-uso-trilho i {
+  background: var(--rd-warning);
+}
+
+html:root body .pl-pagina .pl-ativo {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+html:root body .pl-pagina .pl-ativo > .tl-icone {
+  color: var(--rd-success);
+}
+
+html:root body .pl-pagina .pl-ativo strong {
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: 600;
+}
+
+html:root body .pl-pagina .pl-ativo p {
+  color: var(--rd-muted);
+}
+
+html:root body .pl-pagina .pl-erro {
+  justify-items: start;
+  text-align: left;
+  padding: 16px;
+}
+
+html:root body .pl-pagina .pl-garantias {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 16px;
+  padding: 0 4px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--rd-muted);
+}
+
+html:root body .pl-pagina .pl-garantias span {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+}
+
+html:root body .pl-pagina .pl-garantias .tl-icone {
+  margin-top: 1px;
+}
+
+@media (min-width: 900px) {
+  html:root body .pl-pagina .pl-planos {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: stretch;
+  }
+
+  html:root body .pl-pagina .pl-plano {
+    padding: 24px;
+  }
+
+  html:root body .pl-pagina .pl-uso-lista {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 20px 32px;
+  }
+
+  html:root body .pl-pagina .pl-garantias {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* Rodada 3 (07/12/2026): primeiro o que e seu (plano e uso), depois a oferta (Pro, com a unica acao),
+   por ultimo o Gratis em cartao quieto. Referencia: pagina de planos do YouTube Premium
+   (nome, preco em uma linha, frase curta, uma acao por cartao). */
+html:root body .pl-pagina .pl-uso-lista {
+  gap: 14px;
+}
+
+html:root body .pl-pagina .pl-uso-item {
+  gap: 6px;
+}
+
+html:root body .pl-pagina .pl-uso-trilho {
+  height: 6px;
+}
+
+html:root body .pl-pagina .pl-plano--gratis {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--rd-border);
+}
+
+html:root body .pl-pagina .pl-plano--gratis .pl-preco strong {
+  font-size: 28px;
+  line-height: 32px;
+}
+
+/* Rodada 1 do lote 1: mesma margem interna dos outros cartoes (16) e garantias em uma linha corrida. */
+html:root body .pl-pagina .pl-plano {
+  padding: 16px;
+}
+
+html:root body .pl-pagina .pl-garantias {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  padding: 0 4px;
+}
+
+html:root body .pl-pagina .pl-garantias span {
+  align-items: center;
+}
+
+@media (min-width: 900px) {
+  html:root body .pl-pagina .pl-plano {
+    padding: 24px;
+  }
+}
+
+/* Rodada 2 do lote 1: garantias como letra miuda em linha corrida, separadas por ponto (em 360 px a grade ficava torta). */
+html:root body .pl-pagina .pl-garantias {
+  display: block;
+  padding: 0 4px;
+  text-align: center;
+}
+
+html:root body .pl-pagina .pl-garantias span {
+  display: inline;
+}
+
+html:root body .pl-pagina .pl-garantias .tl-icone {
+  display: none;
+}
+
+html:root body .pl-pagina .pl-garantias span + span::before {
+  content: ' · ';
+}
+
+/* Acertos pos-lote 1: tres garantias com icone em uma linha, lista do Gratis recolhida, aviso de uso que pode quebrar linha. */
+html:root body .pl-pagina .pl-garantias {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 16px;
+  text-align: left;
+}
+
+html:root body .pl-pagina .pl-garantias span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+html:root body .pl-pagina .pl-garantias .tl-icone {
+  display: block;
+  margin: 0;
+  color: var(--rd-success);
+}
+
+html:root body .pl-pagina .pl-garantias span + span::before {
+  content: none;
+}
+
+html:root body .pl-pagina .pl-plano--gratis {
+  gap: 12px;
+}
+
+html:root body .pl-pagina .pl-plano--gratis .pl-descricao {
+  display: none;
+}
+
+html:root body .pl-pagina .pl-inclui {
+  border-top: 1px solid var(--rd-border);
+}
+
+html:root body .pl-pagina .pl-inclui > summary {
+  min-height: 48px;
+  padding: 8px 0 0;
+}
+
+html:root body .pl-pagina .pl-inclui .pl-itens {
+  padding-top: 8px;
+  border-top: 0;
+}
+
+html:root body .pl-pagina .pl-uso-aviso {
+  align-items: flex-start;
+  white-space: normal;
+}

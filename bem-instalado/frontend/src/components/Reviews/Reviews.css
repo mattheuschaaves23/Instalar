@@ -1,0 +1,384 @@
+/* Avaliacoes (07/12/2026). Base em styles/telas.css. Referencias: resumo de nota do GetNinjas e barras do Parafuzo. */
+html:root body .av-pagina {
+  max-width: 760px;
+}
+
+html:root body .av-pagina .av-topo {
+  display: grid;
+  gap: 16px;
+}
+
+html:root body .av-pagina .av-resumo {
+  display: grid;
+  gap: 16px;
+}
+
+html:root body .av-pagina .av-nota {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+html:root body .av-pagina .av-nota-valor {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  white-space: nowrap;
+  font-size: 17px;
+  line-height: 24px;
+  color: var(--rd-muted);
+}
+
+html:root body .av-pagina .av-nota-valor strong {
+  font-family: var(--fonte-ui);
+  font-size: 48px;
+  line-height: 48px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--rd-text);
+  font-variant-numeric: tabular-nums;
+}
+
+html:root body .av-pagina .av-nota-lado {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+html:root body .av-pagina .av-nota-rotulo {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--rd-muted);
+}
+
+html:root body .av-pagina .av-estrelas {
+  display: inline-flex;
+  gap: 2px;
+  line-height: 0;
+}
+
+html:root body .av-pagina .av-estrelas svg {
+  display: block;
+  flex: none;
+}
+
+html:root body .av-pagina .av-estrela-fundo {
+  fill: var(--rd-border);
+  stroke: none;
+}
+
+html:root body .av-pagina .av-estrela-cheia {
+  fill: var(--rd-accent);
+  stroke: none;
+}
+
+/* Barras por nota (so no Pro, como ja era) */
+html:root body .av-pagina .av-barras {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+
+html:root body .av-pagina .av-barra {
+  display: grid;
+  grid-template-columns: 12px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--rd-muted);
+}
+
+html:root body .av-pagina .av-barra dt {
+  font-weight: 600;
+  color: var(--rd-text);
+}
+
+html:root body .av-pagina .av-barra dd {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 28px;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+}
+
+html:root body .av-pagina .av-barra-trilho {
+  display: block;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--rd-tag-bg);
+  overflow: hidden;
+}
+
+html:root body .av-pagina .av-barra-trilho i {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--rd-accent);
+}
+
+html:root body .av-pagina .av-barra-total {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+html:root body .av-pagina .av-resumo-linhas {
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--rd-muted);
+}
+
+/* Meses (Pro) */
+html:root body .av-pagina .av-meses-grafico {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 8px;
+  align-items: end;
+  height: 148px;
+  margin-top: 16px;
+}
+
+html:root body .av-pagina .av-mes {
+  display: grid;
+  grid-template-rows: 18px minmax(0, 1fr) 18px;
+  justify-items: center;
+  gap: 4px;
+  height: 100%;
+  font-size: 13px;
+  line-height: 18px;
+}
+
+html:root body .av-pagina .av-mes strong {
+  font-weight: 600;
+  color: var(--rd-text);
+}
+
+html:root body .av-pagina .av-mes small {
+  font-size: 13px;
+  color: var(--rd-muted);
+}
+
+html:root body .av-pagina .av-mes-trilho {
+  display: flex;
+  align-items: flex-end;
+  width: 100%;
+  max-width: 40px;
+  height: 100%;
+}
+
+html:root body .av-pagina .av-mes-trilho i {
+  display: block;
+  width: 100%;
+  border-radius: 6px 6px 2px 2px;
+  background: var(--rd-accent);
+}
+
+/* Lista */
+html:root body .av-pagina .av-historico {
+  display: grid;
+  gap: 12px;
+}
+
+html:root body .av-pagina .av-historico-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+}
+
+html:root body .av-pagina .av-filtros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+html:root body .av-pagina .av-filtros .tl-botao[aria-pressed='true'] {
+  background: var(--rd-text);
+  border-color: var(--rd-text);
+  color: var(--rd-surface);
+}
+
+html:root body .av-pagina .av-lista {
+  display: grid;
+  gap: 12px;
+}
+
+html:root body .av-pagina .av-item {
+  display: grid;
+  gap: 8px;
+}
+
+html:root body .av-pagina .av-resumo {
+  padding-bottom: 8px;
+}
+
+html:root body .av-pagina .av-perfil {
+  border-top: 1px solid var(--rd-border);
+}
+
+html:root body .av-pagina .av-perfil-icone {
+  color: var(--rd-muted);
+}
+
+html:root body .av-pagina .av-item-topo {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+html:root body .av-pagina .av-item-nome {
+  min-width: 0;
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: 600;
+  color: var(--rd-text);
+  overflow-wrap: anywhere;
+}
+
+html:root body .av-pagina .av-item-topo time {
+  flex: none;
+}
+
+html:root body .av-pagina .av-item-nota {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+html:root body .av-pagina .av-item-texto {
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--rd-text);
+  overflow-wrap: anywhere;
+}
+
+html:root body .av-pagina .av-item-texto.is-vazio {
+  color: var(--rd-muted);
+}
+
+/* Denunciar e bloquear: atras de "..." */
+html:root body .av-pagina .av-item-quem {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+html:root body .av-pagina .av-mais {
+  position: relative;
+  flex: none;
+  margin: -10px -12px -10px 0;
+}
+
+html:root body .av-pagina .av-menu {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 4px);
+  right: 0;
+  min-width: 200px;
+  padding: 8px;
+  border-radius: 12px;
+  background: var(--rd-surface);
+  box-shadow: 0 0 0 1px var(--rd-border), 0 12px 32px rgba(22, 21, 19, 0.16);
+}
+
+html:root body .av-pagina .av-menu[hidden] {
+  display: none;
+}
+
+html:root body .av-pagina .av-menu .ip-ms-actions {
+  display: grid;
+  gap: 0;
+  justify-items: stretch;
+}
+
+html:root body .av-pagina .av-menu .ip-ms-buttons {
+  display: grid;
+  gap: 0;
+}
+
+html:root body .av-pagina .av-menu .ip-ms-button--quiet {
+  justify-content: flex-start;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--rd-text);
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 400;
+  text-decoration: none;
+}
+
+html:root body .av-pagina .av-menu .ip-ms-button--quiet:hover {
+  background: var(--rd-surface-2);
+}
+
+html:root body .av-pagina .av-menu .ip-ms-feedback {
+  padding: 8px 12px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--rd-success);
+}
+
+@media (min-width: 900px) {
+  html:root body .av-pagina {
+    max-width: 1080px;
+    grid-template-columns: 340px minmax(0, 1fr);
+    column-gap: 32px;
+    align-items: start;
+  }
+
+  html:root body .av-pagina > * { grid-column: 1 / -1; }
+  html:root body .av-pagina > .av-topo { grid-column: 1; position: sticky; top: 88px; }
+  html:root body .av-pagina > .av-historico { grid-column: 2; }
+  html:root body .av-pagina > .tl-plano-linha { grid-column: 2; }
+}
+
+/* Rodada 3 (07/12/2026): lista unica com divisoria, como nas avaliacoes da Google Play e do Airbnb:
+   avatar + nome + menu; estrelas e data na mesma linha; texto. */
+html:root body .av-pagina .av-lista {
+  gap: 0;
+  padding: 0 16px;
+}
+
+html:root body .av-pagina .av-item {
+  gap: 8px;
+  padding: 16px 0;
+  border-top: 1px solid var(--rd-border);
+}
+
+html:root body .av-pagina .av-item:first-child {
+  border-top: 0;
+}
+
+html:root body .av-pagina .av-item-topo {
+  align-items: center;
+}
+
+html:root body .av-pagina .av-item-quem {
+  flex: 1;
+  gap: 0;
+}
+
+html:root body .av-pagina .av-item-nome {
+  font-size: 15px;
+  line-height: 20px;
+}
+
+html:root body .av-pagina .av-item-topo .av-mais {
+  margin: -4px -10px -4px 0;
+}
+
+/* Estrela parcial (ex.: 4,8): o fundo da estrela precisa aparecer para a fracao ler como "quase cheia", nao como estrela cortada. */
+html:root body .av-pagina .av-estrela-fundo {
+  fill: var(--rd-accent-soft);
+  stroke: var(--rd-accent);
+  stroke-width: 1.25;
+  stroke-linejoin: round;
+}

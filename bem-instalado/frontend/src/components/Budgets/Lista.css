@@ -1,0 +1,552 @@
+/* Lista de orcamentos (07/12/2026). Base em styles/telas.css.
+   Referencias: lista do Invoice Fly (nome e numero a esquerda, valor e situacao a direita, titulo do mes),
+   "Filtrar" e "Ordenar" do GetNinjas e o cartao com uma acao e "..." do Jobber. */
+html:root body .ol-pagina {
+  max-width: 1080px;
+  gap: 16px;
+}
+
+html:root body .ol-pagina .ol-resumo {
+  display: grid;
+  gap: 12px;
+}
+
+/* Resumo dos tres meses: cabe inteiro na largura, nada cortado */
+html:root body .ol-pagina .ol-meses {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0;
+  padding: 4px;
+  min-height: 88px;
+}
+
+html:root body .ol-pagina .ol-meses.is-skeleton {
+  gap: 8px;
+  padding: 12px;
+}
+
+html:root body .ol-pagina .ol-meses.is-skeleton .tl-osso {
+  height: 64px;
+}
+
+html:root body .ol-pagina .ol-meses > li {
+  display: flex;
+  min-width: 0;
+}
+
+html:root body .ol-pagina .ol-meses > li + li {
+  border-left: 1px solid var(--rd-border);
+}
+
+html:root body .ol-pagina .ol-mes {
+  appearance: none;
+  flex: 1;
+  display: grid;
+  align-content: center;
+  gap: 2px;
+  min-width: 0;
+  min-height: 80px;
+  margin: 0 2px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--rd-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+html:root body .ol-pagina .ol-mes:hover {
+  background: var(--rd-surface-2);
+}
+
+html:root body .ol-pagina .ol-mes[aria-pressed='true'] {
+  background: var(--rd-accent-soft);
+  box-shadow: inset 0 0 0 1.5px var(--rd-accent);
+}
+
+html:root body .ol-pagina .ol-mes-nome {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--rd-muted);
+}
+
+html:root body .ol-pagina .ol-mes-total {
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+html:root body .ol-pagina .ol-mes-detalhe {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--rd-muted);
+}
+
+html:root body .ol-pagina .ol-mes-aprovado {
+  display: none;
+}
+
+/* Busca + Filtrar + Ordenar */
+html:root body .ol-pagina .ol-ferramentas {
+  display: grid;
+  gap: 8px;
+}
+
+html:root body .ol-pagina .ol-busca {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 1px solid var(--rd-border-input);
+  border-radius: 12px;
+  background: var(--rd-surface);
+  color: var(--rd-muted);
+}
+
+html:root body .ol-pagina .ol-busca:focus-within {
+  outline: 2px solid var(--rd-accent-text);
+  outline-offset: 2px;
+}
+
+html:root body .ol-pagina .ol-busca input {
+  flex: 1;
+  min-width: 0;
+  height: 46px;
+  padding: 0;
+  border: 0 !important;
+  outline: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--rd-text);
+  font: inherit;
+  font-size: 16px;
+}
+
+html:root body .ol-pagina .ol-busca input::placeholder {
+  color: var(--rd-muted);
+  opacity: 1;
+}
+
+html:root body .ol-pagina .ol-ferramentas-botoes {
+  display: flex;
+  gap: 8px;
+}
+
+html:root body .ol-pagina .ol-contador {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--rd-text);
+  color: var(--rd-surface);
+  font-size: 12px;
+  line-height: 1;
+  font-weight: 700;
+}
+
+html:root body .ol-pagina .ol-ordenar {
+  position: relative;
+}
+
+html:root body .ol-pagina .ol-ordenar select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  border: 0 !important;
+  opacity: 0;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+html:root body .ol-pagina .ol-ordenar:focus-within {
+  outline: 2px solid var(--rd-accent-text);
+  outline-offset: 2px;
+}
+
+html:root body .ol-pagina .ol-ferramentas[data-filters='closed'] .ol-filtros {
+  display: none;
+}
+
+html:root body .ol-pagina .ol-filtros {
+  display: grid;
+  gap: 16px;
+}
+
+html:root body .ol-pagina .ol-filtro {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+html:root body .ol-pagina .ol-filtro-rotulo {
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+  color: var(--rd-text);
+}
+
+html:root body .ol-pagina .ol-situacoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+html:root body .ol-pagina .ol-situacoes .tl-botao {
+  font-weight: 400;
+  border-color: var(--rd-border);
+}
+
+html:root body .ol-pagina .ol-situacoes .tl-botao[aria-pressed='true'] {
+  background: var(--rd-text);
+  border-color: var(--rd-text);
+  color: var(--rd-surface);
+  font-weight: 600;
+}
+
+html:root body .ol-pagina .ol-situacao-total {
+  color: var(--rd-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+html:root body .ol-pagina .ol-situacoes .tl-botao[aria-pressed='true'] .ol-situacao-total {
+  color: inherit;
+  opacity: 0.8;
+}
+
+html:root body .ol-pagina .ol-select {
+  position: relative;
+  display: block;
+}
+
+html:root body .ol-pagina .ol-select select,
+html:root body .ol-pagina .ol-periodo input {
+  appearance: none;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 40px 0 14px;
+  border: 1px solid var(--rd-border-input);
+  border-radius: 12px;
+  background: var(--rd-surface);
+  color: var(--rd-text);
+  font: inherit;
+  font-size: 16px;
+}
+
+html:root body .ol-pagina .ol-periodo input {
+  padding-right: 10px;
+}
+
+html:root body .ol-pagina .ol-select .tl-icone {
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--rd-muted);
+  pointer-events: none;
+}
+
+html:root body .ol-pagina .ol-periodo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+html:root body .ol-pagina .ol-periodo-erro {
+  grid-column: 1 / -1;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--rd-danger);
+}
+
+html:root body .ol-pagina .ol-ativos {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--rd-muted);
+}
+
+html:root body .ol-pagina .ol-limpar {
+  appearance: none;
+  min-height: 44px;
+  padding: 0 8px;
+  border: 0;
+  background: none;
+  color: var(--rd-accent-text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+/* Grupos por mes e cartoes */
+html:root body .ol-pagina .ol-corpo {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  align-content: start;
+}
+
+html:root body .ol-pagina .ol-grupos {
+  display: grid;
+  gap: 24px;
+}
+
+html:root body .ol-pagina .ol-grupo {
+  display: grid;
+  gap: 8px;
+}
+
+html:root body .ol-pagina .ol-grupo-titulo {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 4px;
+  font-family: var(--fonte-ui);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+  color: var(--rd-muted);
+}
+
+html:root body .ol-pagina .ol-grupo-total {
+  font-variant-numeric: tabular-nums;
+}
+
+html:root body .ol-pagina .ol-lista {
+  display: grid;
+  gap: 12px;
+}
+
+html:root body .ol-pagina .ol-item {
+  display: grid;
+  gap: 4px;
+}
+
+html:root body .ol-pagina .ol-item-topo,
+html:root body .ol-pagina .ol-item-meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+html:root body .ol-pagina .ol-cliente {
+  min-width: 0;
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: 600;
+  color: var(--rd-text);
+  overflow-wrap: anywhere;
+}
+
+html:root body .ol-pagina .ol-cliente-dados {
+  display: grid;
+  justify-items: start;
+  min-width: 0;
+  gap: 2px;
+}
+
+html:root body .ol-pagina .ol-cadastro {
+  max-width: 100%;
+  white-space: normal;
+}
+
+html:root body .ol-pagina .ol-valor {
+  flex: none;
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: 700;
+  color: var(--rd-text);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+html:root body .ol-pagina .ol-item-meta {
+  align-items: center;
+}
+
+html:root body .ol-pagina .ol-item-acoes {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+html:root body .ol-pagina .ol-item-acoes > .tl-botao:first-child {
+  flex: 0 1 auto;
+}
+
+html:root body .ol-pagina .ol-encerrado {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+html:root body .ol-pagina .ol-mais {
+  position: relative;
+  margin-left: auto;
+  margin-right: -8px;
+}
+
+html:root body .ol-pagina .ol-menu {
+  position: absolute;
+  z-index: 30;
+  right: 0;
+  top: calc(100% + 4px);
+  display: grid;
+  width: 248px;
+  max-height: var(--budget-menu-max-height, 320px);
+  overflow-y: auto;
+  padding: 8px;
+  border-radius: 12px;
+  background: var(--rd-surface);
+  box-shadow: 0 0 0 1px var(--rd-border), 0 12px 32px rgba(22, 21, 19, 0.16);
+}
+
+html:root body .ol-pagina .ol-menu[data-open-up='true'] {
+  top: auto;
+  bottom: calc(100% + 4px);
+}
+
+html:root body .ol-pagina .ol-menu > :is(a, button),
+html:root body .ol-pagina .ol-menu summary {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--rd-text);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 400;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  list-style: none;
+}
+
+html:root body .ol-pagina .ol-menu summary::-webkit-details-marker {
+  display: none;
+}
+
+html:root body .ol-pagina .ol-menu > :is(a, button):hover,
+html:root body .ol-pagina .ol-menu summary:hover {
+  background: var(--rd-surface-2);
+}
+
+html:root body .ol-pagina .ol-menu > button[disabled] {
+  opacity: 0.5;
+}
+
+html:root body .ol-pagina .ol-menu-detalhes > div {
+  display: grid;
+  gap: 4px;
+  padding: 4px 12px 12px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--rd-muted);
+}
+
+html:root body .ol-pagina .ol-menu-cliente {
+  font-weight: 600;
+  color: var(--rd-text);
+}
+
+html:root body .ol-pagina .ol-rodape p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 4px;
+}
+
+@media (min-width: 900px) {
+  html:root body .ol-pagina {
+    grid-template-columns: minmax(0, 1fr) 320px;
+    grid-template-areas: 'cab cab' 'ferr lado' 'corpo lado';
+    grid-template-rows: auto auto 1fr;
+    column-gap: 32px;
+  }
+
+  html:root body .ol-pagina .ol-cabecalho { grid-area: cab; }
+  html:root body .ol-pagina .ol-ferramentas { grid-area: ferr; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+  html:root body .ol-pagina .ol-filtros,
+  html:root body .ol-pagina .ol-ativos { grid-column: 1 / -1; }
+  html:root body .ol-pagina .ol-corpo { grid-area: corpo; }
+
+  html:root body .ol-pagina .ol-resumo {
+    grid-area: lado;
+    align-self: start;
+    position: sticky;
+    top: 88px;
+  }
+
+  html:root body .ol-pagina .ol-meses {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 8px;
+  }
+
+  html:root body .ol-pagina .ol-meses > li + li {
+    border-left: 0;
+    border-top: 1px solid var(--rd-border);
+  }
+
+  html:root body .ol-pagina .ol-mes {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: 'nome total' 'detalhe detalhe';
+    align-items: baseline;
+    min-height: 64px;
+    margin: 2px 0;
+    padding: 8px 12px;
+  }
+
+  html:root body .ol-pagina .ol-mes-nome { grid-area: nome; font-size: 15px; color: var(--rd-text); }
+  html:root body .ol-pagina .ol-mes-total { grid-area: total; }
+  html:root body .ol-pagina .ol-mes-detalhe { grid-area: detalhe; font-size: 13px; line-height: 18px; }
+  html:root body .ol-pagina .ol-mes-aprovado { display: inline; }
+
+  html:root body .ol-pagina .ol-filtros {
+    grid-template-columns: minmax(0, 1fr) 240px;
+    align-items: start;
+  }
+
+  html:root body .ol-pagina .ol-periodo { grid-column: 1 / -1; max-width: 420px; }
+}
+
+html:root body .ol-pagina .ol-cabecalho {
+  align-items: center;
+}
+
+html:root body .ol-pagina .ol-cabecalho .tl-acoes {
+  margin-right: -8px;
+}
+
+/* 320 a 359 px: as tres celulas do resumo ficam com menos respiro lateral para "orcamentos" caber inteiro. */
+@media (max-width: 359px) {
+  html:root body .ol-pagina .ol-mes {
+    align-content: start;
+    padding-inline: 8px;
+  }
+}

@@ -1,12 +1,27 @@
 import { Browser } from '@capacitor/browser';
 import { Capacitor } from '@capacitor/core';
 import api from './api';
+import { refreshCsrfToken } from './csrf';
 import { getNativeStorePlatform } from '../utils/nativePlatform';
 
 const IS_INSTALLER_APP = process.env.REACT_APP_INSTALLER_APP === 'true';
 
 export async function loginRequest(payload) {
-  const response = await api.post('/auth/login', { ...payload, platform: getNativeStorePlatform() }, { timeout: 45000 });
+  const platform = getNativeStorePlatform();
+  const submit = () => api.post('/auth/login', { ...payload, platform }, { timeout: 45000 });
+  let response;
+  try {
+    response = await submit();
+  } catch (error) {
+    const sessionProtectionRejected = platform === 'web' &&
+      error.response?.status === 403 && error.response?.data?.code === 'CSRF_INVALID';
+    // O servidor recusou antes de validar as credenciais. Renova os tokens e repete uma vez.
+    if (!sessionProtectionRejected || !await refreshCsrfToken()) throw error;
+    response = await submit();
+  }
+  if (!response.data?.user || typeof response.data.user !== 'object' || Array.isArray(response.data.user)) {
+    throw Object.assign(new Error('Resposta inesperada do serviço de login.'), { code: 'AUTH_UNEXPECTED_RESPONSE' });
+  }
   return response.data;
 }
 

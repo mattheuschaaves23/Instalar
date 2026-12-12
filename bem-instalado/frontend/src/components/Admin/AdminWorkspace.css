@@ -1,14 +1,14 @@
 .ip-admin {
-  --adm-bg: #eff5fb;
+  --adm-bg: #f7f4ef;
   --adm-paper: #fff;
-  --adm-ink: #11223a;
-  --adm-muted: #4d6078;
-  --adm-line: #cbd9e8;
-  --adm-head: #e2edf8;
-  --adm-selected: #e4effd;
-  --adm-blue: #0958ab;
-  --adm-blue-hover: #064789;
-  --adm-link: #0755a8;
+  --adm-ink: #262119;
+  --adm-muted: #635e56;
+  --adm-line: #dbd7ce;
+  --adm-head: #f0ece3;
+  --adm-selected: #f2eee5;
+  --adm-blue: #795100;
+  --adm-blue-hover: #614100;
+  --adm-link: #764f00;
   --adm-danger: #a8242b;
   --adm-danger-bg: #fde8e7;
   --adm-success: #126136;
@@ -20,19 +20,19 @@
   min-height: 100dvh;
   background: var(--adm-bg);
   color: var(--adm-ink);
-  font: 15px/1.5 'Public Sans', 'Segoe UI', sans-serif;
+  font: 15px/1.5 var(--fonte-ui);
 }
 :root[data-site-theme="dark"] .ip-admin {
-  --adm-bg: #0c141f;
-  --adm-paper: #151f2e;
-  --adm-ink: #eef5ff;
-  --adm-muted: #b4c5dc;
-  --adm-line: #344962;
-  --adm-head: #202f44;
-  --adm-selected: #213b5a;
-  --adm-blue: #2167ae;
-  --adm-blue-hover: #195691;
-  --adm-link: #8bc2ff;
+  --adm-bg: #17140c;
+  --adm-paper: #231e16;
+  --adm-ink: #f7f4ed;
+  --adm-muted: #c7c3bb;
+  --adm-line: #554627;
+  --adm-head: #322d25;
+  --adm-selected: #4a3711;
+  --adm-blue: #885d08;
+  --adm-blue-hover: #734c00;
+  --adm-link: #dfb96b;
   --adm-danger: #ffc1bf;
   --adm-danger-bg: #4e2a34;
   --adm-success: #a8e9be;
@@ -236,4 +236,139 @@
   .ip-admin-table thead th { font-size: 12px; white-space: normal; }
   .ip-admin-table th, .ip-admin-table td { padding-inline: 4px; }
   .ip-admin-status { font-size: 11px; padding: 2px 5px; }
+}
+
+/* ===== Rodada 5 (07/12/2026): botoes no sistema do painel e tabelas em lista de cartoes no celular =====
+   Antes: botoes marrons e retangulares (raio 7) e tabelas de 4 a 5 colunas espremidas em 390 px
+   ("Erro" quebrava em duas linhas). Referencia: listas do Google Admin e do Stripe no celular
+   (cada registro vira um bloco com titulo e pares rotulo/valor). */
+html:root body .ip-admin .ip-admin-btn,
+html:root body .ip-admin .ip-admin-link {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--rd-border-input);
+  border-radius: 999px;
+  background: var(--rd-surface);
+  color: var(--rd-text);
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 600;
+}
+
+html:root body .ip-admin .ip-admin-btn.is-primary {
+  border-color: transparent;
+  background: var(--rd-accent);
+  color: var(--rd-on-accent);
+}
+
+html:root body .ip-admin .ip-admin-btn.is-primary:hover:not(:disabled) {
+  background: var(--rd-accent);
+  filter: brightness(0.96);
+}
+
+html:root body .ip-admin .ip-admin-btn.is-danger {
+  border-color: var(--rd-danger);
+  color: var(--rd-danger);
+}
+
+html:root body .ip-admin .ip-admin-btn:disabled {
+  opacity: 0.55;
+}
+
+html:root body .ip-admin .ip-admin-icon-btn {
+  min-width: 44px;
+  padding: 0;
+  border-radius: 50%;
+}
+
+html:root body .ip-admin .ip-admin-task-list .ip-admin-link {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--rd-accent-text);
+}
+
+@media (max-width: 720px) {
+  html:root body .ip-admin .ip-admin-table-card {
+    padding: 0;
+    overflow: visible;
+  }
+
+  html:root body .ip-admin .ip-admin-table,
+  html:root body .ip-admin .ip-admin-table :is(tbody, tr, th, td) {
+    display: block;
+    width: auto;
+  }
+
+  /* O cabecalho continua para leitor de tela; os rotulos visiveis vem de data-label em cada celula. */
+  html:root body .ip-admin .ip-admin-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  html:root body .ip-admin .ip-admin-table tbody tr {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 6px;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--rd-border);
+  }
+
+  html:root body .ip-admin .ip-admin-table tbody :is(th, td) {
+    padding: 0;
+    font-size: 15px;
+    line-height: 22px;
+    overflow-wrap: anywhere;
+  }
+
+  html:root body .ip-admin .ip-admin-table tbody th {
+    font-weight: 600;
+  }
+
+  html:root body .ip-admin .ip-admin-table tbody td {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    text-align: right;
+  }
+
+  html:root body .ip-admin .ip-admin-table tbody td::before {
+    content: attr(data-label);
+    flex: none;
+    color: var(--rd-muted);
+    font-size: 13px;
+    line-height: 18px;
+    text-align: left;
+  }
+
+  html:root body .ip-admin .ip-admin-table tbody td:empty {
+    display: none;
+  }
+
+  html:root body .ip-admin .ip-admin-table .ip-admin-row-button {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    min-height: 44px;
+    text-align: left;
+  }
+
+  html:root body .ip-admin .ip-admin-table-footer {
+    padding: 8px 16px 12px;
+  }
+
+  html:root body .ip-admin .ip-admin-toolbar :is(select, .ip-admin-btn) {
+    flex: 1 1 auto;
+  }
+}
+
+/* QA 10/12/2026: no celular o link "Voltar ao painel" (absoluto, 3 px de area) ficava por cima da marca "InstalarPro / Painel ADM". */
+@media (max-width: 880px) {
+  .ip-admin-brand { padding-right: 150px; }
+  .ip-admin-back { top: 6px; right: 8px; min-height: 44px; padding: 0 8px; font-size: 13px; }
 }

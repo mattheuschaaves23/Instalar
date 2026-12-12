@@ -31,6 +31,14 @@ describe('mensagens de falha no login', () => {
 
     expect(message).toContain('3 minutos');
   });
+
+  it('distingue login indisponível de uma rejeição de senha', () => {
+    expect(getAuthRequestErrorMessage({ response: { status: 503, data: {} } })).toBe(
+      'O serviço de login está temporariamente indisponível. Tente novamente em instantes.',
+    );
+    expect(getAuthRequestErrorMessage({ response: { status: 401, data: { error: 'Credenciais inválidas.' } } }))
+      .toBe('Credenciais inválidas.');
+  });
 });
 
 describe('armazenamento compatível com navegadores móveis', () => {

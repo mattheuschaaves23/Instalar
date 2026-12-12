@@ -1,13 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import { useSearchParams } from 'react-router';
 import AdminSupportView from './AdminSupportView';
 import api from '../../services/api';
 import { useAuth } from '../../contexts/AuthContext';
 import { useConfirm } from '../../contexts/ConfirmContext';
-import { formatDateTime, formatStatusLabel } from '../../utils/formatters';
-import DecoratingWallLoader from '../Layout/DecoratingWallLoader';
-import PageIntro from '../Layout/PageIntro';
+import SupportCentral from './SupportCentral';
 
 const IDEA_CATEGORY_LABEL = {
   feature: 'Nova funcionalidade',
@@ -124,10 +122,6 @@ export default function SupportChat() {
       messagesEndRef.current?.scrollIntoView?.({ block: 'end' });
     }
   }, [latestMessageId, selectedConversationId, adminTab, isAdmin]);
-  const pendingIdeas = useMemo(
-    () => ideas.filter((item) => ['new', 'reviewing'].includes(item.status)).length,
-    [ideas]
-  );
   const canSend = Boolean(selectedConversationId) && !loading && !loadingMessages && !conversationError
     && (!isAdmin || (!messageError && conversation?.id === selectedConversationId));
 
@@ -465,145 +459,19 @@ export default function SupportChat() {
     }}
   />;
 
+  const view = ['conversa', 'ideias'].includes(searchParams.get('ver')) ? searchParams.get('ver') : '';
   return (
-    <section className="page-shell space-y-7">
-      <PageIntro
-        eyebrow="Suporte para instaladores"
-        title="Suporte direto com o administrador"
-        description="Abra chamados no chat e envie ideias para melhorar o site. Nós acompanhamos tudo por aqui."
-        stats={[
-          { label: 'Mensagens', value: loading || conversationError ? '—' : `${messages.length}`, detail: 'Histórico do seu atendimento.' },
-          { label: 'Ideias enviadas', value: loadingIdeas || ideasError ? '—' : `${ideas.length}`, detail: `${pendingIdeas} em análise.` },
-        ]}
-      />
-
-      {conversationError ? <div className="lux-panel p-4" role="alert"><p>{conversationError}</p><button className="ghost-button mt-3" onClick={() => setLoadAttempt((attempt) => attempt + 1)} type="button">Tentar carregar conversa novamente</button></div> : null}
-
-        <div className="support-installer-shell">
-          <article className="lux-panel support-chat-panel p-4 sm:p-6">
-            <div className="border-b border-[var(--line)] pb-4">
-              <p className="eyebrow">Canal exclusivo do instalador</p>
-              <h2 className="mt-2 text-2xl font-semibold text-[var(--text)]">Dúvidas e suporte direto com o administrador</h2>
-              <p className="mt-2 text-sm text-[var(--muted)]">
-                Use este chat para pedir ajuda sobre operação, conta, pagamentos e funcionalidades.
-              </p>
-            </div>
-
-            <div className="support-message-list mt-4">
-              {loading ? <DecoratingWallLoader embedded phrase="Carregando mensagens" /> : conversationError ? null : messages.length === 0 ? (
-                <div className="empty-state !p-6">Ainda não há mensagens. Escreva sua dúvida para começar.</div>
-              ) : (
-                messages.map((message) => (
-                  <article className={`support-message ${message.is_from_admin ? 'support-message-admin' : 'support-message-installer'}`} key={message.id}>
-                    <p className="support-message-name">{message.is_from_admin ? 'Administrador' : (message.sender_name || 'Você')}</p>
-                    <p className="support-message-body">{message.body}</p>
-                    <p className="support-message-time">{formatDateTime(message.created_at)}</p>
-                  </article>
-                ))
-              )}
-              <div ref={messagesEndRef} />
-            </div>
-
-            <form className="support-compose mt-4" onSubmit={handleSendMessage}>
-              <textarea
-                className="field-textarea"
-                onChange={(event) => setDraft(event.target.value)}
-                placeholder="Digite sua dúvida para o administrador..."
-                rows={3}
-                value={draft}
-              />
-              <div className="support-compose-actions">
-                <button className="gold-button" disabled={sending || !canSend} type="submit">
-                  {sending ? 'Enviando...' : 'Enviar mensagem'}
-                </button>
-              </div>
-            </form>
-          </article>
-
-          <aside className="lux-panel support-ideas-panel p-4 sm:p-6">
-            <div className="flex items-start justify-between gap-3 border-b border-[var(--line)] pb-4">
-              <div>
-                <p className="eyebrow">Ideias para melhorar o site</p>
-                <h3 className="mt-2 text-xl font-semibold text-[var(--text)]">Seu espaço de sugestões</h3>
-                <p className="mt-2 text-sm text-[var(--muted)]">
-                  Compartilhe melhorias que facilitem sua rotina. O administrador avalia e responde.
-                </p>
-              </div>
-              <button className="ghost-button" disabled={loadingIdeas} onClick={handleRefreshIdeas} type="button">
-                {loadingIdeas ? 'Atualizando...' : 'Atualizar'}
-              </button>
-            </div>
-
-            <form className="mt-4 space-y-3" onSubmit={handleCreateIdea}>
-              <div>
-                <label className="field-label">Título da ideia</label>
-                <input
-                  className="field-input"
-                  onChange={(event) => setIdeaForm((current) => ({ ...current, title: event.target.value }))}
-                  placeholder="Ex.: Agenda com confirmação automática"
-                  type="text"
-                  value={ideaForm.title}
-                />
-              </div>
-              <div>
-                <label className="field-label">Categoria</label>
-                <select
-                  className="field-select"
-                  onChange={(event) => setIdeaForm((current) => ({ ...current, category: event.target.value }))}
-                  value={ideaForm.category}
-                >
-                  <option value="feature">Nova funcionalidade</option>
-                  <option value="ux">Design e usabilidade</option>
-                  <option value="performance">Desempenho</option>
-                  <option value="payments">Pagamentos</option>
-                  <option value="security">Segurança</option>
-                  <option value="automation">Automação</option>
-                  <option value="other">Outros</option>
-                </select>
-              </div>
-              <div>
-                <label className="field-label">Descrição</label>
-                <textarea
-                  className="field-textarea"
-                  onChange={(event) => setIdeaForm((current) => ({ ...current, description: event.target.value }))}
-                  placeholder="Explique a melhoria e como isso ajudaria no seu dia a dia."
-                  rows={4}
-                  value={ideaForm.description}
-                />
-              </div>
-              <button className="gold-button w-full" disabled={sendingIdea} type="submit">
-                {sendingIdea ? 'Enviando ideia...' : 'Enviar ideia'}
-              </button>
-            </form>
-
-            <div className="support-idea-list mt-5">
-              {loadingIdeas ? <DecoratingWallLoader embedded phrase="Carregando sugestões" /> : ideasError ? <p role="alert">{ideasError} Use Atualizar para tentar novamente.</p> : ideas.length === 0 ? <div className="empty-state !p-6">Nenhuma ideia enviada ainda.</div> : null}
-              {ideas.map((idea) => (
-                <article className="support-idea-card" key={idea.id}>
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <p className="text-sm font-semibold text-[var(--text)]">{idea.title}</p>
-                    <span className="status-pill" data-tone={ideaTone(idea.status)}>
-                      {IDEA_STATUS_LABEL[idea.status] || idea.status}
-                    </span>
-                  </div>
-                  <p className="mt-3 text-sm leading-7 text-[var(--text)]">{idea.description}</p>
-                  <div className="support-idea-meta mt-3">
-                    <span className="status-pill" data-tone="info">
-                      {IDEA_CATEGORY_LABEL[idea.category] || idea.category}
-                    </span>
-                    <span className="text-xs text-[var(--muted)]">Enviada em {formatDateTime(idea.created_at)}</span>
-                  </div>
-                  {idea.admin_note ? (
-                    <div className="support-idea-note mt-4">
-                      <p className="support-message-name">Retorno do administrador</p>
-                      <p className="support-message-body">{idea.admin_note}</p>
-                    </div>
-                  ) : null}
-                </article>
-              ))}
-            </div>
-          </aside>
-        </div>
-    </section>
+    <SupportCentral
+      changeView={(next) => { setSearchParams(next ? { ver: next } : {}); window.scrollTo?.(0, 0); }}
+      chat={{
+        conversation, messages, loading, error: conversationError, onRetry: () => setLoadAttempt((attempt) => attempt + 1),
+        messagesEndRef, draft, setDraft, send: handleSendMessage, sending, canSend,
+      }}
+      ideas={{
+        items: ideas, loading: loadingIdeas, error: ideasError, onRefresh: handleRefreshIdeas, form: ideaForm, setForm: setIdeaForm,
+        onSubmit: handleCreateIdea, sending: sendingIdea, categoryLabels: IDEA_CATEGORY_LABEL, statusLabels: IDEA_STATUS_LABEL,
+      }}
+      view={view}
+    />
   );
 }

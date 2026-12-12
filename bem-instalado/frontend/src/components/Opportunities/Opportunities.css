@@ -1,16 +1,16 @@
 .opp-workspace {
-  --opp-canvas: #f6f8f9;
+  --opp-canvas: #f8f7f6;
   --opp-surface: #fff;
-  --opp-soft: #f8fafb;
-  --opp-ink: #25333c;
-  --opp-muted: #66757d;
-  --opp-line: #e0e8eb;
-  --opp-blue: #217c8d;
-  --opp-accent-text: #217c8d;
-  --opp-blue-hover: #186576;
-  --opp-blue-soft: #eaf7fa;
-  --opp-blue-line: #86c3ce;
-  --opp-focus: #166c81;
+  --opp-soft: #faf9f8;
+  --opp-ink: #353028;
+  --opp-muted: #77726a;
+  --opp-line: #e9e6e2;
+  --opp-blue: #8f6b23;
+  --opp-accent-text: #8f6b23;
+  --opp-blue-hover: #775819;
+  --opp-blue-soft: #f8f5ee;
+  --opp-blue-line: #cfb787;
+  --opp-focus: #815d16;
   container-type: inline-size;
   width: 100%;
   min-width: 0;
@@ -19,17 +19,17 @@
 }
 html[data-site-theme='dark'] .opp-workspace {
   --opp-canvas: #0b0b0b;
-  --opp-surface: #15191d;
-  --opp-soft: #1a2229;
-  --opp-ink: #f4f7fa;
-  --opp-muted: #adbcc7;
-  --opp-line: #33414a;
-  --opp-blue: #287f97;
-  --opp-blue-hover: #226d83;
-  --opp-accent-text: #86d5e8;
-  --opp-blue-soft: #142e38;
-  --opp-blue-line: #4c9bb0;
-  --opp-focus: #83d6ed;
+  --opp-surface: #1a1815;
+  --opp-soft: #24211b;
+  --opp-ink: #f8f7f4;
+  --opp-muted: #bebab1;
+  --opp-line: #433e36;
+  --opp-blue: #957026;
+  --opp-blue-hover: #805f1f;
+  --opp-accent-text: #e6c584;
+  --opp-blue-soft: #2f2a22;
+  --opp-blue-line: #ad8b49;
+  --opp-focus: #e9c57f;
 }
 .opp-workspace *, .opp-workspace *::before, .opp-workspace *::after { box-sizing: border-box; }
 .opp-workspace button, .opp-workspace input, .opp-workspace select { font: inherit; }
@@ -41,8 +41,8 @@ html[data-site-theme='dark'] .opp-workspace {
 .opp-heading p { margin: 8px 0 0; color: var(--opp-muted); font-size: 15px; line-height: 1.55; }
 .opp-heading-actions { display: flex; flex: 0 0 auto; flex-wrap: wrap; gap: .5rem; }
 html[data-site-theme] .opp-workspace :is(.opp-primary, .opp-secondary, .opp-icon-button, .opp-back-to-list, .opp-text-button) { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 44px; padding: 10px 16px; border: 1px solid var(--opp-line); border-radius: 9px; background: var(--opp-surface); color: var(--opp-ink); font-size: 14px; font-weight: 650; line-height: 1.4; text-decoration: none; cursor: pointer; }
-html[data-site-theme] .opp-workspace .opp-primary { border-color: var(--opp-blue); background: var(--opp-blue); color: #fff; }
-html[data-site-theme] .dashboard-reference-layout.installer-workspace.aqua-panel-theme .opp-workspace .opp-primary { color: #fff !important; }
+html[data-site-theme] .opp-workspace .opp-primary { border-color: var(--opp-blue); background: var(--opp-blue); color: var(--rd-on-accent, #161513); }
+html[data-site-theme] .dashboard-reference-layout.installer-workspace.aqua-panel-theme .opp-workspace .opp-primary { color: var(--rd-on-accent, #161513) !important; }
 html[data-site-theme] .opp-workspace .opp-primary:hover:not(:disabled) { border-color: var(--opp-blue-hover); background: var(--opp-blue-hover); }
 html[data-site-theme] .opp-workspace .opp-secondary:hover:not(:disabled), html[data-site-theme] .opp-workspace .opp-secondary.is-active { border-color: var(--opp-blue-line); background: var(--opp-blue-soft); color: var(--opp-ink); }
 html[data-site-theme] .opp-workspace .opp-icon-button { min-width: 40px; min-height: 40px; padding: 8px; border-color: transparent; }
@@ -92,7 +92,7 @@ html[data-site-theme] .opp-workspace .opp-card.is-selected { border-color: var(-
 .opp-card-bottom { display: flex; flex-wrap: wrap; align-items: center; gap: 7px 12px; color: var(--opp-muted); font-size: 11px; line-height: 1.5; }
 .opp-card-bottom time { white-space: nowrap; }
 .opp-state { display: inline-flex; align-items: center; gap: 5px; color: var(--opp-muted); font-size: inherit; }
-.opp-state::before { width: 6px; height: 6px; flex: 0 0 6px; border-radius: 50%; background: #7c8d95; content: ''; }
+.opp-state::before { width: 6px; height: 6px; flex: 0 0 6px; border-radius: 50%; background: #8e8981; content: ''; }
 .opp-state--new::before { background: #198653; }
 .opp-state--waiting::before, .opp-state--selected::before { background: var(--opp-blue); }
 .opp-pagination { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding-block: 16px; }
@@ -128,7 +128,7 @@ html[data-site-theme] .opp-workspace .opp-photo-count { position: absolute; inse
 .opp-description p, .opp-contact p { margin: 0; color: var(--opp-muted); font-size: 13px; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
 .opp-description .opp-material { margin-block-start: 9px; font-weight: 600; }
 .opp-detail-actions { display: grid; gap: 8px; margin-block-start: 16px; }
-.opp-action-note { margin: 0; color: var(--opp-muted); font-size: 11px; line-height: 1.65; text-align: center; }
+.opp-action-note { margin: 0; color: var(--opp-muted); font-size: 12px; line-height: 18px; text-align: center; } /* QA 10/12: era 11 px */
 .opp-outcome { padding: 12px; border-radius: 8px; background: var(--opp-soft); }
 .opp-outcome--selected { background: var(--opp-blue-soft); }
 .opp-outcome strong { color: var(--opp-ink); font-size: 13px; }
@@ -187,3 +187,115 @@ html[data-site-theme] .opp-workspace .marketplace-proposal :is(input, textarea) 
   .opp-plan-usage .ghost-button { font-size: 11px; }
 }
 @media (prefers-reduced-motion: reduce) { .opp-workspace *, .opp-workspace *::before, .opp-workspace *::after { scroll-behavior: auto; transition: none; animation: none; } }
+
+/* ===== Rodada 3, lote 3 (07/12/2026): menos controles antes do primeiro pedido =====
+   Eram 7 (dois botoes, tres abas, busca, regiao, filtros, uso do plano, ordenacao). Agora no celular:
+   titulo com Atualizar em icone, abas, busca + filtros na mesma linha; a regiao abre junto dos filtros;
+   o link para clientes fica junto do cabeçalho. */
+html:root body .opp-workspace .opp-link-clientes {
+  margin: 0;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--rd-muted);
+}
+
+html:root body .opp-workspace .opp-link-clientes a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--rd-accent-text);
+  font-weight: 600;
+}
+
+@media (max-width: 760px) {
+  html:root body .opp-workspace {
+    display: flex;
+    flex-direction: column;
+  }
+
+  html:root body .opp-workspace .opp-heading {
+    flex-wrap: nowrap;
+    align-items: flex-start;
+    justify-content: space-between;
+  }
+
+  html:root body .opp-workspace .opp-atualizar {
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    padding: 0;
+    border-radius: 999px;
+    justify-content: center;
+  }
+
+  html:root body .opp-workspace .opp-atualizar span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  html:root body .opp-workspace .opp-toolbar {
+    grid-template-columns: minmax(0, 1fr) auto !important;
+  }
+
+  html:root body .opp-workspace .opp-toolbar .opp-search {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  html:root body .opp-workspace .opp-toolbar > .opp-secondary {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  html:root body .opp-workspace .opp-toolbar .opp-region {
+    display: none;
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  html:root body .opp-workspace .opp-toolbar:has(> .opp-secondary.is-active) .opp-region,
+  html:root body .opp-workspace .opp-toolbar .opp-region:has(option:checked:not([value=''])) {
+    display: flex;
+  }
+
+  html:root body .opp-workspace .opp-plan-usage {
+    order: 5;
+    margin: 16px 0 0;
+  }
+
+  html:root body .opp-workspace .opp-link-clientes {
+    order: 6;
+  }
+}
+
+html:root body .dashboard-reference-layout .opp-workspace .opp-link-clientes a {
+  color: var(--rd-accent-text) !important;
+}
+
+/* Detalhe do pedido: sem foto, uma linha discreta em vez de um bloco cinza de 150 px. */
+html:root body .opp-workspace .opp-cover.opp-cover-empty {
+  display: flex !important;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  min-height: 0 !important;
+  height: auto !important;
+  aspect-ratio: auto !important;
+  padding: 10px 12px !important;
+  border-radius: 12px !important;
+  background: var(--rd-tag-bg) !important;
+  color: var(--rd-muted) !important;
+  font-size: 13px !important;
+}
+
+html:root body .opp-workspace .opp-cover.opp-cover-empty svg {
+  width: 18px;
+  height: 18px;
+}
+
+html:root body .opp-workspace .opp-cover.opp-cover-empty p {
+  margin: 0;
+}

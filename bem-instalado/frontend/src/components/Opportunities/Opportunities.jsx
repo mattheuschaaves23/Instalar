@@ -1,3 +1,4 @@
+import { EstadoCarregando, EstadoErro, EstadoVazio } from '../Layout/Estado';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { Capacitor } from '@capacitor/core';
@@ -10,7 +11,7 @@ import PlanUsage from '../Subscription/PlanUsage';
 import MarketplaceProposal from './MarketplaceProposal';
 import { ModerationActions } from '../Moderation/Moderation';
 import { formatOpportunityDate, getLinkedBudgetAction, getOpportunityArea, getOpportunityState, getOpportunityTitle, mergeOpportunityPage } from './opportunityView';
-import { planLinkLabel } from '../../utils/storePlanCopy';
+import { hidesPlans, iosPlanLimitMessage, planLinkLabel } from '../../utils/storePlanCopy';
 import { NativeWhatsApp } from '../../utils/budgetWhatsApp';
 import './Opportunities.css';
 
@@ -90,6 +91,7 @@ export function OpportunityDetail({ item, eligibility, sending, onInterest, onCl
   const closed = ['closed', 'completed', 'canceled', 'expired'].includes(state.key);
   const budgetAction = getLinkedBudgetAction(item);
   const readinessLink = eligibility.requirement_code === 'FREE_INTEREST_LIMIT' ? '/subscription' : '/profile';
+  const hidePlanLimit = readinessLink === '/subscription' && hidesPlans();
   return (
     <aside className="opp-detail" id="opp-order-detail" aria-label="Detalhes do pedido">
       <button className="opp-back-to-list" type="button" onClick={onClose}><OpportunityIcon name="back" />Voltar aos pedidos</button>
@@ -128,6 +130,7 @@ export function OpportunityDetail({ item, eligibility, sending, onInterest, onCl
         ) : item.interest_whatsapp_url ? <WhatsAppAction href={item.interest_whatsapp_url} primary>Reabrir WhatsApp</WhatsAppAction>
           : item.interested_by_me ? null : eligibility.can_express_interest !== false
             ? <><button className="opp-primary" type="button" disabled={sending} onClick={() => onInterest(item)}><OpportunityIcon name={item.can_contact_on_interest ? 'whatsapp' : 'check'} size={21} />{sending ? 'Registrando interesse...' : 'Tenho interesse'}</button><p className="opp-action-note">{item.can_contact_on_interest ? 'Abre o WhatsApp. Você envia a mensagem.' : 'Seu interesse será apresentado ao cliente.'}<br />O cliente escolhe o profissional.</p></>
+            : hidePlanLimit ? <p className="opp-action-note">{iosPlanLimitMessage('FREE_INTEREST_LIMIT')}</p>
             : <><Link className="opp-primary" to={readinessLink}>{readinessLink === '/subscription' ? planLinkLabel('Conhecer o Pro') : 'Revisar meu perfil'}</Link><p className="opp-action-note">{eligibility.message || 'Complete os dados essenciais para demonstrar interesse.'}</p></>}
       </footer>
     </aside>
@@ -139,7 +142,7 @@ export default function Opportunities() {
   const [params] = useSearchParams();
   const rawId = params.get('pedido');
   const linkedId = /^[1-9]\d{0,9}$/.test(rawId || '') && Number(rawId) <= 2147483647 ? rawId : null;
-  const { refreshSubscription } = useSubscription();
+  const { isPro, refreshSubscription } = useSubscription();
   const [filters, setFilters] = useState(initialFilters);
   const [search, setSearch] = useState('');
   const [showFilters, setShowFilters] = useState(false);
@@ -237,36 +240,50 @@ export default function Opportunities() {
     } finally { pendingInterest.current = false; if (alive.current) setSendingId(null); }
   };
 
+  const essenciaisFaltando = ['PROFILE_LOCATION_REQUIRED', 'PROFILE_ESSENTIALS_REQUIRED', 'EMAIL_VERIFICATION_REQUIRED'].includes(result.error?.code);
   return (
     <div className="opp-workspace" data-detail-open={showDetail && Boolean(selected)}>
       <header className="opp-heading">
         <div><h1>Oportunidades</h1><p>{linkedId ? `Pedido #${linkedId} aberto pela notificação.` : 'Encontre seu próximo serviço na sua região.'}</p></div>
         <div className="opp-heading-actions">
-          <Link className="opp-secondary" to={linkedId ? '/opportunities' : '/profile#link-para-clientes'}>{linkedId ? 'Ver todos os pedidos' : 'Link para clientes'}</Link>
-          <button className="opp-secondary" disabled={result.loading} onClick={reload} type="button"><OpportunityIcon name="refresh" />Atualizar</button>
+          {linkedId ? <Link className="opp-secondary" to="/opportunities">Ver todos os pedidos</Link> : null}
+          <button className="opp-secondary opp-atualizar" disabled={result.loading} onClick={reload} title="Atualizar" type="button"><OpportunityIcon name="refresh" /><span>Atualizar</span></button>
         </div>
       </header>
+      {linkedId || (!isPro && hidesPlans()) ? null : <p className="opp-link-clientes">Tem cliente que chega por fora? <Link to="/profile#link-para-clientes">Link para clientes</Link></p>}
       {linkedId ? null : <><div className="opp-tabs" role="tablist" aria-label="Situação das oportunidades">{TABS.map((item, index) => <button key={item.value} ref={(node) => { tabRefs.current[index] = node; }} role="tab" id={'opp-tab-' + item.value} aria-selected={filters.status === item.value} aria-controls="opp-results" tabIndex={filters.status === item.value ? 0 : -1} type="button" onClick={() => changeTab(item.value)} onKeyDown={(event) => {
         const next = event.key === 'ArrowRight' ? (index + 1) % TABS.length : event.key === 'ArrowLeft' ? (index + TABS.length - 1) % TABS.length : event.key === 'Home' ? 0 : event.key === 'End' ? TABS.length - 1 : null;
         if (next === null) return;
         event.preventDefault(); changeTab(TABS[next].value); tabRefs.current[next]?.focus();
       }}>{item.label}<span>{result.stats[item.value] ?? '—'}</span></button>)}</div>
       <div className="opp-toolbar">
-        <label className="opp-search"><OpportunityIcon name="search" /><input aria-label="Buscar por bairro ou serviço" placeholder="Buscar por bairro ou serviço" value={search} onChange={(event) => setSearch(event.target.value)} type="search" /></label>
+        <label className="opp-search"><OpportunityIcon name="search" /><input aria-label="Buscar por bairro ou serviço" placeholder="Bairro ou serviço" value={search} onChange={(event) => setSearch(event.target.value)} type="search" /></label>
         <label className="opp-region"><OpportunityIcon name="map" /><select aria-label="Filtrar por cidade" value={filters.region} onChange={(event) => changeFilter({ region: event.target.value })}><option value="">{filters.status === 'open' ? 'Minha região' : 'Todas as cidades'}</option>{result.regions.map((region) => <option key={region.city + region.state} value={region.city + '|' + region.state}>{region.city}, {region.state}</option>)}</select></label>
         <button className={'opp-secondary' + (showFilters ? ' is-active' : '')} type="button" aria-expanded={showFilters} aria-controls="opp-more-filters" onClick={() => setShowFilters((current) => !current)}><OpportunityIcon name="filter" />Filtros{filterCount ? <span className="opp-filter-count">{filterCount}</span> : null}</button>
       </div>
       {showFilters ? <div className="opp-more-filters" id="opp-more-filters"><label>Local da instalação<select value={filters.place} onChange={(event) => changeFilter({ place: event.target.value })}><option value="">Todos os locais</option><option value="residential">Casa ou apartamento</option><option value="commercial">Empresa ou loja</option><option value="other">Outro local</option></select></label><label className="opp-checkbox"><input type="checkbox" checked={filters.photos} onChange={(event) => changeFilter({ photos: event.target.checked })} />Somente pedidos com fotos</label>{hasSearch ? <button type="button" className="opp-text-button" onClick={clearFilters}>Limpar filtros</button> : null}</div> : null}
       <PlanUsage compact className="opp-plan-usage" usageKey="monthly_interests" />
-      {result.eligibility.message ? <div className="opp-readiness"><p>{result.eligibility.message}</p><Link to={result.eligibility.requirement_code === 'FREE_INTEREST_LIMIT' ? '/subscription' : '/profile'}>{result.eligibility.requirement_code === 'FREE_INTEREST_LIMIT' ? planLinkLabel('Conhecer o Pro') : 'Revisar perfil'}</Link></div> : null}
+      {result.eligibility.message && result.eligibility.requirement_code === 'FREE_INTEREST_LIMIT' && hidesPlans()
+        ? <div className="opp-readiness"><p>{iosPlanLimitMessage('FREE_INTEREST_LIMIT')}</p></div>
+        : result.eligibility.message ? <div className="opp-readiness"><p>{result.eligibility.message}</p><Link to={result.eligibility.requirement_code === 'FREE_INTEREST_LIMIT' ? '/subscription' : '/profile'}>{result.eligibility.requirement_code === 'FREE_INTEREST_LIMIT' ? planLinkLabel('Conhecer o Pro') : 'Revisar perfil'}</Link></div> : null}
       </>}
       <section role={linkedId ? undefined : 'tabpanel'} id="opp-results" aria-label={linkedId ? 'Pedido da notificação' : undefined} aria-labelledby={linkedId ? undefined : 'opp-tab-' + filters.status} className="opp-results" aria-busy={result.loading}>
         <div className="opp-browser-list">
           <div className="opp-list-heading"><h2>{linkedId ? 'Pedido da notificação' : tab.heading}{!result.loading && !linkedId ? <span> ({result.total})</span> : null}</h2>{!linkedId ? <select aria-label="Ordenar pedidos" value={filters.sort} onChange={(event) => changeFilter({ sort: event.target.value })}><option value="newest">Mais recentes</option><option value="nearest">Mais próximos</option><option value="oldest">Mais antigos</option></select> : null}</div>
-          {result.error ? <div className="opp-empty" role="alert"><OpportunityIcon name="briefcase" size={32} /><h3>{['PROFILE_LOCATION_REQUIRED', 'PROFILE_ESSENTIALS_REQUIRED', 'EMAIL_VERIFICATION_REQUIRED'].includes(result.error.code) ? 'Revise os dados essenciais do perfil' : 'Não foi possível abrir os pedidos'}</h3><p>{result.error.message}</p>{['PROFILE_LOCATION_REQUIRED', 'PROFILE_ESSENTIALS_REQUIRED', 'EMAIL_VERIFICATION_REQUIRED'].includes(result.error.code) ? <Link className="opp-primary" to="/profile">Revisar meu perfil</Link> : <button className="opp-secondary" onClick={reload} type="button">Tentar novamente</button>}</div>
-            : result.loading && !result.items.length ? <div className="opp-list-loading" role="status"><OpportunityIcon name="refresh" /><span>Buscando pedidos...</span></div>
-              : linkedId && !selected ? <div className="opp-empty" role="status"><h3>Este pedido não está mais disponível.</h3><p>Ele pode ter sido encerrado ou não estar disponível para a sua conta.</p><Link className="opp-secondary" to="/opportunities">Voltar para oportunidades</Link></div>
-              : !result.items.length ? <div className="opp-empty"><OpportunityIcon name="briefcase" size={32} /><h3>{hasSearch ? 'Nenhum pedido com esses filtros.' : tab.empty}</h3><p>{hasSearch ? 'Tente outro bairro, cidade ou serviço, ou limpe os filtros.' : tab.hint}</p>{hasSearch ? <button type="button" className="opp-secondary" onClick={clearFilters}>Limpar filtros</button> : filters.status !== 'open' ? <button type="button" className="opp-secondary" onClick={() => changeTab('open')}>Ver novas oportunidades</button> : null}</div>
+          {result.error ? <EstadoErro
+            acao={essenciaisFaltando ? <Link className="tl-botao tl-botao--primario" to="/profile">Revisar meu perfil</Link> : null}
+            onTentar={reload}
+            titulo={essenciaisFaltando ? 'Revise os dados essenciais do perfil' : 'Não foi possível abrir os pedidos'}
+            tituloComo="h3"
+          >{result.error.message}</EstadoErro>
+            : result.loading && !result.items.length ? <EstadoCarregando>Buscando pedidos...</EstadoCarregando>
+              : linkedId && !selected ? <EstadoVazio acao={<Link className="tl-botao" to="/opportunities">Voltar para oportunidades</Link>} icone="pedido" role="status" titulo="Este pedido não está mais disponível." tituloComo="h3">Ele pode ter sido encerrado ou não estar disponível para a sua conta.</EstadoVazio>
+              : !result.items.length ? <EstadoVazio
+                acao={hasSearch ? <button type="button" className="tl-botao" onClick={clearFilters}>Limpar filtros</button> : filters.status !== 'open' ? <button type="button" className="tl-botao" onClick={() => changeTab('open')}>Ver novas oportunidades</button> : null}
+                icone="pedido"
+                titulo={hasSearch ? 'Nenhum pedido com esses filtros.' : tab.empty}
+                tituloComo="h3"
+              >{hasSearch ? 'Tente outro bairro, cidade ou serviço, ou limpe os filtros.' : tab.hint}</EstadoVazio>
                 : <><div className="opp-list">{result.items.map((item) => <OpportunityCard key={item.id} item={item} selected={selected?.id === item.id} onSelect={(event) => { lastCard.current = event.currentTarget; setSelectedId(item.id); setDetailOpen(true); }} />)}</div><div className="opp-pagination"><p aria-live="polite">Mostrando {result.items.length} de {result.total} {result.total === 1 ? 'pedido' : 'pedidos'}</p>{result.hasMore ? <button className="opp-secondary" type="button" disabled={result.loading} onClick={() => setFilters((current) => ({ ...current, offset: result.items.length }))}>{result.loading ? 'Carregando...' : 'Carregar mais'}</button> : null}</div></>}
         </div>
         {!result.error && selected ? <OpportunityDetail key={selected.id} item={selected} eligibility={result.eligibility} sending={sendingId === selected.id} onInterest={handleInterest} onClose={() => { if (linkedId) navigate('/opportunities'); else { setSelectedId(null); setDetailOpen(false); } }} onUpdated={reload} titleRef={detailTitle} /> : <div className="opp-detail-placeholder"><OpportunityIcon name="briefcase" size={32} /><p>Selecione um pedido para ver os detalhes.</p></div>}

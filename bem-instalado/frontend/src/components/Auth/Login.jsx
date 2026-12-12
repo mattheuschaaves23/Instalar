@@ -6,6 +6,7 @@ import { startSocialLogin } from '../../services/auth';
 import { clearOAuthErrorFromUrl, getOAuthErrorMessage } from '../../utils/oauthMessages';
 import { getAuthRequestErrorMessage } from '../../utils/authErrorMessage';
 import { getNativeStorePlatform, isIosInstallerApp, isNativeStoreApp } from '../../utils/nativePlatform';
+import { hidesPlans } from '../../utils/storePlanCopy';
 import useAuthCapabilities from '../../hooks/useAuthCapabilities';
 import BrandWordmark from '../Layout/BrandWordmark';
 
@@ -52,6 +53,15 @@ function InstallerLoginIcon({ name }) {
       <svg aria-hidden="true" viewBox="0 0 24 24">
         <path d="M3.8 12s3.1-5 8.2-5 8.2 5 8.2 5-3.1 5-8.2 5-8.2-5-8.2-5Z" {...common} />
         <circle cx="12" cy="12" r="2.2" {...common} />
+      </svg>
+    );
+  }
+
+  if (name === 'back') {
+    return (
+      <svg aria-hidden="true" viewBox="0 0 24 24">
+        <path d="M19 12H5" {...common} />
+        <path d="m11 6-6 6 6 6" {...common} />
       </svg>
     );
   }
@@ -163,7 +173,11 @@ const getInstallerBenefits = (storeApp) => [
     title: 'Agenda e orçamentos',
     copy: 'Organize os atendimentos no mesmo painel',
   },
-  {
+  hidesPlans() ? {
+    icon: 'chart',
+    title: 'Números do mês',
+    copy: 'Acompanhe orçamentos e atendimentos no painel',
+  } : {
     icon: 'chart',
     title: 'Plano Grátis permanente',
     copy: storeApp ? 'Comece sem cobrança, sem prazo para acabar' : 'Comece sem cobrança e evolua para o Pro quando precisar',
@@ -174,7 +188,11 @@ const trustItems = [
   {
     icon: 'shield',
     title: 'Sessão protegida',
-    copy: 'Acesso com senha e recuperação por e-mail.',
+    copy: (
+      <>
+        Acesso com senha e recuperação por <span className="nao-quebra">e-mail</span>.
+      </>
+    ),
   },
   {
     icon: 'headset',
@@ -197,6 +215,7 @@ export default function Login() {
   const [rememberMe, setRememberMe] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [oauthSubmitting, setOauthSubmitting] = useState(false);
+  const [loginError, setLoginError] = useState('');
   const canUseGoogle = authCapabilities.oauth.google && !isIosInstallerApp();
 
   useEffect(() => {
@@ -229,6 +248,7 @@ export default function Login() {
   }, []);
 
   const handleChange = (event) => {
+    setLoginError('');
     setForm((current) => ({ ...current, [event.target.name]: event.target.value }));
   };
 
@@ -240,6 +260,7 @@ export default function Login() {
     }
 
     setSubmitting(true);
+    setLoginError('');
 
     try {
       await login(
@@ -251,11 +272,11 @@ export default function Login() {
       navigate('/dashboard', { replace: true });
     } catch (error) {
       const suggestedPortal = error.response?.data?.suggested_portal;
-      toast.error(
-        IS_INSTALLER_APP && suggestedPortal
-          ? 'Este aplicativo aceita somente contas de instalador.'
-          : getAuthRequestErrorMessage(error)
-      );
+      const message = IS_INSTALLER_APP && suggestedPortal
+        ? 'Este aplicativo aceita somente contas de instalador.'
+        : getAuthRequestErrorMessage(error);
+      setLoginError(message);
+      toast.error(message);
       if (suggestedPortal) {
         if (!IS_INSTALLER_APP) {
           navigate(suggestedPortal, { replace: true });
@@ -290,7 +311,7 @@ export default function Login() {
     <main className={`installer-login-page${IS_INSTALLER_APP ? ' installer-app-login-page' : ' auth-web-login'}`}>
       {!IS_INSTALLER_APP && (
         <Link className="auth-login-back" to="/">
-          <span aria-hidden="true">←</span> Voltar
+          <InstallerLoginIcon name="back" /> Voltar
         </Link>
       )}
       <section className={`installer-login-frame${IS_INSTALLER_APP ? ' installer-app-login-frame' : ''}`}>
@@ -336,12 +357,13 @@ export default function Login() {
             <div className="installer-app-login-top">
               <BrandWordmark className="installer-app-login-logo" size="md" />
               <Link to="/instalador/boas-vindas">
-                <span aria-hidden="true">←</span>
+                <InstallerLoginIcon name="back" />
                 Voltar
               </Link>
             </div>
           ) : null}
 
+          {!IS_INSTALLER_APP ? <BrandWordmark className="entrada-logo" size="md" /> : null}
           <form
             className={`installer-login-card${IS_INSTALLER_APP ? ' installer-app-login-card' : ''}`}
             onSubmit={handleSubmit}
@@ -359,13 +381,13 @@ export default function Login() {
               <p>
                 {IS_INSTALLER_APP
                   ? 'Acesse sua conta para ver novas oportunidades.'
-                  : 'Use o e-mail e a senha informados no cadastro.'}
+                  : <>Use o <span className="nao-quebra">e-mail</span> e a senha informados no cadastro.</>}
               </p>
             </div>
 
             <label className="installer-login-field">
               <span>E-mail</span>
-              <div className="installer-login-input-wrap">
+              <div className="installer-login-input-wrap" data-invalid={loginError ? 'true' : undefined}>
                 <InstallerLoginIcon name="mail" />
                 <input
                   autoCapitalize="none"
@@ -385,7 +407,7 @@ export default function Login() {
 
             <label className="installer-login-field">
               <span>Senha</span>
-              <div className="installer-login-input-wrap">
+              <div className="installer-login-input-wrap" data-invalid={loginError ? 'true' : undefined}>
                 <InstallerLoginIcon name="lock" />
                 <input
                   autoCapitalize="none"
@@ -426,6 +448,12 @@ export default function Login() {
                 </Link>
               ) : null}
             </div>
+
+            {loginError ? (
+              <p className="entrada-erro" role="alert">
+                {loginError}
+              </p>
+            ) : null}
 
             <button className="installer-login-submit" disabled={submitting} type="submit">
               <span>{submitting ? 'Entrando...' : 'Entrar'}</span>

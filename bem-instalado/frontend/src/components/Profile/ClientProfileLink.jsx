@@ -3,7 +3,7 @@ import { Link, useLocation } from 'react-router';
 import api from '../../services/api';
 import linkContract from '../../../../shared/installerClientLink.json';
 import { isNativeStoreApp } from '../../utils/nativePlatform';
-import { planLinkLabel } from '../../utils/storePlanCopy';
+import { hidesPlans, planLinkLabel } from '../../utils/storePlanCopy';
 
 // No app das lojas nao se manda ativar/assinar o Pro (politica de pagamento das lojas).
 export function clientLinkPlanCopy(storeApp = isNativeStoreApp()) {
@@ -56,11 +56,15 @@ export default function ClientProfileLink() {
     }
   };
 
+  // iPhone: o link e do Pro. Quem e Gratis nao ve a secao; quem e Pro ve sem citar o plano.
+  const ios = hidesPlans();
+  if (ios && link?.status === linkContract.status.planRequired) return null;
+
   return (
     <section aria-labelledby="client-profile-link-title" className="profile-client-link" id="link-para-clientes">
       <div className="profile-client-link-copy">
         <h3 id="client-profile-link-title" ref={headingRef} tabIndex={-1}>Link para clientes</h3>
-        <p>Com o plano Pro, mande este link pelo WhatsApp. O cliente preenche o pedido sem criar conta, e ele chega só para você em <strong>Oportunidades</strong>. Quem tem o link pode abrir seu perfil, mesmo que ele não apareça na busca.</p>
+        <p>Mande pelo WhatsApp: o cliente pede sem criar conta e o pedido chega só para você.</p>
       </div>
 
       {url ? (
@@ -81,9 +85,9 @@ export default function ClientProfileLink() {
       ) : (
         <div className="profile-client-link-state">
           {link?.status === linkContract.status.planRequired ? (
-            <><p><strong>Exclusivo do plano Pro.</strong> {clientLinkPlanCopy()}</p><Link className="profile-inline-button" to="/subscription">{planLinkLabel('Ver plano Pro')}</Link></>
+            <><p title={clientLinkPlanCopy()}><strong>Exclusivo do plano Pro.</strong></p><Link className="profile-inline-button" to="/subscription">{planLinkLabel('Ver plano Pro')}</Link></>
           ) : link?.status === linkContract.status.incomplete ? (
-            <><p><strong>Faltam dados no seu perfil.</strong> Complete os dados essenciais e confirme o e-mail para liberar o link.</p><Link className="profile-inline-button" to="/profile?editar=1&secao=dados">Conferir dados para pedidos</Link></>
+            <><p title="Complete os dados essenciais e confirme o e-mail para liberar o link."><strong>Faltam dados no seu perfil.</strong></p><Link className="profile-inline-button" to="/profile?editar=1&secao=dados">Completar dados</Link></>
           ) : failed ? (
             <><p role="status">Não foi possível carregar o link para clientes.</p><button className="profile-inline-button" onClick={() => setAttempt((value) => value + 1)} type="button">Tentar novamente</button></>
           ) : <p role="status">Verificando disponibilidade do link…</p>}

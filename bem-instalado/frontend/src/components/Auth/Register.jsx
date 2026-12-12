@@ -6,6 +6,7 @@ import AuthShell from '../Layout/AuthShell';
 import PasswordField from './PasswordField';
 import Turnstile, { isTurnstileEnabled } from '../Security/Turnstile';
 import { isNativeStoreApp } from '../../utils/nativePlatform';
+import { hidesPlans } from '../../utils/storePlanCopy';
 
 const highlights = [
   {
@@ -35,6 +36,17 @@ const planBenefits = [
   'Suporte interno com chat para dúvidas e melhorias.',
 ];
 
+function focusField(name) {
+  if (!name || typeof document === 'undefined') return;
+  const field = document.querySelector(`[name="${name}"]`);
+  if (field && typeof field.focus === 'function') field.focus();
+}
+
+function FieldError({ id, message }) {
+  if (!message) return null;
+  return <p className="field-error" id={id} role="alert">{message}</p>;
+}
+
 export default function Register() {
   const navigate = useNavigate();
   const { register } = useAuth();
@@ -48,26 +60,54 @@ export default function Register() {
   });
   const [turnstileToken, setTurnstileToken] = useState('');
   const [turnstileResetKey, setTurnstileResetKey] = useState(0);
+  const [fieldErrors, setFieldErrors] = useState({});
 
   const handleChange = (event) => {
-    setForm((current) => ({ ...current, [event.target.name]: event.target.value }));
+    const { name } = event.target;
+    setFieldErrors((current) => (current[name] ? { ...current, [name]: '' } : current));
+    setForm((current) => ({ ...current, [name]: event.target.value }));
+  };
+
+  const validate = () => {
+    const errors = {};
+    if (!form.name.trim()) errors.name = 'Informe seu nome.';
+    if (!form.email.trim()) errors.email = 'Informe seu e-mail.';
+    else if (!/^\S+@\S+\.\S+$/.test(form.email.trim())) errors.email = 'Confira o e-mail digitado.';
+    if (!form.password) errors.password = 'Crie uma senha.';
+    else if (form.password.length < 10 || !/[A-Za-z]/.test(form.password) || !/\d/.test(form.password)) {
+      errors.password = 'Use pelo menos 10 caracteres, com letras e números.';
+    }
+    if (form.password && form.password !== form.confirmPassword) errors.confirmPassword = 'A confirmação de senha não confere.';
+    return errors;
   };
 
   const handleSubmit = async (event) => {
     event.preventDefault();
 
-    if (!form.name || !form.email || !form.password) {
+    const errors = validate();
+    setFieldErrors(errors);
+
+    if (errors.name || (errors.email && !form.email) || (errors.password && !form.password)) {
       toast.error('Preencha nome, e-mail e senha.');
+      focusField(Object.keys(errors)[0]);
       return;
     }
 
-    if (form.password.length < 10 || !/[A-Za-z]/.test(form.password) || !/\d/.test(form.password)) {
+    if (errors.email) {
+      toast.error(errors.email);
+      focusField('email');
+      return;
+    }
+
+    if (errors.password) {
       toast.error('Use pelo menos 10 caracteres, com letras e números.');
+      focusField('password');
       return;
     }
 
-    if (form.password !== form.confirmPassword) {
+    if (errors.confirmPassword) {
       toast.error('A confirmação de senha não confere.');
+      focusField('confirmPassword');
       return;
     }
 
@@ -87,7 +127,7 @@ export default function Register() {
         turnstile_token: turnstileToken,
       });
 
-      toast.success('Conta criada. Seu plano Grátis permanente já está ativo.');
+      toast.success(hidesPlans() ? 'Conta criada.' : 'Conta criada. Seu plano Grátis permanente já está ativo.');
       navigate('/dashboard');
     } catch (error) {
       setTurnstileToken('');
@@ -107,8 +147,9 @@ export default function Register() {
     >
       <form className="space-y-4" onSubmit={handleSubmit}>
         <label className="block">
-          <span className="field-label">Nome</span>
-          <input className="field-input" name="name" onChange={handleChange} placeholder="Seu nome" value={form.name} />
+          <span className="field-label">Nome<span aria-hidden="true" className="field-obrigatorio"> *</span></span>
+          <input aria-describedby={fieldErrors.name ? 'name-erro' : undefined} aria-invalid={fieldErrors.name ? true : undefined} autoComplete="name" className="field-input" name="name" onChange={handleChange} placeholder="Seu nome" value={form.name} />
+          <FieldError id="name-erro" message={fieldErrors.name} />
         </label>
 
         <label className="block">
@@ -123,32 +164,43 @@ export default function Register() {
         </label>
 
         <label className="block">
-          <span className="field-label">Email</span>
+          <span className="field-label">E-mail<span aria-hidden="true" className="field-obrigatorio"> *</span></span>
           <input
+            aria-describedby={fieldErrors.email ? 'email-erro' : undefined}
+            aria-invalid={fieldErrors.email ? true : undefined}
+            autoCapitalize="none"
+            autoComplete="email"
             className="field-input"
+            inputMode="email"
             name="email"
             onChange={handleChange}
             placeholder="seu@email.com"
             type="email"
             value={form.email}
           />
+          <FieldError id="email-erro" message={fieldErrors.email} />
         </label>
 
         <PasswordField
           autoComplete="new-password"
+          error={fieldErrors.password}
+          hint="Pelo menos 10 caracteres, com letras e números."
           label="Senha"
           name="password"
           onChange={handleChange}
           placeholder="Crie uma senha"
+          required
           value={form.password}
         />
 
         <PasswordField
           autoComplete="new-password"
+          error={fieldErrors.confirmPassword}
           label="Confirmar senha"
           name="confirmPassword"
           onChange={handleChange}
           placeholder="Repita sua senha"
+          required
           value={form.confirmPassword}
         />
 
@@ -158,26 +210,32 @@ export default function Register() {
             className="field-input"
             name="phone"
             onChange={handleChange}
+            autoComplete="tel"
+            inputMode="tel"
             placeholder="(00) 00000-0000"
+            type="tel"
             value={form.phone}
           />
         </label>
 
-        <section className="rounded-[18px] border border-[var(--line)] bg-[rgba(255,255,255,0.02)] p-4">
+        <section className="auth-plan-box">
+          {hidesPlans() ? null : <>
           <p className="field-label">Plano do instalador</p>
           <p className="mt-1 text-lg font-semibold text-[var(--gold-strong)]">Grátis, sem prazo para acabar</p>
           <p className="mt-1 text-sm text-[var(--muted)]">
             {isNativeStoreApp()
               ? 'Comece sem cobrança.'
-              : `Comece sem cobrança. Quando precisar de mais volume, assine o Pro por R$ ${PLAN_PRICE.toFixed(2)}/mês.`}
+              : `Comece sem cobrança. Quando precisar de mais volume, assine o Pro por R$ ${PLAN_PRICE.toFixed(2).replace('.', ',')} por mês.`}
           </p>
-          <div className="mt-3 grid gap-2">
-            {planBenefits.map((benefit) => (
-              <p className="text-sm text-[var(--muted)]" key={benefit}>
-                • {benefit}
-              </p>
-            ))}
-          </div>
+          </>}
+          <details className="auth-plan-detalhe">
+            <summary>{hidesPlans() ? 'O que vem na sua conta' : 'O que vem no plano Grátis'}</summary>
+            <ul className="auth-plan-list">
+              {planBenefits.map((benefit) => (
+                <li key={benefit}>{benefit}</li>
+              ))}
+            </ul>
+          </details>
         </section>
 
         <Turnstile
@@ -205,7 +263,6 @@ export default function Register() {
             <Link className="font-semibold text-[var(--gold-strong)]" to="/cliente">
               Ir para área do cliente
             </Link>
-            .
           </p>
         )}
       </div>

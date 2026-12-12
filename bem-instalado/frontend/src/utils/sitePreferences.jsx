@@ -7,7 +7,7 @@ const THEME_PREFERENCE_VERSION = 2;
 const ACCENT_PREFERENCE_VERSION = 4;
 
 export const DEFAULT_SITE_PREFERENCES = {
-  accentColor: '#c48400',
+  accentColor: '#c9a254',
   accentVersion: ACCENT_PREFERENCE_VERSION,
   theme: 'light',
   themeVersion: THEME_PREFERENCE_VERSION,
@@ -66,15 +66,15 @@ function getContrastText(hex) {
 
 function buildAccentTokens(accentColor, theme) {
   const lightTheme = theme === 'light';
-  const accent = lightTheme ? normalizeHexColor(accentColor) : '#75b4ff';
+  const accent = lightTheme ? normalizeHexColor(accentColor) : DEFAULT_SITE_PREFERENCES.accentColor;
   const { r, g, b } = hexToRgb(accent);
-  const isDefaultGold = accent === '#c48400';
-  const strong = lightTheme ? (isDefaultGold ? '#e6b23d' : mixColor(accent, '#ffffff', 0.24)) : '#a4ceff';
-  const deep = lightTheme ? mixColor(accent, '#000000', 0.38) : '#103f74';
-  const background = lightTheme ? '#e3e1dc' : '#0b0d10';
-  const panel = lightTheme ? '#ffffff' : '#11161d';
-  const panelSoft = lightTheme ? '#f0eee9' : '#161e28';
-  const panelElevated = lightTheme ? '#d9d6cf' : '#202c3a';
+  const isDefaultGold = accent === '#c9a254';
+  const strong = lightTheme ? (isDefaultGold ? '#d4a125' : mixColor(accent, '#ffffff', 0.24)) : '#e5c78a';
+  const deep = lightTheme ? (isDefaultGold ? '#7a5a16' : mixColor(accent, '#000000', 0.38)) : '#563a00';
+  const background = lightTheme ? '#f7f5f0' : '#101010';
+  const panel = lightTheme ? '#ffffff' : '#141414';
+  const panelSoft = lightTheme ? '#f2efe8' : '#1c1a16';
+  const panelElevated = lightTheme ? '#e4e0d7' : '#2a2721';
   const strongRgb = hexToRgb(strong);
   const deepRgb = hexToRgb(deep);
   const backgroundRgb = hexToRgb(background);
@@ -86,7 +86,7 @@ function buildAccentTokens(accentColor, theme) {
     accent,
     strong,
     deep,
-    contrast: lightTheme ? (isDefaultGold ? '#181613' : getContrastText(accent)) : '#0b1728',
+    contrast: lightTheme && !isDefaultGold ? getContrastText(accent) : '#141414',
     rgb: `${r}, ${g}, ${b}`,
     strongRgb: `${strongRgb.r}, ${strongRgb.g}, ${strongRgb.b}`,
     deepRgb: `${deepRgb.r}, ${deepRgb.g}, ${deepRgb.b}`,
@@ -157,7 +157,7 @@ export function applySitePreferences(nextPreferences = readSitePreferences()) {
   root.style.setProperty('--bg-soft', tokens.panelSoft);
   root.style.setProperty('--surface', `rgba(${tokens.panelRgb}, 0.9)`);
   root.style.setProperty('--surface-strong', `rgba(${tokens.panelSoftRgb}, 0.98)`);
-  root.style.setProperty('--surface-soft', lightTheme ? '#f0eee9' : 'rgba(255, 255, 255, 0.03)');
+  root.style.setProperty('--surface-soft', lightTheme ? '#f2efe8' : 'rgba(255, 255, 255, 0.03)');
   root.style.setProperty('--site-bg', tokens.background);
   root.style.setProperty('--site-bg-rgb', tokens.backgroundRgb);
   root.style.setProperty('--site-panel', tokens.panel);
@@ -169,13 +169,13 @@ export function applySitePreferences(nextPreferences = readSitePreferences()) {
   root.style.setProperty('--gold', tokens.accent);
   root.style.setProperty('--gold-strong', tokens.strong);
   root.style.setProperty('--gold-soft', `rgba(${tokens.rgb}, ${lightTheme ? '0.16' : '0.14'})`);
-  root.style.setProperty('--line', lightTheme ? '#b9b5ad' : '#33465d');
-  root.style.setProperty('--text', lightTheme ? '#181613' : '#edf3fb');
-  root.style.setProperty('--muted', lightTheme ? '#59554e' : '#b5c3d6');
+  root.style.setProperty('--line', lightTheme ? '#b9b5ad' : 'var(--dark-ui-line)');
+  root.style.setProperty('--text', lightTheme ? '#141414' : 'var(--dark-ui-text)');
+  root.style.setProperty('--muted', lightTheme ? '#5a564f' : 'var(--dark-ui-muted)');
   root.style.setProperty('--shadow', lightTheme ? '0 14px 32px rgba(57, 45, 25, 0.11)' : '0 30px 80px rgba(0, 0, 0, 0.45)');
   root.style.setProperty('--ref-gold', tokens.accent);
   root.style.setProperty('--ref-gold-strong', tokens.strong);
-  root.style.setProperty('--ref-line', lightTheme ? '#b9b5ad' : '#33465d');
+  root.style.setProperty('--ref-line', lightTheme ? '#b9b5ad' : 'var(--dark-ui-line)');
   root.style.setProperty('--route-line-gold', `rgba(${tokens.rgb}, ${lightTheme ? '0.52' : '0.22'})`);
   root.dataset.siteTheme = preferences.theme;
   root.dataset.siteDensity = preferences.density;

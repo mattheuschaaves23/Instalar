@@ -7,6 +7,7 @@ import { useConfirm } from '../../contexts/ConfirmContext';
 import { installationDayOptions } from '../../utils/installerDays';
 import { useSubscription } from '../../contexts/SubscriptionContext';
 import PlanUsage from '../Subscription/PlanUsage';
+import { hidesPlans } from '../../utils/storePlanCopy';
 import { safeLocalStorage } from '../../utils/safeStorage';
 import ProfileReadiness from './ProfileReadiness';
 import ProfileEditTutorial from './ProfileEditTutorial';
@@ -123,6 +124,25 @@ function normalizeProfilePayload(payload) {
     installation_gallery: gallery,
     profile_appearance: normalizeProfileAppearance(safePayload.profile_appearance),
   };
+}
+
+// iPhone: quem e Gratis nao ve o campo bloqueado com a marca "Pro"; quem e Pro edita a meta.
+export function MonthlyGoalField({ isPro, value, onChange }) {
+  if (!isPro && hidesPlans()) return null;
+  return (
+    <label className="block">
+      <span className="field-label">Meta mensal {isPro ? '' : '• Pro'}</span>
+      <input
+        className="field-input"
+        disabled={!isPro}
+        name="monthly_goal"
+        onChange={onChange}
+        step="0.01"
+        type="number"
+        value={value}
+      />
+    </label>
+  );
 }
 
 export default function ProfileEditor({ active, initialProfile, initialSection, onSaved, onCancel, onBack, onResume }) {
@@ -288,7 +308,7 @@ export default function ProfileEditor({ active, initialProfile, initialSection, 
     const remainingSlots = Math.max(0, galleryLimit - currentGallery.length);
 
     if (remainingSlots <= 0) {
-      toast.error(`Você já atingiu o limite de ${galleryLimit} fotos do seu plano.`);
+      toast.error(hidesPlans() ? `Você já atingiu o limite de ${galleryLimit} fotos.` : `Você já atingiu o limite de ${galleryLimit} fotos do seu plano.`);
       return;
     }
 
@@ -338,7 +358,7 @@ export default function ProfileEditor({ active, initialProfile, initialSection, 
       installation_gallery: [...(current.installation_gallery || []), ...uploadedItems].slice(0, galleryLimit),
     }));
     toast.success(uploadedItems.length === 1 ? 'Foto adicionada. Salve para publicar.' : `${uploadedItems.length} fotos adicionadas. Salve para publicar.`);
-    if (fileList.length > remainingSlots) toast(`Seu plano tem espaço para ${remainingSlots} foto(s) desta seleção.`);
+    if (fileList.length > remainingSlots) toast(hidesPlans() ? `Há espaço para ${remainingSlots} foto(s) desta seleção.` : `Seu plano tem espaço para ${remainingSlots} foto(s) desta seleção.`);
   };
 
   const removeGalleryItem = async (index) => {
@@ -498,13 +518,13 @@ export default function ProfileEditor({ active, initialProfile, initialSection, 
       <div inert={tutorialOpen ? true : undefined}>
       <header className="profile-editor-heading">
         <div><button className="profile-inline-button profile-editor-back" disabled={busy} onClick={cancelEditing} type="button"><ProfileSocialIcon name="arrow" size={17} /> Meu perfil</button><h1>Editar perfil</h1><p>Personalize sua apresentação e mostre seus melhores trabalhos.</p></div>
-        <button className="ghost-button" disabled={busy} onClick={() => setTutorialOpen(true)} type="button">Ver tutorial</button>
+        <button className="ghost-button profile-editor-ajuda" disabled={busy} onClick={() => setTutorialOpen(true)} type="button">Ver tutorial</button>
       </header>
       <div className="profile-editor-layout">
       <nav aria-label="Seções de edição" className="profile-edit-sections">
         {PROFILE_EDIT_ORDER.map((index) => {
           const item = PROFILE_EDIT_SECTIONS[index];
-          return <button aria-current={editStep === index ? 'true' : undefined} className={editStep === index ? 'is-current' : ''} disabled={busy} key={item.id} onClick={() => changeStep(index)} type="button"><ProfileSocialIcon name={item.icon} />{item.title}</button>;
+          return <button aria-current={editStep === index ? 'true' : undefined} className={editStep === index ? 'is-current' : ''} disabled={busy} key={item.id} onClick={() => changeStep(index)} type="button"><ProfileSocialIcon name={item.icon} /><span className="pf-aba-longa">{item.title}</span><span aria-hidden="true" className="pf-aba-curta">{item.short || item.title}</span></button>;
         })}
       </nav>
       <form className="profile-editor-form" onSubmit={handleSubmit}>
@@ -512,7 +532,7 @@ export default function ProfileEditor({ active, initialProfile, initialSection, 
         {!emailVerified ? <div className="profile-editor-email-note">Confirme seu e-mail antes de salvar.{editStep !== 0 ? <button className="profile-inline-button" disabled={busy} onClick={() => changeStep(0)} type="button">Ver dados para pedidos</button> : null}</div> : null}
         <fieldset className="profile-editor-fields" disabled={editStep !== 0 || busy} hidden={editStep !== 0}>
           <legend className="sr-only">Dados para pedidos</legend>
-            <div className="profile-editor-full"><ProfileReadiness profile={savedProfile} /></div>
+            <div className="profile-editor-full tl-pagina pf-pagina"><ProfileReadiness profile={savedProfile} /></div>
             <label className="block">
               <span className="field-label">Nome do responsável · essencial</span>
               <input className="field-input" name="name" onChange={handleChange} value={form.name || ''} />
@@ -548,7 +568,6 @@ export default function ProfileEditor({ active, initialProfile, initialSection, 
               onChangePhoto={(file) => handleImageUpload('installer_photo', file)}
               onOpenPublications={() => changeStep(3)}
             />
-            <ProfileAppearanceEditor disabled={!emailVerified || busy} onChange={(profile_appearance) => setForm((current) => ({ ...current, profile_appearance }))} value={form.profile_appearance} />
           </div>
             <label className="block">
               <span className="field-label">Nome da empresa ou marca</span>
@@ -558,6 +577,11 @@ export default function ProfileEditor({ active, initialProfile, initialSection, 
             <label className="block"><span className="field-label">Anos de experiência</span><input className="field-input" min="0" name="years_experience" onChange={handleChange} type="number" value={form.years_experience || 0} /></label>
             <label className="block profile-editor-full"><span className="field-label">Bio</span><textarea className="field-textarea" name="bio" onChange={handleChange} placeholder="Ex.: Instalo papéis de parede em casas e lojas na Grande Florianópolis." rows="4" value={form.bio || ''} /><span className="field-hint">Esta apresentação aparece no seu perfil público.</span></label>
 
+
+            <details className="profile-social-more profile-editor-full pf-ed-aparencia">
+              <summary>Aparência do perfil <span>Cor, capa e formato</span></summary>
+              <ProfileAppearanceEditor disabled={!emailVerified || busy} onChange={(profile_appearance) => setForm((current) => ({ ...current, profile_appearance }))} value={form.profile_appearance} />
+            </details>
 
             <details className="profile-social-more profile-editor-full">
               <summary>Logo e certificado <span>Opcionais</span></summary>
@@ -874,18 +898,7 @@ export default function ProfileEditor({ active, initialProfile, initialSection, 
               />
             </label>
 
-            <label className="block">
-              <span className="field-label">Meta mensal {isPro ? '' : '• Pro'}</span>
-              <input
-                className="field-input"
-                disabled={!isPro}
-                name="monthly_goal"
-                onChange={handleChange}
-                step="0.01"
-                type="number"
-                value={form.monthly_goal || 0}
-              />
-            </label>
+            <MonthlyGoalField isPro={isPro} onChange={handleChange} value={form.monthly_goal || 0} />
 
             <label className="block"><span className="field-label">Tipo de documento · opcional</span><select className="field-select" name="document_type" onChange={handleChange} value={form.document_type || 'cpf'}><option value="cpf">CPF</option><option value="cnpj">CNPJ</option><option value="rg">RG</option></select></label>
             <label className="block"><span className="field-label">Número do documento · privado e opcional</span><input className="field-input" name="document_id" onChange={handleChange} value={form.document_id || ''} /></label>

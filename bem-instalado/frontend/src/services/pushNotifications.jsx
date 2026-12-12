@@ -8,11 +8,19 @@ function platformName() {
   return platform === 'ios' ? 'ios' : platform === 'android' ? 'android' : '';
 }
 
+// iPhone: o backend envia pelo Firebase, que não aceita o token APNs cru que o plugin
+// entrega no iOS, e o app iOS ainda não tem o direito aps-environment nem o SDK do
+// Firebase Messaging. Até isso existir, o iPhone não pede permissão de um aviso que
+// nunca chegaria. Liga com REACT_APP_IOS_PUSH=true no build do iOS.
+function nativePushEnabled(platform) {
+  return platform !== 'ios' || process.env.REACT_APP_IOS_PUSH === 'true';
+}
+
 export async function registerNativePushNotifications() {
   if (activeRegistration || !Capacitor.isNativePlatform()
     || !Capacitor.isPluginAvailable('PushNotifications')) return;
   const platform = platformName();
-  if (!platform) return;
+  if (!platform || !nativePushEnabled(platform)) return;
   const registration = { handles: [] };
   activeRegistration = registration;
   const isActive = () => activeRegistration === registration;

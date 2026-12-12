@@ -766,6 +766,12 @@ async function registerPasswordAccount(req, res, accountType) {
 exports.register = (req, res) => registerPasswordAccount(req, res, 'installer');
 exports.registerClient = (req, res) => registerPasswordAccount(req, res, 'client');
 
+function isDatabaseUnavailable(error) {
+  const code = String(error?.code || '');
+  return /^(?:08[A-Z0-9]{3}|57P0[123]|53300|ECONNREFUSED|ECONNRESET|ETIMEDOUT|ENOTFOUND|EAI_AGAIN)$/.test(code)
+    || /^(?:connection terminated (?:unexpectedly|due to connection timeout)|timeout exceeded when trying to connect)$/i.test(error?.message || '');
+}
+
 exports.login = async (req, res) => {
   try {
     const { email, password } = req.body;
@@ -835,7 +841,13 @@ exports.login = async (req, res) => {
       setSessionCookie(res, payload.token, req.body?.remember !== false);
     }
     return res.json(payload.body);
-  } catch (_error) {
+  } catch (error) {
+    if (isDatabaseUnavailable(error)) {
+      return res.status(503).json({
+        error: 'O serviço de login está temporariamente indisponível. Tente novamente em instantes.',
+        code: 'AUTH_SERVICE_UNAVAILABLE',
+      });
+    }
     return res.status(500).json({ error: 'Erro ao fazer login.' });
   }
 };

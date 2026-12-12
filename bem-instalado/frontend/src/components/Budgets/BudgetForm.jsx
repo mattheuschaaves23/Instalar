@@ -5,6 +5,7 @@ import api from '../../services/api';
 import { formatCurrency } from '../../utils/formatters';
 import { useSubscription } from '../../contexts/SubscriptionContext';
 import PlanUsage from '../Subscription/PlanUsage';
+import { hidesPlans } from '../../utils/storePlanCopy';
 import ClientForm from '../Clients/ClientForm';
 import BudgetClientChoice from './BudgetClientChoice';
 import QuoteProductCatalog from './QuoteProductCatalog';
@@ -96,6 +97,12 @@ function BudgetIcon({ type }) {
       );
     default: return null;
   }
+}
+
+// iPhone: quem e Gratis nao ve o botao marcado "(Pro)"; quem e Pro adiciona ambientes normalmente.
+export function AddEnvironmentButton({ isPro, onClick }) {
+  if (!isPro && hidesPlans()) return null;
+  return <button className="quote-action-link" onClick={onClick} type="button"><BudgetIcon type="add" />{isPro ? 'Adicionar ambiente' : 'Adicionar ambiente (Pro)'}</button>;
 }
 
 function createEnvironment(name = '') {
@@ -220,8 +227,12 @@ function BudgetEditor({ draft = null, draftId = null, original = null }) {
   const paymentHeading = useRef(null);
   const clientSearch = useRef(null);
   const nextFocus = useRef(null);
+  // Erro de etapa: fica escrito na propria tela (no bloco e junto do botao), nao em aviso flutuante que some.
+  const [stepError, setStepError] = useState(null);
+  const failStep = (where, message) => setStepError({ where, message });
   const goToStep = (step, focus = 'heading') => {
     nextFocus.current = focus;
+    setStepError(null);
     setActiveStep(step);
   };
   useEffect(() => {
@@ -482,13 +493,14 @@ function BudgetEditor({ draft = null, draftId = null, original = null }) {
   const needsRollYield = !noMeasures && environmentBreakdown.some((room) => !room.hasNoDimensions);
   const canCalculate = noMeasures ? fixedPriceIsValid && (!productMode || validProducts)
     : environmentBreakdown.length > 0 && environmentBreakdown.every((room) => room.valid);
+  useEffect(() => { setStepError(null); }, [clientId, grandTotal, invalidRemovalRolls]);
   const canSave = canCalculate && grandTotal > 0 && hasClient;
 
   const visibleClients = clients.filter((client) => matchesClient(client, clientQuery));
 
   const continueFromClient = () => {
     if (!hasClient) {
-      toast.error('Escolha o cliente antes de montar o orçamento.');
+      failStep('client', 'Escolha o cliente antes de montar o orçamento.');
       return;
     }
     setChoosePricing(true);
@@ -497,12 +509,19 @@ function BudgetEditor({ draft = null, draftId = null, original = null }) {
 
   const continueFromCalculation = () => {
     if (invalidRemovalRolls) {
-      toast.error(REMOVAL_ROLLS_ERROR);
+      failStep('removal', REMOVAL_ROLLS_ERROR);
       return;
     }
-    if (formRef.current && !formRef.current.reportValidity()) return;
+    if (formRef.current && !formRef.current.checkValidity()) {
+      // O erro fica escrito na tela e o campo que falta recebe o foco (antes era so o balao do navegador).
+      const field = formRef.current.querySelector('input:invalid, select:invalid, textarea:invalid');
+      const label = field?.closest('label')?.querySelector('span')?.textContent?.trim() || field?.getAttribute('aria-label');
+      field?.focus();
+      failStep('measures', label ? `Preencha o campo ${label}.` : 'Preencha os campos obrigatórios.');
+      return;
+    }
     if (!canCalculate || grandTotal <= 0) {
-      toast.error(productMode ? 'Adicione produtos e confira as quantidades.'
+      failStep('measures', productMode ? 'Adicione produtos e confira as quantidades.'
         : noMeasures ? 'Informe um valor positivo com até duas casas decimais.'
           : pricingMode === 'roll' ? 'Preencha largura e altura ou informe a quantidade de rolos.'
             : 'Preencha largura e altura ou informe uma área total válida.');
@@ -730,13 +749,17 @@ function BudgetEditor({ draft = null, draftId = null, original = null }) {
 
   return (
     <section className="quote-wizard">
-      <form className="quote-wizard-form" data-client-picker={activeStep === 1 && !draft ? '' : undefined} onSubmit={handleSubmit} ref={formRef}>
+      <form className="quote-wizard-form" data-client-picker={activeStep === 1 && !draft ? '' : undefined} data-step-error={stepError?.where} onInput={() => { if (stepError) setStepError(null); }} onSubmit={handleSubmit} ref={formRef}>
         <header className="quote-topbar">
           <Link aria-label="InstalarPro: voltar aos orçamentos" className="quote-wordmark" to="/budgets"><BrandWordmark size="sm" /></Link>
           <span className="quote-topbar-title">{draft ? 'Completar orçamento' : original ? `Editar orçamento #${original.id}` : 'Novo orçamento'}</span>
         </header>
 
         <main className="quote-workspace" data-step={activeStep}>
+          <div className="quote-progress">
+            <p className="quote-progress-label"><span>Etapa {activeStep} de {STEP_LABELS.length}</span> <strong>{STEP_LABELS[activeStep - 1]}</strong></p>
+            <div aria-hidden="true" className="quote-progress-track"><span style={{ width: `${(activeStep / STEP_LABELS.length) * 100}%` }} /></div>
+          </div>
           <ol aria-label="Etapas do orçamento" className="quote-steps">
             {STEP_LABELS.map((label, index) => {
               const number = index + 1;
@@ -748,7 +771,7 @@ function BudgetEditor({ draft = null, draftId = null, original = null }) {
               );
             })}
           </ol>
-          <PlanUsage className="quote-plan-usage" compact usageKey="monthly_budgets" />
+          {activeStep === 1 && <PlanUsage className="quote-plan-usage" compact usageKey="monthly_budgets" />}
 
           {activeStep !== 4 && (
             <div className="quote-heading">
@@ -774,8 +797,9 @@ function BudgetEditor({ draft = null, draftId = null, original = null }) {
                 <span>Buscar cliente</span>
                 <span className="quote-search"><BudgetIcon type="search" /><input onChange={(event) => setClientQuery(event.target.value)} placeholder="Nome, telefone ou e-mail" ref={clientSearch} type="search" value={clientQuery} /></span>
               </label>
+              {stepError?.where === 'client' && <p className="quote-field-error" id="quote-client-error">{stepError.message}</p>}
               {visibleClients.length ? (
-                <div aria-label="Clientes cadastrados" className="quote-client-list" role="radiogroup">
+                <div aria-describedby={stepError?.where === 'client' ? 'quote-client-error' : undefined} aria-label="Clientes cadastrados" className="quote-client-list" role="radiogroup">
                   {visibleClients.map((client) => {
                     const initials = String(client.name || '').trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase();
                     const isCurrent = String(client.id) === clientId;
@@ -873,10 +897,11 @@ function BudgetEditor({ draft = null, draftId = null, original = null }) {
                   {!noMeasures && <section className="quote-group">
                     <div className="quote-group-head">
                       <h2>Ambientes</h2>
-                      <button className="quote-action-link" onClick={addEnvironment} type="button"><BudgetIcon type="add" />{isPro ? 'Adicionar ambiente' : 'Adicionar ambiente (Pro)'}</button>
+                      <AddEnvironmentButton isPro={isPro} onClick={addEnvironment} />
                     </div>
                     {pricingMode === 'roll' && <p className="quote-help" id="quote-rolls-help">Preencha largura e altura para calcular os rolos. Se deixar as duas medidas em branco, informe a quantidade de rolos.</p>}
                     {pricingMode === 'square_meter' && <p className="quote-help" id="quote-area-help">Preencha largura e altura para calcular a área. Se deixar as duas medidas em branco, informe a área total em m².</p>}
+                    {stepError?.where === 'measures' && <p className="quote-field-error" id="quote-measures-error">{stepError.message}</p>}
                     {environments.map((environment, index) => {
                       const details = environmentBreakdown[index];
                       return (
@@ -885,8 +910,8 @@ function BudgetEditor({ draft = null, draftId = null, original = null }) {
                           {environments.length > 1 && <button aria-label={`Remover ambiente ${index + 1}`} className="quote-room-delete" onClick={() => removeEnvironment(index)} type="button"><BudgetIcon type="trash" /></button>}
                           <div className="quote-room-fields" data-mode={pricingMode}>
                             <label className="quote-field quote-room-name"><span>Ambiente</span><input onChange={(event) => updateEnvironment(index, 'name', event.target.value)} placeholder="Ex.: Sala" required={!details.hasNoDimensions} value={environment.name} /></label>
-                            <label className="quote-field"><span>Largura (m)</span><input inputMode="decimal" min="0.01" onChange={(event) => updateEnvironment(index, 'width', event.target.value)} placeholder="0,00" required={!details.hasNoDimensions} step="0.01" type="number" value={environment.width} /></label>
-                            <label className="quote-field"><span>Altura (m)</span><input inputMode="decimal" min="0.01" onChange={(event) => updateEnvironment(index, 'height', event.target.value)} placeholder="0,00" required={!details.hasNoDimensions} step="0.01" type="number" value={environment.height} /></label>
+                            <label className="quote-field"><span>Largura (m)</span><input aria-describedby={stepError?.where === 'measures' ? 'quote-measures-error' : undefined} aria-invalid={(stepError?.where === 'measures' && !environment.width) || undefined} inputMode="decimal" min="0.01" onChange={(event) => updateEnvironment(index, 'width', event.target.value)} placeholder="0,00" required={!details.hasNoDimensions} step="0.01" type="number" value={environment.width} /></label>
+                            <label className="quote-field"><span>Altura (m)</span><input aria-describedby={stepError?.where === 'measures' ? 'quote-measures-error' : undefined} aria-invalid={(stepError?.where === 'measures' && !environment.height) || undefined} inputMode="decimal" min="0.01" onChange={(event) => updateEnvironment(index, 'height', event.target.value)} placeholder="0,00" required={!details.hasNoDimensions} step="0.01" type="number" value={environment.height} /></label>
                             {pricingMode === 'square_meter' && details.hasNoDimensions
                               ? <label className="quote-field"><span>Área total (m²)</span>
                                 <input aria-describedby="quote-area-help" inputMode="decimal" max="99999999.99" min="0.01"
@@ -995,11 +1020,7 @@ function BudgetEditor({ draft = null, draftId = null, original = null }) {
           {activeStep === 4 && (
             <section className="quote-card quote-confirmation">
               <h1 ref={headingRef} tabIndex={-1}>{title}</h1>
-              <dl className="quote-confirm-rows">
-                <div><dt>Cliente</dt><dd>{selectedClient?.name}</dd></div>
-                <div><dt>Total do orçamento</dt><dd>{formatCurrency(grandTotal)}</dd></div>
-                <div><dt>Pagamento</dt><dd>{paymentText}</dd></div>
-              </dl>
+              <p className="quote-confirm-line"><span>{selectedClient?.name}</span><output>{formatCurrency(grandTotal)}</output></p>
               <p className="quote-info"><BudgetIcon type="info" />O orçamento será salvo como pendente. O PDF ficará disponível em Orçamentos.</p>
               {!hasContactPhone && <p className="quote-confirm-help">Para enviar pelo WhatsApp, adicione o telefone do cliente.</p>}
               <div className="quote-footer quote-footer--inside">
@@ -1012,6 +1033,10 @@ function BudgetEditor({ draft = null, draftId = null, original = null }) {
 
         {activeStep !== 4 && (
           <footer className="quote-footer">
+            {stepError && <p className="quote-step-error" data-where={stepError.where} role="alert">{stepError.message}</p>}
+            {(activeStep === 3 || (activeStep === 2 && !choosePricing)) && (
+              <p className="quote-footer-total"><span>{activeStep === 2 ? 'Total estimado' : 'Total do orçamento'}</span><output>{formatCurrency(grandTotal)}</output></p>
+            )}
             {activeStep === 1 ? <Link aria-label="Voltar aos orçamentos" className="quote-button" to="/budgets">Voltar</Link> : (
               <button className="quote-action-link" onClick={() => goToStep(activeStep - 1)} type="button">{activeStep === 2 ? 'Voltar ao cliente' : 'Voltar ao cálculo'}</button>
             )}

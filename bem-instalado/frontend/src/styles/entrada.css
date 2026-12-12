@@ -1,0 +1,1406 @@
+/*
+ * Entrada e cadastro (Dia 2 do polimento): entrar de instalador e de cliente, cadastro,
+ * recuperar senha e boas-vindas. Carregado depois de marca.css; usa os tokens de la
+ * (--altura-campo, --toque-minimo, --raio-campo, --ip-ouro...). So visual: nada de fluxo.
+ *
+ * - Um cartao so: o quadro da tela e o cartao; o formulario nao ganha outro cartao dentro.
+ * - Campo de login: uma caixa so (o <input> nao tem retangulo proprio), 48 px.
+ * - Campo de senha do cadastro: mesma altura (48 px), olho como icone dentro do campo.
+ * - Rotulos num estilo so; botao primario dourado com texto preto; toque de 44 px.
+ */
+
+/* ---------- Voltar (seta em SVG de traco) ---------- */
+:root .auth-login-back svg,
+:root .installer-app-login-top > a svg {
+  width: 1.1rem;
+  height: 1.1rem;
+  flex: none;
+}
+
+:root .installer-app-login-top > a {
+  min-height: var(--toque-minimo);
+  font-size: var(--texto-pequeno);
+  padding-inline: 0.25rem;
+}
+
+/* ---------- Entrar: um cartao so ---------- */
+html[data-site-theme] .auth-web-login :is(.installer-login-card, .client-login-card) {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+:root .auth-web-login .installer-login-right {
+  padding-top: 2.5rem;
+}
+
+@media (max-width: 760px) {
+  :root .auth-web-login :is(.installer-login-right, .client-login-right) {
+    padding-inline: 1.25rem;
+  }
+
+  :root .auth-web-login .installer-login-right {
+    padding-top: 1.5rem;
+    padding-bottom: 1.5rem;
+  }
+
+  :root .auth-web-login :is(.installer-login-avatar, .client-login-avatar) {
+    display: none;
+  }
+
+  :root .auth-web-login :is(.installer-login-card-head, .client-login-card-head) {
+    margin-top: 0;
+  }
+}
+
+/* ---------- Campo de entrar: caixa unica, 48 px ---------- */
+:root :is(.installer-login-input-wrap, .client-login-input-wrap) {
+  min-height: var(--altura-campo);
+  gap: 0.75rem;
+  padding: 0 0.25rem 0 1rem;
+  border-radius: var(--raio-campo);
+  box-shadow: none;
+}
+
+:root :is(.installer-login-input-wrap, .client-login-input-wrap):focus-within {
+  outline: 2px solid var(--cor-foco);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+:root :is(.installer-login-input-wrap, .client-login-input-wrap) > input {
+  height: 100%;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  outline: 0;
+  font-family: var(--fonte-ui);
+  font-size: var(--texto-corpo);
+}
+
+:root :is(.installer-login-input-wrap, .client-login-input-wrap) > svg {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+:root :is(.installer-login-eye, .client-login-eye) {
+  width: var(--toque-minimo);
+  height: var(--toque-minimo);
+  border-radius: var(--raio-campo);
+}
+
+:root :is(.installer-login-eye, .client-login-eye) svg {
+  width: 1.3rem;
+  height: 1.3rem;
+}
+
+:root :is(.installer-login-field, .client-login-field) > span {
+  font-family: var(--fonte-ui);
+  font-size: var(--texto-pequeno);
+  font-weight: 700;
+}
+
+/* ---------- Esqueceu a senha / Lembrar de mim: mesmo lugar em todo tamanho de tela ---------- */
+:root .installer-login-options {
+  margin-top: 0.5rem;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 1rem;
+}
+
+:root .installer-login-remember {
+  min-height: var(--toque-minimo);
+  font-size: var(--texto-pequeno);
+}
+
+:root .installer-login-remember input {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+:root :is(.installer-login-forgot, .client-login-forgot) {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--toque-minimo);
+  font-size: var(--texto-pequeno);
+  font-weight: 700;
+}
+
+:root .client-login-forgot {
+  justify-self: end;
+  margin-top: 0.25rem;
+}
+
+:root .installer-app-login-card :is(.installer-login-remember, .installer-login-forgot) {
+  font-size: var(--texto-pequeno);
+}
+
+:root :is(.installer-login-register a, .client-login-register button) {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--toque-minimo);
+  padding-inline: 0.25rem;
+}
+
+/* ---------- Botao primario: ouro com texto preto, sem degrade, sem seta de texto ---------- */
+html[data-site-theme] body :is(.installer-login-submit, .client-login-submit, .installer-onboarding-continue) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: var(--altura-campo);
+  padding: 0 1.25rem;
+  border: 1px solid var(--ip-ouro);
+  border-radius: var(--raio-pilula);
+  background: var(--ip-ouro);
+  color: var(--ip-preto);
+  box-shadow: none;
+  filter: none;
+  font-family: var(--fonte-ui);
+  font-size: var(--texto-corpo);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+html[data-site-theme] body :is(.installer-login-submit, .client-login-submit, .installer-onboarding-continue):hover:not(:disabled) {
+  border-color: var(--ip-ouro-acao);
+  background: var(--ip-ouro-acao);
+}
+
+html[data-site-theme] body :is(.installer-login-submit, .client-login-submit, .installer-onboarding-continue):disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+html[data-site-theme] body :is(.installer-login-submit, .client-login-submit, .installer-onboarding-continue) svg {
+  width: 1.25rem;
+  height: 1.25rem;
+  flex: none;
+}
+
+:root :is(.installer-login-socials button, .client-login-socials button) {
+  min-height: var(--altura-campo);
+  border-radius: var(--raio-pilula);
+}
+
+/* ---------- Boas-vindas do app ---------- */
+:root :is(.installer-onboarding-header > button) {
+  min-height: var(--toque-minimo);
+  padding-inline: 0.75rem;
+}
+
+:root :is(.installer-onboarding-worker-badge > span, .installer-onboarding-check) svg {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+
+/* ---------- Cadastro e recuperar senha (AuthShell) ---------- */
+:root .auth-shell-wrap .field-label {
+  margin-bottom: 0.4rem;
+  color: var(--text);
+  font-family: var(--fonte-ui);
+  font-size: var(--texto-pequeno);
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+:root .auth-shell-wrap :is(.eyebrow, .auth-highlight-kicker, .auth-audience-kicker) {
+  font-size: var(--texto-micro);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+/* Todos os campos do cadastro e da recuperacao com a mesma altura (48 px), senha incluida. */
+:root .auth-shell-wrap .field-input {
+  height: var(--altura-campo);
+  padding: 0 1rem;
+}
+
+/* Um logo so: o grande, no painel da esquerda; o do formulario so aparece quando esse painel some. */
+:root .auth-shell-wrap[data-compact='false'] .auth-form-logo {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  :root .auth-shell-wrap[data-compact='true'] .auth-form-logo {
+    display: none;
+  }
+}
+
+/* Celular: texto de venda curto, o formulario aparece logo. */
+@media (max-width: 1023px) {
+  :root .auth-shell-wrap[data-compact='false'] .auth-shell-grid {
+    min-height: 0;
+    align-content: start;
+  }
+
+  :root .auth-shell-wrap[data-compact='false'] .auth-visual-panel {
+    min-height: 0;
+    padding: 0.5rem 0.25rem 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  :root .auth-shell-wrap[data-compact='false'] .auth-visual-panel .eyebrow,
+  :root .auth-shell-wrap[data-compact='false'] .auth-visual-extra {
+    display: none;
+  }
+
+  :root .auth-shell-wrap[data-compact='false'] .auth-visual-title {
+    font-size: var(--texto-h1);
+    line-height: 1.15;
+  }
+
+  :root .auth-shell-wrap[data-compact='false'] .auth-visual-panel .page-copy {
+    margin-top: 0.75rem;
+    font-size: var(--texto-corpo);
+    line-height: 1.5;
+  }
+}
+
+/* Plano do cadastro: sem cartao dentro do cartao, lista de verdade. */
+.auth-plan-box {
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+}
+
+.auth-plan-list {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0.75rem 0 0;
+  padding: 0 0 0 1.25rem;
+  list-style: disc;
+  color: var(--muted);
+  font-size: var(--texto-pequeno);
+  line-height: 1.5;
+}
+
+:root .auth-shell-wrap .auth-helper-card {
+  padding: 0.5rem 0 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+:root .auth-shell-wrap .auth-helper-card :is(a, button) {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--toque-minimo);
+}
+
+/* ---------- Campo de senha do cadastro e da recuperacao: 48 px, olho dentro do campo ---------- */
+:root .field-with-action .field-input-with-action {
+  height: var(--altura-campo);
+  padding: 0 3.25rem 0 1rem;
+}
+
+:root .field-with-action .field-action {
+  top: 50%;
+  right: 2px;
+  bottom: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--toque-minimo);
+  height: var(--toque-minimo);
+  padding: 0;
+  border: 0;
+  border-radius: var(--raio-campo);
+  background: transparent;
+  color: var(--text);
+  transform: translateY(-50%);
+}
+
+:root .field-with-action .field-action:hover {
+  background: rgba(var(--site-accent-rgb), 0.14);
+  transform: translateY(-50%);
+}
+
+:root .field-with-action .field-action svg {
+  width: 1.3rem;
+  height: 1.3rem;
+}
+
+/* Botao primario do cadastro e da recuperacao tambem no tema escuro (la virava marrom com texto branco). */
+html[data-site-theme] body .auth-shell-wrap .gold-button {
+  border-color: var(--ip-ouro);
+  background: var(--ip-ouro);
+  color: var(--ip-preto);
+  box-shadow: none;
+}
+
+html[data-site-theme] body .auth-shell-wrap .gold-button:hover:not(:disabled) {
+  border-color: var(--ip-ouro-acao);
+  background: var(--ip-ouro-acao);
+}
+
+/* "Entrar como instalador" e acao secundaria: contorno dourado, sem competir com o botao Entrar. */
+html[data-site-theme] body .client-login-installer-link {
+  min-height: var(--altura-campo);
+  border: 1px solid var(--ip-ouro);
+  border-radius: var(--raio-pilula);
+  background: transparent;
+  box-shadow: none;
+  color: var(--text);
+  font-weight: 700;
+}
+
+html[data-site-theme] body .client-login-installer-link,
+html[data-site-theme] body .client-login-installer-link :is(span, svg) {
+  color: var(--text) !important; /* o index.css fixa cor escura com !important para o fundo dourado antigo */
+}
+
+html[data-site-theme] body .client-login-installer-link:hover {
+  background: rgba(var(--site-accent-rgb), 0.14);
+}
+
+html[data-site-theme='dark'] body .client-login-installer-link,
+html[data-site-theme='dark'] body .client-login-installer-link :is(span, svg) {
+  color: var(--dark-ui-text, #fff8ec) !important;
+}
+
+/* Um botao so (Google): coluna unica, largura total. */
+:root :is(.installer-login-socials, .client-login-socials) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* ===== Rodada 3, lote 2 (07/12/2026): Entrar, Cadastro e Recuperar senha =====
+   Referencia: telas de entrada e cadastro do Workana, 99Freelas, Thumbtack e Airbnb em 390 px:
+   logo, um titulo, os campos, uma acao dourada e o link secundario. Nada de propaganda no caminho.
+   Uma fonte so (a do painel): a serifada dos titulos sai. */
+html[data-site-theme] body .auth-shell-wrap :is(.hero-title, .page-title, .auth-visual-title) {
+  font-family: var(--fonte-ui) !important;
+  font-weight: 700 !important;
+  letter-spacing: 0 !important;
+}
+
+html[data-site-theme] body .entrada-logo {
+  display: none;
+}
+
+html[data-site-theme] body .auth-plan-detalhe > summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--rd-accent-text);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+@media (max-width: 899px) {
+  /* Entrar: so o formulario. O bloco escuro de propaganda e a faixa de tres itens ficam para a tela larga. */
+  html[data-site-theme] body .auth-web-login .installer-login-left,
+  html[data-site-theme] body .auth-web-login .installer-login-trust-bar {
+    display: none !important;
+  }
+
+  html[data-site-theme] body .auth-web-login {
+    background: var(--rd-bg) !important;
+  }
+
+  html[data-site-theme] body .auth-web-login .installer-login-frame {
+    display: block !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: none !important;
+    box-shadow: none !important;
+  }
+
+  html[data-site-theme] body .auth-web-login .installer-login-right {
+    display: grid !important;
+    gap: 24px;
+    padding: 8px 0 32px !important;
+    background: none !important;
+  }
+
+  html[data-site-theme] body .auth-web-login .entrada-logo {
+    display: block;
+    justify-self: center;
+    width: 190px;
+  }
+
+  html[data-site-theme] body .auth-web-login .entrada-logo img {
+    width: 100%;
+    height: auto;
+  }
+
+  html[data-site-theme] body .auth-web-login .installer-login-card {
+    margin: 0 !important;
+    padding: 24px 16px !important;
+    border: 0 !important;
+    border-radius: 16px !important;
+    background: var(--rd-surface) !important;
+    box-shadow: var(--rd-shadow) !important;
+  }
+
+  html[data-site-theme] body .auth-web-login .installer-login-avatar {
+    display: none !important;
+  }
+
+  html[data-site-theme] body .auth-web-login .installer-login-card-head {
+    text-align: left !important;
+  }
+
+  html[data-site-theme] body .auth-web-login .installer-login-card-head h2 {
+    font-size: 24px !important;
+    line-height: 32px !important;
+    font-weight: 700 !important;
+  }
+
+  html[data-site-theme] body .auth-web-login .installer-login-register {
+    display: block;
+    text-align: center;
+  }
+
+  /* Cadastro e Recuperar senha: logo, um titulo, o formulario. Sem cartao dentro de cartao e sem titulo repetido. */
+  html[data-site-theme] body .auth-shell-wrap {
+    padding: 16px !important;
+    background: var(--rd-bg) !important;
+  }
+
+  html[data-site-theme] body .auth-shell-wrap .auth-shell-grid {
+    display: grid !important;
+    gap: 16px !important;
+    min-height: 0 !important;
+  }
+
+  html[data-site-theme] body .auth-shell-wrap .auth-visual-panel {
+    display: block !important;
+    order: 0 !important;
+    padding: 8px 0 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: none !important;
+    box-shadow: none !important;
+  }
+
+  html[data-site-theme] body .auth-shell-wrap .auth-visual-panel :is(.auth-orb, .eyebrow, .auth-visual-extra) {
+    display: none !important;
+  }
+
+  html[data-site-theme] body .auth-shell-wrap .auth-visual-panel .brand-wordmark {
+    display: block;
+    width: 190px;
+    margin: 0 auto 20px !important;
+  }
+
+  html[data-site-theme] body .auth-shell-wrap .auth-visual-panel .brand-wordmark img {
+    width: 100%;
+    height: auto;
+  }
+
+  html[data-site-theme] body .auth-shell-wrap .auth-visual-title {
+    margin: 0 !important;
+    font-size: 24px !important;
+    line-height: 32px !important;
+    color: var(--rd-text) !important;
+  }
+
+  html[data-site-theme] body .auth-shell-wrap .auth-visual-panel .page-copy {
+    margin: 4px 0 0 !important;
+    font-size: 15px !important;
+    line-height: 22px !important;
+    color: var(--rd-muted) !important;
+  }
+
+  html[data-site-theme] body .auth-shell-wrap .auth-form-panel {
+    order: 1 !important;
+    max-width: none !important;
+    padding: 20px 16px !important;
+    border: 0 !important;
+    border-radius: 16px !important;
+    background: var(--rd-surface) !important;
+    box-shadow: var(--rd-shadow) !important;
+  }
+
+  html[data-site-theme] body .auth-shell-wrap .auth-form-head {
+    display: none !important;
+  }
+
+  html[data-site-theme] body .auth-shell-wrap .auth-form-panel > div:not(.auth-form-head) {
+    margin-top: 0 !important;
+  }
+
+  html[data-site-theme] body .auth-shell-wrap .auth-plan-box {
+    padding: 12px 14px !important;
+    border: 0 !important;
+    border-radius: 12px !important;
+    background: var(--rd-surface-2) !important;
+  }
+
+  html[data-site-theme] body .auth-shell-wrap .auth-helper-card {
+    padding: 0 !important;
+    border: 0 !important;
+    background: none !important;
+    box-shadow: none !important;
+    text-align: center;
+  }
+}
+
+/* Links das telas de entrada: a mesma cor de link do painel (dourado escuro), sublinhado so no toque. */
+@media (max-width: 899px) {
+  html[data-site-theme] body .auth-web-login :is(.installer-login-register a, .installer-login-forgot),
+  html[data-site-theme] body .auth-shell-wrap :is(.auth-helper-card a, .auth-form-panel a) {
+    color: var(--rd-accent-text) !important;
+    font-weight: 600 !important;
+  }
+
+  html[data-site-theme] body .auth-web-login .installer-login-input-wrap,
+  html[data-site-theme] body .auth-shell-wrap .field-input {
+    border-color: var(--rd-border-input) !important;
+  }
+
+  html[data-site-theme] body .auth-web-login .auth-login-back {
+    min-height: 44px;
+    padding: 0 4px !important;
+    border: 0 !important;
+    background: none !important;
+    box-shadow: none !important;
+    color: var(--rd-text) !important;
+  }
+}
+
+/* Teclado aberto: o campo em foco para com folga acima do teclado, sem ficar cortado na borda. */
+html[data-site-theme] body :is(.auth-web-login, .auth-shell-wrap) :is(input, select, textarea) {
+  scroll-margin-block: 96px;
+}
+
+/* Entrar como cliente no celular (rodada 5, 07/12/2026): mesma estrutura do Entrar do instalador.
+   Sai o bloco escuro de propaganda; fica Voltar, logo, cartao do formulario e o atalho do instalador embaixo. */
+:root .client-login-page .client-login-logo-topo {
+  display: none;
+}
+
+@media (max-width: 980px) {
+  html:root body .client-login-page .client-login-left {
+    display: none !important;
+  }
+
+  html:root body .client-login-page .client-login-frame {
+    display: block !important;
+    min-height: 0 !important;
+    border: 0 !important;
+    background: none !important;
+    box-shadow: none !important;
+  }
+
+  html:root body .client-login-page .client-login-right {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 20px !important;
+    padding: 8px 0 32px !important;
+    background: none !important;
+  }
+
+  html:root body .client-login-page .client-login-logo-topo {
+    display: block;
+    width: 168px;
+    margin: 8px auto 4px;
+  }
+
+  html:root body .client-login-page .client-login-installer-link {
+    position: static !important;
+    inset: auto !important;
+    transform: none !important;
+    order: 3;
+    align-self: center;
+    justify-content: center !important;
+    gap: 6px !important;
+    width: auto !important;
+    min-height: 44px !important;
+    margin: 0 !important;
+    padding: 0 12px !important;
+    border: 0 !important;
+    background: none !important;
+    box-shadow: none !important;
+    font-size: 15px !important;
+    font-weight: 600 !important;
+  }
+
+  html:root body .client-login-page .client-login-installer-link .client-login-installer-icon {
+    display: none !important;
+  }
+
+  html:root body .client-login-page .client-login-card {
+    width: 100% !important;
+    max-width: 440px !important;
+    margin: 0 auto !important;
+    padding: 24px 16px !important;
+    border: 1px solid var(--rd-border) !important;
+    border-radius: 16px !important;
+    background: var(--rd-surface) !important;
+    box-shadow: var(--rd-shadow) !important;
+    box-sizing: border-box !important;
+  }
+
+  html:root body .client-login-page .client-login-avatar {
+    display: none !important;
+  }
+
+  html:root body .client-login-page .client-login-card-head :is(h2, p) {
+    text-align: left !important;
+  }
+}
+
+/* ===== QA visual 10/12/2026: telas de entrada na tela larga =====
+   O que a demo mostrava em 1366 px: a faixa de tres itens colada por cima do quadro, o botao Voltar solto numa
+   caixa, o texto dos beneficios por cima da foto, uma mancha cinza atras do formulario, e o cadastro e a
+   recuperacao com dois cartoes de alturas diferentes flutuando. Agora: um quadro so (duas colunas da mesma
+   altura), Voltar como link alinhado ao quadro, rodape de confianca em linha propria e a mesma escala de
+   letra do painel (12/14/15/16/24/32). O celular (ate 899 px) segue as regras acima. */
+@media (min-width: 900px) {
+  html[data-site-theme] body :is(.installer-login-page, .auth-shell-wrap) {
+    display: grid;
+    grid-template-columns: minmax(0, 1120px);
+    justify-content: center;
+    align-content: start;
+    gap: 12px;
+    min-height: 100dvh;
+    padding: 20px 32px 40px !important;
+    background: var(--rd-bg) !important;
+    color: var(--rd-text);
+  }
+
+  html[data-site-theme] body :is(.installer-login-page, .auth-shell-wrap, .client-login-page) .auth-login-back {
+    justify-self: start;
+    width: max-content;
+    min-height: 44px;
+    margin: 0 !important;
+    padding: 0 8px 0 0 !important;
+    border: 0 !important;
+    background: none !important;
+    box-shadow: none !important;
+    color: var(--rd-text) !important;
+    font-size: 15px;
+    font-weight: 600;
+  }
+
+  html[data-site-theme] body :is(.installer-login-page, .auth-shell-wrap, .client-login-page) .auth-login-back:hover {
+    color: var(--rd-accent-text) !important;
+  }
+
+  /* ---- Entrar (instalador): o quadro ---- */
+  html[data-site-theme] body .auth-web-login .installer-login-frame {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) !important;
+    width: 100%;
+    min-height: 0 !important;
+    margin: 0;
+    border: 0 !important;
+    border-radius: 20px !important;
+    background: var(--rd-surface) !important;
+    box-shadow: var(--rd-shadow), 0 16px 40px rgba(22, 21, 19, 0.08) !important;
+  }
+
+  html[data-site-theme] body .auth-web-login .installer-login-left {
+    --foto: 36%;
+    order: 0 !important;
+    display: grid !important;
+    align-content: start;
+    gap: 40px !important;
+    min-height: 0 !important;
+    padding: 40px !important;
+    background: #141210 !important;
+  }
+
+  html[data-site-theme] body .auth-web-login .installer-login-left::after {
+    display: none;
+  }
+
+  html[data-site-theme] body .auth-web-login .installer-login-brand {
+    padding: 0 !important;
+    border: 0 !important;
+    background: none !important;
+  }
+
+  html[data-site-theme] body .auth-web-login .installer-login-brand img {
+    width: 200px;
+    height: auto;
+  }
+
+  html[data-site-theme] body .auth-web-login .installer-login-worker-photo {
+    width: var(--foto) !important;
+    height: 100% !important;
+    filter: none !important;
+    opacity: 0.96;
+  }
+
+  /* veu: opaco onde ha texto, aberto so na faixa da foto */
+  html[data-site-theme] body .auth-web-login .installer-login-left-overlay {
+    background:
+      linear-gradient(90deg, #141210 0%, #141210 calc(100% - var(--foto)), rgba(20, 18, 16, 0.55) calc(100% - var(--foto) + 72px), rgba(20, 18, 16, 0.08) 100%),
+      linear-gradient(180deg, rgba(20, 18, 16, 0.2) 0%, transparent 30%, transparent 70%, rgba(20, 18, 16, 0.65) 100%) !important;
+  }
+
+  html[data-site-theme] body .auth-web-login .installer-login-copy {
+    width: calc(100% - var(--foto)) !important;
+    max-width: none;
+    padding-right: 16px;
+  }
+
+  html[data-site-theme] body .auth-web-login .installer-login-kicker {
+    font-size: 12px !important;
+    font-weight: 700 !important;
+    line-height: 16px !important;
+    letter-spacing: 0.08em !important;
+    color: var(--rd-accent) !important;
+  }
+
+  html[data-site-theme] body .auth-web-login .installer-login-copy h1 {
+    margin: 12px 0 0 !important;
+    font-size: 32px !important;
+    font-weight: 700 !important;
+    line-height: 40px !important;
+  }
+
+  html[data-site-theme] body .auth-web-login .installer-login-copy h1 span {
+    color: var(--rd-accent) !important;
+  }
+
+  html[data-site-theme] body .auth-web-login .installer-login-description {
+    width: auto !important;
+    margin: 16px 0 0 !important;
+    font-size: 16px !important;
+    line-height: 24px !important;
+    color: rgba(255, 255, 255, 0.8) !important;
+  }
+
+  html[data-site-theme] body .auth-web-login .installer-login-benefits {
+    gap: 16px !important;
+    margin-top: 32px !important;
+  }
+
+  html[data-site-theme] body .auth-web-login .installer-login-benefits article {
+    grid-template-columns: 44px minmax(0, 1fr) !important;
+    align-items: start !important;
+    gap: 12px !important;
+    max-width: none !important;
+  }
+
+  html[data-site-theme] body .auth-web-login .installer-login-benefit-icon {
+    width: 44px !important;
+    height: 44px !important;
+    border-radius: 12px !important;
+    background: rgba(201, 162, 84, 0.16) !important;
+    color: var(--rd-accent) !important;
+  }
+
+  html[data-site-theme] body .auth-web-login .installer-login-benefit-icon svg {
+    width: 22px !important;
+    height: 22px !important;
+  }
+
+  html[data-site-theme] body .auth-web-login .installer-login-benefits strong {
+    font-size: 15px !important;
+    font-weight: 700 !important;
+    line-height: 20px !important;
+  }
+
+  html[data-site-theme] body .auth-web-login .installer-login-benefits p {
+    max-width: none !important;
+    margin: 2px 0 0 !important;
+    font-size: 14px !important;
+    line-height: 20px !important;
+    color: rgba(255, 255, 255, 0.74) !important;
+  }
+
+  /* ---- Entrar: o formulario ---- */
+  html[data-site-theme] body .auth-web-login .installer-login-right {
+    order: 0 !important;
+    display: grid !important;
+    align-content: center;
+    justify-items: stretch;
+    min-height: 0 !important;
+    padding: 48px 48px 40px !important;
+    background: var(--rd-surface) !important;
+  }
+
+  html[data-site-theme] body .auth-web-login .installer-login-card {
+    width: min(100%, 420px) !important;
+    min-height: 0 !important;
+    margin: 0 auto !important;
+    padding: 0 !important;
+  }
+
+  html[data-site-theme] body .auth-web-login .installer-login-avatar {
+    display: none !important;
+  }
+
+  html[data-site-theme] body .auth-web-login .installer-login-card-head {
+    margin: 0 !important;
+    text-align: left !important;
+  }
+
+  html[data-site-theme] body .auth-web-login .installer-login-card-head h2 {
+    font-size: 24px !important;
+    font-weight: 700 !important;
+    line-height: 32px !important;
+    color: var(--rd-text) !important;
+  }
+
+  html[data-site-theme] body .auth-web-login .installer-login-card-head p {
+    margin: 4px 0 0 !important;
+    font-size: 15px !important;
+    line-height: 22px !important;
+    color: var(--rd-muted) !important;
+  }
+
+  html[data-site-theme] body .auth-web-login .installer-login-field {
+    gap: 6px !important;
+    margin-top: 24px !important;
+  }
+
+  html[data-site-theme] body .auth-web-login .installer-login-field + .installer-login-field {
+    margin-top: 16px !important;
+  }
+
+  html[data-site-theme] body .auth-web-login .installer-login-field > span {
+    font-size: 14px !important;
+    color: var(--rd-text) !important;
+  }
+
+  html[data-site-theme] body .auth-web-login .installer-login-input-wrap {
+    border: 1px solid var(--rd-border-input) !important;
+    background: var(--rd-surface) !important;
+  }
+
+  html[data-site-theme] body .auth-web-login .installer-login-options {
+    margin-top: 12px !important;
+  }
+
+  html[data-site-theme] body .auth-web-login :is(.installer-login-remember, .installer-login-forgot) {
+    font-size: 14px !important;
+  }
+
+  html[data-site-theme] body .auth-web-login :is(.installer-login-forgot, .installer-login-register a) {
+    color: var(--rd-accent-text) !important;
+  }
+
+  html[data-site-theme] body .auth-web-login .installer-login-submit {
+    margin-top: 24px !important;
+    font-size: 16px !important;
+  }
+
+  html[data-site-theme] body .auth-web-login .installer-login-divider {
+    margin-top: 20px !important;
+  }
+
+  html[data-site-theme] body .auth-web-login .installer-login-divider p {
+    font-size: 14px !important;
+    color: var(--rd-muted) !important;
+  }
+
+  html[data-site-theme] body .auth-web-login .installer-login-socials {
+    margin-top: 16px !important;
+  }
+
+  html[data-site-theme] body .auth-web-login .installer-login-register {
+    margin: 20px 0 0 !important;
+    font-size: 15px !important;
+    color: var(--rd-muted) !important;
+    text-align: center;
+  }
+
+  /* ---- Entrar: faixa de confianca vira o rodape do quadro (antes ficava por cima dele) ---- */
+  html[data-site-theme] body .auth-web-login .installer-login-trust-bar {
+    position: static !important;
+    grid-column: 1 / -1;
+    gap: 24px !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 20px 40px !important;
+    border: 0 !important;
+    border-top: 1px solid var(--rd-border) !important;
+    border-radius: 0 !important;
+    background: var(--rd-surface-2) !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+  }
+
+  html[data-site-theme] body .auth-web-login .installer-login-trust-bar article {
+    grid-template-columns: 40px minmax(0, 1fr) !important;
+    align-items: start !important;
+    gap: 12px !important;
+  }
+
+  html[data-site-theme] body .auth-web-login .installer-login-trust-bar article + article::before {
+    top: 4px;
+    bottom: 4px;
+    left: -12px;
+    background: var(--rd-border) !important;
+  }
+
+  html[data-site-theme] body .auth-web-login .installer-login-trust-icon {
+    width: 40px !important;
+    height: 40px !important;
+    border-radius: 10px;
+    background: var(--rd-accent-soft);
+    color: var(--rd-accent-text) !important;
+  }
+
+  html[data-site-theme] body .auth-web-login .installer-login-trust-icon svg {
+    width: 20px !important;
+    height: 20px !important;
+  }
+
+  html[data-site-theme] body .auth-web-login .installer-login-trust-bar strong {
+    font-size: 15px !important;
+    font-weight: 700 !important;
+    line-height: 20px !important;
+    color: var(--rd-text) !important;
+  }
+
+  html[data-site-theme] body .auth-web-login .installer-login-trust-bar p {
+    margin: 2px 0 0 !important;
+    font-size: 14px !important;
+    line-height: 20px !important;
+    color: var(--rd-muted) !important;
+  }
+
+  /* ---- Cadastro e Recuperar senha: o mesmo quadro do Entrar ---- */
+  html[data-site-theme] body .auth-shell-wrap .auth-shell-grid {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) !important;
+    align-items: stretch !important;
+    gap: 0 !important;
+    width: 100%;
+    max-width: none !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    overflow: hidden;
+    border-radius: 20px;
+    background: var(--rd-surface);
+    box-shadow: var(--rd-shadow), 0 16px 40px rgba(22, 21, 19, 0.08);
+  }
+
+  html[data-site-theme] body .auth-shell-wrap .auth-visual-panel {
+    order: 0 !important;
+    display: grid !important;
+    align-content: center;
+    min-height: 0 !important;
+    padding: 40px !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: #141210 !important;
+    box-shadow: none !important;
+    color: #ffffff;
+  }
+
+  html[data-site-theme] body .auth-shell-wrap .auth-visual-panel :is(.auth-orb, .eyebrow, .auth-visual-logo--claro) {
+    display: none !important;
+  }
+
+  html[data-site-theme] body .auth-shell-wrap .auth-visual-panel .brand-wordmark {
+    display: block;
+    margin: 0 !important;
+  }
+
+  html[data-site-theme] body .auth-shell-wrap .auth-visual-panel .brand-wordmark img {
+    width: 200px;
+    height: auto;
+  }
+
+  html[data-site-theme] body .auth-shell-wrap .auth-visual-title {
+    margin: 40px 0 0 !important;
+    font-size: 32px !important;
+    line-height: 40px !important;
+    color: #ffffff !important;
+  }
+
+  html[data-site-theme] body .auth-shell-wrap .auth-visual-panel .page-copy {
+    max-width: 40ch;
+    margin: 16px 0 0 !important;
+    font-size: 16px !important;
+    line-height: 24px !important;
+    color: rgba(255, 255, 255, 0.8) !important;
+  }
+
+  html[data-site-theme] body .auth-shell-wrap .auth-visual-extra {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 16px !important;
+    margin-top: 32px !important;
+  }
+
+  html[data-site-theme] body .auth-shell-wrap .auth-highlight-card {
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: none !important;
+    box-shadow: none !important;
+    transform: none !important;
+  }
+
+  html[data-site-theme] body .auth-shell-wrap .auth-highlight-kicker {
+    font-size: 12px !important;
+    line-height: 16px !important;
+    letter-spacing: 0.08em !important;
+    color: var(--rd-accent) !important;
+  }
+
+  html[data-site-theme] body .auth-shell-wrap .auth-highlight-card h3 {
+    margin: 2px 0 0 !important;
+    font-size: 15px !important;
+    line-height: 20px !important;
+    color: #ffffff !important;
+  }
+
+  html[data-site-theme] body .auth-shell-wrap .auth-highlight-card p {
+    margin: 2px 0 0 !important;
+    font-size: 14px !important;
+    line-height: 20px !important;
+    color: rgba(255, 255, 255, 0.74) !important;
+  }
+
+  html[data-site-theme] body .auth-shell-wrap .auth-form-panel {
+    order: 1 !important;
+    display: grid;
+    align-content: center;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 48px 48px 40px !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: var(--rd-surface) !important;
+    box-shadow: none !important;
+  }
+
+  html[data-site-theme] body .auth-shell-wrap .auth-form-panel > * {
+    width: min(100%, 440px);
+    margin-inline: auto;
+  }
+
+  html[data-site-theme] body .auth-shell-wrap .auth-form-head::after {
+    display: none;
+  }
+
+  html[data-site-theme] body .auth-shell-wrap .auth-form-head .eyebrow {
+    font-size: 12px !important;
+    line-height: 16px !important;
+    color: var(--rd-accent-text) !important;
+  }
+
+  html[data-site-theme] body .auth-shell-wrap .auth-form-head h2 {
+    margin: 4px 0 0 !important;
+    font-size: 24px !important;
+    font-weight: 700 !important;
+    line-height: 32px !important;
+    color: var(--rd-text) !important;
+  }
+
+  html[data-site-theme] body .auth-shell-wrap .auth-form-panel > div:not(.auth-form-head) {
+    margin-top: 24px !important;
+  }
+
+  html[data-site-theme] body .auth-shell-wrap .auth-helper-card {
+    margin-top: 20px !important;
+    padding-top: 16px !important;
+  }
+
+  html[data-site-theme] body .auth-shell-wrap :is(.auth-helper-card a, .auth-helper-card button, .auth-form-panel a) {
+    color: var(--rd-accent-text) !important;
+    font-weight: 600 !important;
+  }
+
+  /* beneficios sempre em uma coluna (o index.css abre duas abaixo de 1180 px e o texto parte) */
+  html[data-site-theme] body .auth-web-login .installer-login-benefits {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
+
+/* Entre 900 e 1099 px a coluna da esquerda fica estreita: sai a foto, o texto usa a largura toda. */
+@media (min-width: 900px) and (max-width: 1099px) {
+  html[data-site-theme] body .auth-web-login .installer-login-worker-photo {
+    display: none !important;
+  }
+
+  html[data-site-theme] body .auth-web-login .installer-login-copy {
+    width: 100% !important;
+    padding-right: 0;
+  }
+}
+
+/* Celular: o Voltar do cadastro e da recuperacao igual ao do Entrar; logo da versao clara no painel claro. */
+@media (max-width: 899px) {
+  html[data-site-theme] body .auth-shell-wrap .auth-login-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    margin: 0 0 4px !important;
+    padding: 0 4px !important;
+    border: 0 !important;
+    background: none !important;
+    box-shadow: none !important;
+    color: var(--rd-text) !important;
+    font-size: 15px;
+    font-weight: 600;
+  }
+
+  html[data-site-theme] body .auth-shell-wrap .auth-visual-panel .auth-visual-logo--escuro {
+    display: none !important;
+  }
+}
+
+/* ---- Entrar como cliente na tela larga (a partir de 981 px; abaixo disso vale o bloco do celular acima) ---- */
+@media (min-width: 981px) {
+  html[data-site-theme] body .client-login-page {
+    display: grid;
+    grid-template-columns: minmax(0, 1120px);
+    justify-content: center;
+    align-content: start;
+    gap: 12px;
+    min-height: 100dvh;
+    padding: 20px 32px 40px !important;
+    background: var(--rd-bg) !important;
+  }
+
+  html[data-site-theme] body .client-login-page .client-login-frame {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) !important;
+    width: 100%;
+    min-height: 0 !important;
+    margin: 0;
+    border: 0 !important;
+    border-radius: 20px !important;
+    background: var(--rd-surface) !important;
+    box-shadow: var(--rd-shadow), 0 16px 40px rgba(22, 21, 19, 0.08) !important;
+  }
+
+  html[data-site-theme] body .client-login-page .client-login-left {
+    display: grid !important;
+    align-content: start;
+    gap: 40px !important;
+    min-height: 0 !important;
+    padding: 40px !important;
+    background: #141210 !important;
+  }
+
+  /* o texto fica sobre a parte opaca do veu; a sala aparece so a direita */
+  html[data-site-theme] body .client-login-page .client-login-left-overlay {
+    background:
+      linear-gradient(90deg, #141210 0%, #141210 52%, rgba(20, 18, 16, 0.62) 74%, rgba(20, 18, 16, 0.18) 100%),
+      linear-gradient(180deg, rgba(20, 18, 16, 0.25) 0%, transparent 35%, transparent 70%, rgba(20, 18, 16, 0.7) 100%) !important;
+  }
+
+  html[data-site-theme] body .client-login-page .client-login-brand {
+    padding: 0 !important;
+    border: 0 !important;
+    background: none !important;
+  }
+
+  html[data-site-theme] body .client-login-page .client-login-brand img {
+    width: 200px;
+    height: auto;
+  }
+
+  html[data-site-theme] body .client-login-page .client-login-copy {
+    width: 62% !important;
+    max-width: none !important;
+  }
+
+  html[data-site-theme] body .client-login-page .client-login-kicker {
+    font-size: 12px !important;
+    font-weight: 700 !important;
+    line-height: 16px !important;
+    letter-spacing: 0.08em !important;
+    color: var(--rd-accent) !important;
+  }
+
+  html[data-site-theme] body .client-login-page .client-login-copy h1 {
+    margin: 12px 0 0 !important;
+    font-size: 32px !important;
+    font-weight: 700 !important;
+    line-height: 40px !important;
+  }
+
+  html[data-site-theme] body .client-login-page .client-login-description {
+    width: auto !important;
+    max-width: none !important;
+    margin: 16px 0 0 !important;
+    font-size: 16px !important;
+    line-height: 24px !important;
+    color: rgba(255, 255, 255, 0.8) !important;
+  }
+
+  html[data-site-theme] body .client-login-page .client-login-benefits {
+    gap: 16px !important;
+    margin-top: 32px !important;
+  }
+
+  html[data-site-theme] body .client-login-page .client-login-benefits li,
+  html[data-site-theme] body .client-login-page .client-login-benefits article {
+    grid-template-columns: 44px minmax(0, 1fr) !important;
+    align-items: start !important;
+    gap: 12px !important;
+    max-width: none !important;
+  }
+
+  html[data-site-theme] body .client-login-page .client-login-benefit-icon {
+    width: 44px !important;
+    height: 44px !important;
+    border-radius: 12px !important;
+    background: rgba(201, 162, 84, 0.16) !important;
+    color: var(--rd-accent) !important;
+  }
+
+  html[data-site-theme] body .client-login-page .client-login-benefit-icon svg {
+    width: 22px !important;
+    height: 22px !important;
+  }
+
+  html[data-site-theme] body .client-login-page .client-login-benefits strong {
+    font-size: 15px !important;
+    font-weight: 700 !important;
+    line-height: 20px !important;
+  }
+
+  html[data-site-theme] body .client-login-page .client-login-benefits p {
+    max-width: none !important;
+    margin: 2px 0 0 !important;
+    font-size: 14px !important;
+    line-height: 20px !important;
+    color: rgba(255, 255, 255, 0.74) !important;
+  }
+
+  html[data-site-theme] body .client-login-page .client-login-right {
+    display: grid !important;
+    grid-template-rows: auto 1fr;
+    align-content: start;
+    justify-items: stretch;
+    gap: 24px;
+    min-height: 0 !important;
+    padding: 24px 48px 40px !important;
+    background: var(--rd-surface) !important;
+  }
+
+  /* atalho do instalador: link discreto no alto, a direita; nao compete com o Entrar */
+  html[data-site-theme] body .client-login-page .client-login-installer-link {
+    position: static !important;
+    justify-self: end;
+    width: auto !important;
+    min-height: 40px !important;
+    margin: 0 !important;
+    padding: 0 12px !important;
+    border: 0 !important;
+    background: none !important;
+    box-shadow: none !important;
+    font-size: 14px !important;
+    font-weight: 600 !important;
+  }
+
+  html[data-site-theme] body .client-login-page .client-login-installer-link .client-login-installer-icon {
+    display: none !important;
+  }
+
+  html[data-site-theme] body .client-login-page .client-login-card {
+    align-self: center;
+    width: min(100%, 420px) !important;
+    min-height: 0 !important;
+    margin: 0 auto !important;
+    padding: 0 !important;
+  }
+
+  html[data-site-theme] body .client-login-page .client-login-avatar {
+    display: none !important;
+  }
+
+  html[data-site-theme] body .client-login-page .client-login-card-head {
+    margin: 0 !important;
+    text-align: left !important;
+  }
+
+  html[data-site-theme] body .client-login-page .client-login-card-head h2 {
+    font-size: 24px !important;
+    font-weight: 700 !important;
+    line-height: 32px !important;
+    color: var(--rd-text) !important;
+    text-align: left !important;
+  }
+
+  html[data-site-theme] body .client-login-page .client-login-card-head p {
+    margin: 4px 0 0 !important;
+    font-size: 15px !important;
+    line-height: 22px !important;
+    color: var(--rd-muted) !important;
+    text-align: left !important;
+  }
+
+  html[data-site-theme] body .client-login-page .client-login-field > span {
+    font-size: 14px !important;
+    color: var(--rd-text) !important;
+  }
+
+  html[data-site-theme] body .client-login-page .client-login-input-wrap {
+    border: 1px solid var(--rd-border-input) !important;
+    background: var(--rd-surface) !important;
+  }
+
+  html[data-site-theme] body .client-login-page :is(.client-login-forgot, .client-login-register button, .client-login-register a) {
+    font-size: 14px !important;
+    color: var(--rd-accent-text) !important;
+  }
+
+  html[data-site-theme] body .client-login-page .client-login-submit {
+    margin-top: 24px !important;
+    font-size: 16px !important;
+  }
+
+  html[data-site-theme] body .client-login-page .client-login-register {
+    margin: 20px 0 0 !important;
+    font-size: 15px !important;
+    color: var(--rd-muted) !important;
+    text-align: center;
+  }
+}
+
+/* ---- Erro escrito na tela (QA 10/12/2026): antes o erro de login e de cadastro so aparecia num aviso flutuante que some ---- */
+html[data-site-theme] body :is(.auth-web-login, .auth-shell-wrap) .field-error {
+  margin: 6px 0 0 !important;
+  color: var(--rd-danger) !important;
+  font-size: 13px !important;
+  line-height: 18px !important;
+}
+
+html[data-site-theme] body :is(.auth-web-login, .auth-shell-wrap) .field-ajuda {
+  margin: 6px 0 0 !important;
+  color: var(--rd-muted) !important;
+  font-size: 13px !important;
+  line-height: 18px !important;
+}
+
+html[data-site-theme] body :is(.auth-web-login, .auth-shell-wrap) .field-obrigatorio {
+  color: var(--rd-danger);
+  font-weight: 700;
+}
+
+html[data-site-theme] body .auth-web-login .entrada-erro {
+  margin: 16px 0 0;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--rd-danger-bg);
+  color: var(--rd-danger);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+html[data-site-theme] body .auth-web-login .installer-login-input-wrap[data-invalid='true'],
+html[data-site-theme] body .auth-shell-wrap .field-input[aria-invalid='true'] {
+  border-color: var(--rd-danger) !important;
+}

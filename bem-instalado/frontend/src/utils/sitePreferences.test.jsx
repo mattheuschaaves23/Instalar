@@ -10,7 +10,7 @@ describe('preferências visuais', () => {
   it('migra preferências antigas para o fundo branco principal', () => {
     expect(normalizeSitePreferences({ accentColor: '#e2b42d' })).toMatchObject({
       theme: 'light',
-      accentColor: '#c48400',
+      accentColor: '#c9a254',
       density: 'comfortable',
       motion: 'smooth',
     });
@@ -24,26 +24,26 @@ describe('preferências visuais', () => {
       })
     ).toMatchObject({
       theme: 'dark',
-      accentColor: '#c48400',
+      accentColor: '#c9a254',
     });
   });
 
-  it('aplica azul no tema Preto e restaura a cor original ao voltar ao Branco', () => {
+  it('aplica o dourado da marca ao tema Preto sem mudar o Branco', () => {
     const root = document.documentElement;
     const meta = document.createElement('meta');
     meta.name = 'theme-color';
     document.head.append(meta);
     try {
-      applySitePreferences({ theme: 'dark', themeVersion: 2, accentColor: '#c48400', density: 'compact' });
+      applySitePreferences({ theme: 'dark', themeVersion: 2, accentColor: '#75b4ff', density: 'compact' });
       expect(root.dataset.siteTheme).toBe('dark');
       expect(root.dataset.siteDensity).toBe('compact');
-      expect(root.style.getPropertyValue('--site-accent')).toBe('#75b4ff');
-      expect(root.style.getPropertyValue('--gold-strong')).toBe('#a4ceff');
-      expect(meta.content).toBe('#0b0d10');
+      expect(root.style.getPropertyValue('--site-accent')).toBe('#c9a254');
+      expect(root.style.getPropertyValue('--gold-strong')).toBe('#e5c78a');
+      expect(meta.content).toBe('#101010');
       applySitePreferences({ theme: 'light', themeVersion: 2 });
       expect(root.dataset.siteTheme).toBe('light');
-      expect(root.style.getPropertyValue('--site-accent')).toBe('#c48400');
-      expect(meta.content).toBe('#e3e1dc');
+      expect(root.style.getPropertyValue('--site-accent')).toBe('#c9a254');
+      expect(meta.content).toBe('#f7f5f0');
     } finally {
       root.removeAttribute('style');
       meta.remove();
@@ -59,7 +59,7 @@ describe('preferências visuais', () => {
         themeVersion: 2,
       })
     ).toMatchObject({
-      accentColor: '#c48400',
+      accentColor: '#c9a254',
       theme: 'light',
     });
   });

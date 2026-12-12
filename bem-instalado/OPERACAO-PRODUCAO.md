@@ -4,17 +4,19 @@ Este projeto já tem o fluxo completo de marketplace: o cliente cria um pedido, 
 
 ## Antes do primeiro deploy no Vercel
 
-Cadastre estas variáveis em **Vercel > Project > Settings > Environment Variables** para Preview e Production:
+Cadastre estas variáveis em **Vercel > Project > Settings > Environment Variables**, com valores separados para Preview e Production:
 
 | Variável | Uso |
 | --- | --- |
-| `DATABASE_URL` | Banco PostgreSQL de produção. |
+| `DATABASE_URL` | PostgreSQL do ambiente. Use um banco de teste isolado no Preview, nunca o banco real. |
 | `JWT_SECRET` | Chave longa, aleatória e exclusiva para as sessões. |
-| `FRONTEND_URL` e `APP_URL` | URL pública final, por exemplo `https://seu-dominio.com.br`. |
+| `FRONTEND_URL` e `APP_URL` | URLs do próprio ambiente, por exemplo `https://instalarpro.com.br` na produção. |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` | Envio de confirmação de e-mail, proposta e avisos operacionais. Use uma senha de aplicativo quando o provedor exigir. |
 | `FIREBASE_SERVICE_ACCOUNT_JSON` | JSON inteiro, em uma só linha, da conta de serviço Firebase. Habilita o envio FCM pelo servidor. |
 
-O deploy executa somente as migrations versionadas; ele não recria o schema nem apaga dados. Para um banco local novo, use o comando de inicialização local já existente, nunca em produção.
+O deploy de produção executa somente as migrations versionadas. O Preview não roda migrações automaticamente: aplique as migrações no banco de teste antes de conectar a prévia. Use contas fictícias e serviços de teste; não envie e-mails ou notificações a clientes reais.
+
+Antes de testar login na prévia, confirme que a rota `/api/health` daquela URL responde `200` e `ok: true`. Um `503` indica que o servidor não conseguiu acessar o banco. Para testar Google, use um cliente OAuth de teste com `GOOGLE_OAUTH_CALLBACK_URL` igual ao callback HTTPS autorizado para esse ambiente. Uma compilação bem-sucedida não valida nem o banco nem o retorno do Google.
 
 ## E-mail e sessão
 

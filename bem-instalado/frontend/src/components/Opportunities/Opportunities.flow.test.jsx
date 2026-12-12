@@ -28,6 +28,12 @@ const open = async () => {
 };
 
 describe('interesse e abertura manual do WhatsApp', () => {
+  it('mostra o atalho de compartilhar o link antes da lista de pedidos', async () => {
+    await open();
+    const link = screen.getByRole('link', { name: 'Link para clientes' });
+    expect(link.getAttribute('href')).toBe('/profile#link-para-clientes');
+    expect(link.compareDocumentPosition(screen.getByRole('tabpanel')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
   it('registra uma vez, abre o rascunho e troca para Meus interesses', async () => {
     let finish;
     api.post.mockImplementation(() => new Promise((resolve) => { finish = resolve; }));

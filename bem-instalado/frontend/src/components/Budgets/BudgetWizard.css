@@ -20,7 +20,7 @@
   min-height: clamp(3.65rem, 6vw, 5.15rem);
   padding: 0.7rem clamp(1rem, 2.8vw, 2.75rem);
 }
-.quote-wordmark { display: block; flex: 0 1 clamp(7.8rem, 15vw, 13rem); min-width: 0; text-decoration: none; }
+.quote-wordmark { display: flex; align-items: center; min-height: 44px; flex: 0 1 clamp(7.8rem, 15vw, 13rem); min-width: 0; text-decoration: none; } /* QA 10/12: alvo de toque de 44 px (era 29) */
 .quote-wordmark .brand-wordmark { display: block; width: 100%; }
 .quote-topbar-title { border-inline-start: 1px solid var(--quote-border); padding-inline-start: clamp(0.85rem, 2.2vw, 2rem); font-weight: 750; font-size: clamp(1rem, 1.75vw, 1.75rem); }
 .quote-workspace {

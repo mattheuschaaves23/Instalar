@@ -97,6 +97,7 @@ export default function PasswordRecovery() {
     <AuthShell
       asideCopy="Recuperar acesso"
       asideTitle="Senha"
+      backTo={loginPath}
       description={`Use seu e-mail de ${isClientRecovery ? 'cliente' : 'instalador'} para gerar um link seguro de redefinição.`}
       eyebrow="InstalarPro"
       highlights={[

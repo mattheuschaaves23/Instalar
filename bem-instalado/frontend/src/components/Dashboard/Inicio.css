@@ -1,0 +1,372 @@
+/* Inicio (07/12/2026). Base em styles/telas.css.
+   Referencia: inicio do Workiz (saudacao com o dia, "precisa de atencao", proximos trabalhos, numeros depois). */
+html:root body .ini-pagina {
+  max-width: 1080px;
+  gap: 16px;
+}
+
+html:root body .ini-pagina .ini-legado {
+  display: block;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+}
+
+html:root body .ini-pagina .ini-legado:empty {
+  display: none;
+}
+
+html:root body .ini-pagina .ini-legado .do-card {
+  border: 0;
+  border-radius: var(--tl-raio);
+  box-shadow: var(--rd-shadow);
+}
+
+html:root body .ini-pagina .ini-alerta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: var(--rd-warning-bg);
+  color: var(--rd-warning);
+  font-size: 15px;
+  line-height: 22px;
+}
+
+html:root body .ini-pagina .ini-alerta > span {
+  flex: 1 1 200px;
+}
+
+html:root body .ini-pagina .ini-colunas {
+  display: grid;
+  gap: 16px;
+  align-items: start;
+}
+
+html:root body .ini-pagina .ini-bloco {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+}
+
+html:root body .ini-pagina .ini-bloco-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  margin-top: -8px;
+}
+
+html:root body .ini-pagina .ini-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-right: -4px;
+  padding: 0 4px;
+  color: var(--rd-accent-text);
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+html:root body .ini-pagina .ini-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+html:root body .ini-pagina .ini-linhas {
+  display: grid;
+}
+
+html:root body .ini-pagina .ini-linhas .tl-osso + .tl-osso {
+  margin-top: 8px;
+}
+
+html:root body .ini-pagina .ini-linha-icone {
+  color: var(--rd-muted);
+}
+
+html:root body .ini-pagina .tl-linha[data-tom='bom'] .ini-linha-icone { color: var(--rd-success); }
+html:root body .ini-pagina .tl-linha[data-tom='atencao'] .ini-linha-icone { color: var(--rd-warning); }
+
+html:root body .ini-pagina .ini-vazio {
+  padding: 8px 0 4px;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--rd-muted);
+}
+
+html:root body .ini-pagina .ini-agenda {
+  display: grid;
+}
+
+html:root body .ini-pagina .ini-agenda li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 8px 0;
+  border-top: 1px solid var(--rd-border);
+}
+
+html:root body .ini-pagina .ini-agenda li:first-child {
+  border-top: 0;
+}
+
+html:root body .ini-pagina .ini-agenda li > span {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+html:root body .ini-pagina .ini-agenda time {
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+  color: var(--rd-text);
+}
+
+/* Resultado do mes: um numero em destaque, os outros como apoio */
+html:root body .ini-pagina .ini-mes {
+  position: relative;
+  font-weight: 400;
+}
+
+html:root body .ini-pagina .ini-mes select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  border: 0 !important;
+  opacity: 0;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+html:root body .ini-pagina .ini-mes:focus-within {
+  outline: 2px solid var(--rd-accent-text);
+  outline-offset: 2px;
+}
+
+html:root body .ini-pagina .ini-indicadores {
+  display: grid;
+  gap: 16px;
+}
+
+html:root body .ini-pagina .ini-receita {
+  display: grid;
+  gap: 4px;
+}
+
+html:root body .ini-pagina .ini-receita strong {
+  font-family: var(--fonte-ui);
+  font-size: 32px;
+  line-height: 40px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--rd-text);
+  font-variant-numeric: tabular-nums;
+}
+
+html:root body .ini-pagina .ini-numeros {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--rd-border);
+}
+
+html:root body .ini-pagina .ini-numeros > div {
+  display: grid;
+  gap: 2px;
+  align-content: start;
+  min-width: 0;
+}
+
+html:root body .ini-pagina .ini-numeros dd {
+  margin: 0;
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: 600;
+  color: var(--rd-text);
+  font-variant-numeric: tabular-nums;
+}
+
+html:root body .ini-pagina .ini-numeros dt {
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 400;
+  color: var(--rd-muted);
+}
+
+html:root body .ini-pagina .ini-plano {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  padding: 16px;
+  border: 1px solid var(--rd-border);
+  border-radius: var(--tl-raio);
+}
+
+html:root body .ini-pagina .ini-plano-texto {
+  flex: 1 1 260px;
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+html:root body .ini-pagina .ini-plano-uso {
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--rd-text);
+}
+
+html:root body .ini-pagina .ini-plano strong {
+  font-weight: 600;
+}
+
+@media (min-width: 900px) {
+  html:root body .ini-pagina {
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 24px;
+  }
+
+  html:root body .ini-pagina > * { grid-column: 1 / -1; }
+  html:root body .ini-pagina > .tl-cabecalho { grid-column: 1; }
+  html:root body .ini-pagina > .ini-novo { grid-column: 2; grid-row: 1; align-self: center; width: auto; padding: 0 24px; }
+
+  html:root body .ini-pagina .ini-colunas {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: stretch;
+  }
+
+  html:root body .ini-pagina .ini-indicadores {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+    align-items: end;
+    gap: 32px;
+  }
+
+  html:root body .ini-pagina .ini-numeros {
+    padding-top: 0;
+    padding-left: 32px;
+    border-top: 0;
+    border-left: 1px solid var(--rd-border);
+  }
+}
+
+html:root body .ini-pagina .ini-bloco-topo > :is(a, label) {
+  flex: none;
+  white-space: nowrap;
+}
+
+/* Rodada 3 (07/12/2026): data em bloco nas proximas instalacoes e plano em linha discreta, sem caixa. */
+html:root body .ini-pagina .ini-data {
+  flex: none;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  width: 44px;
+  height: 48px;
+  border-radius: 12px;
+  background: var(--rd-accent-soft);
+  color: var(--rd-accent-text);
+}
+
+html:root body .ini-pagina .ini-data b {
+  font-size: 17px;
+  line-height: 20px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+html:root body .ini-pagina .ini-data small {
+  font-size: 12px;
+  line-height: 14px;
+  font-weight: 600;
+  text-transform: lowercase;
+}
+
+html:root body .ini-pagina .ini-agenda li {
+  align-items: center;
+}
+
+html:root body .ini-pagina .ini-plano {
+  padding: 0 4px;
+  border: 0;
+  border-radius: 0;
+  gap: 8px 24px;
+}
+
+/* Graficos do Pro (vistos em 07/12 com conta demo Pro): mesma margem, titulo e seletor dos outros blocos do Inicio. */
+html:root body .ini-pagina .ini-legado .do-charts {
+  gap: 24px !important;
+}
+
+html:root body .ini-pagina .ini-legado .do-card {
+  padding: 16px !important;
+  border: 0 !important;
+  border-radius: 16px !important;
+  background: var(--rd-surface) !important;
+  box-shadow: var(--rd-shadow) !important;
+}
+
+html:root body .ini-pagina .ini-legado .do-card-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center !important;
+  justify-content: space-between;
+  gap: 8px 12px !important;
+  margin: 0 0 12px !important;
+  padding: 0 !important;
+}
+
+html:root body .ini-pagina .ini-legado .do-card-heading h2 {
+  margin: 0;
+  font-family: var(--fonte-ui);
+  font-size: 17px !important;
+  line-height: 24px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0 !important;
+  color: var(--rd-text) !important;
+}
+
+html:root body .ini-pagina .ini-legado .do-card-heading p {
+  margin: 2px 0 0 !important;
+  font-size: 13px !important;
+  line-height: 18px !important;
+  color: var(--rd-muted) !important;
+}
+
+html:root body .ini-pagina .ini-legado .do-picker {
+  min-height: 44px !important;
+  font-size: 15px !important;
+}
+
+html:root body .ini-pagina .ini-legado .do-picker select {
+  min-height: 44px;
+  padding: 0 36px 0 14px !important;
+  border: 1px solid var(--rd-border-input) !important;
+  border-radius: 999px !important;
+  background: var(--rd-surface) !important;
+  color: var(--rd-text) !important;
+  font-size: 15px !important;
+  font-weight: 600;
+}
+
+html:root body .ini-pagina .ini-legado .do-picker svg:last-child {
+  right: 12px;
+}
+
+html:root body .ini-pagina .ini-legado .do-picker {
+  padding: 0 !important;
+  border: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+}

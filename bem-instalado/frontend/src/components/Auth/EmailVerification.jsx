@@ -1,3 +1,4 @@
+import '../../styles/leitura.css';
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import toast from 'react-hot-toast';
