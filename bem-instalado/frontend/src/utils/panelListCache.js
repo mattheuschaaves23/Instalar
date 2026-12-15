@@ -34,7 +34,7 @@ function trimSnapshots(keepKey) {
   }
 }
 
-function validatedList({ data }) {
+export function normalizePanelList({ data }) {
   if (!Array.isArray(data)) throw new Error('Invalid panel list response');
   return data;
 }
@@ -44,11 +44,11 @@ export function isPanelAccessError(error) {
 }
 
 export function loadPanelList(path, scope, request, force = false) {
-  return loadPanelResource(path, scope, request, { force, normalize: validatedList });
+  return loadPanelResource(path, scope, request, { force, normalize: normalizePanelList });
 }
 
 export async function loadPanelResource(path, scope, request, {
-  force = false, normalize = ({ data }) => data, variant, freshMs = FRESH_MS,
+  force = false, normalize = ({ data }) => data, variant, freshMs = FRESH_MS, background = false,
 } = {}) {
   if (!scope) return normalize(await request());
   if (!isCurrentVersion(scope)) throw scopeError();
@@ -59,7 +59,18 @@ export async function loadPanelResource(path, scope, request, {
 
   const key = resourceKey(path, variant);
   let entry = entries.get(key);
-  if (entry?.pending) return entry.pending;
+  if (entry?.pending) {
+    if (!background && entry.background) {
+      // If a warm request fails, an opened screen still gets its own normal
+      // request (with its normal timeout and authentication handling).
+      try { return await entry.pending; }
+      catch (error) {
+        if (activeScope !== scope || !isCurrentVersion(scope) || error?.code === 'PANEL_LIST_SESSION_CHANGED') throw error;
+        return loadPanelResource(path, scope, request, { force, normalize, variant, freshMs });
+      }
+    }
+    return entry.pending;
+  }
   if (!force && entry?.data && Date.now() - entry.time < freshMs) {
     entries.delete(key);
     entries.set(key, entry);
@@ -72,11 +83,18 @@ export async function loadPanelResource(path, scope, request, {
   }
 
   const currentEntry = entry;
-  currentEntry.pending = Promise.resolve().then(request).then((response) => {
+  currentEntry.background = background;
+  currentEntry.pending = Promise.resolve().then(() => {
+    if (activeScope !== scope || !isCurrentVersion(scope)) throw scopeError();
+    return request();
+  }).then((response) => {
     if (activeScope !== scope || !isCurrentVersion(scope)) throw scopeError();
     const owner = response.headers?.['x-panel-owner'];
     if (owner !== undefined && String(owner) !== scope.split(':')[1]) throw scopeError();
-    if (entries.get(key) !== currentEntry) return loadPanelResource(path, scope, request, { normalize, variant, freshMs });
+    if (entries.get(key) !== currentEntry) {
+      if (background) throw new Error('Panel prefetch invalidated by a write');
+      return loadPanelResource(path, scope, request, { normalize, variant, freshMs });
+    }
     const data = normalize(response);
     // Compatible with an older backend, but never keep an unbound response in memory.
     if (owner !== undefined) {

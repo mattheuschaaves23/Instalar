@@ -3,15 +3,20 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import RoutePrefetch from './RoutePrefetch';
+import { panelListScope, readPanelList } from '../../utils/panelListCache';
 
-const { preloadRoute, useAuth, warmDashboardOverview } = vi.hoisted(() => ({
+const { get, preloadRoute, useAuth, useSubscription, warmDashboardOverview } = vi.hoisted(() => ({
+  get: vi.fn(),
   preloadRoute: vi.fn(),
   useAuth: vi.fn(),
+  useSubscription: vi.fn(),
   warmDashboardOverview: vi.fn(),
 }));
 
 vi.mock('../../utils/routeModules', async (original) => ({ ...await original(), preloadRoute }));
 vi.mock('../../contexts/AuthContext', () => ({ useAuth }));
+vi.mock('../../contexts/SubscriptionContext', () => ({ useSubscription }));
+vi.mock('../../services/api', () => ({ default: { get } }));
 vi.mock('../Dashboard/dashboardOverviewResource', () => ({ warmDashboardOverview }));
 
 const installer = { id: 81, account_type: 'installer', email_verified: true };
@@ -23,6 +28,7 @@ beforeEach(() => {
   preloadRoute.mockResolvedValue([]);
   warmDashboardOverview.mockResolvedValue(undefined);
   useAuth.mockReturnValue({ user: installer, loading: false });
+  useSubscription.mockReturnValue({ subscription: null, loading: false });
   tasks = new Map();
   idleId = 0;
   vi.stubGlobal('requestIdleCallback', (task) => { tasks.set(++idleId, task); return idleId; });
@@ -106,4 +112,74 @@ it('tem uma fila espaçada sem requestIdleCallback e a cancela ao sair', async (
   panel.unmount();
   await act(async () => { await vi.advanceTimersByTimeAsync(2000); });
   expect(preloadRoute.mock.calls).toEqual([['/agenda'], ['/dashboard']]);
+});
+
+it('preenche os caches das outras telas antes de visitar qualquer uma delas', async () => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  useSubscription.mockReturnValue({ subscription: { status: 'active' }, planAccess: { can_use_app: true }, isPro: true, loading: false });
+  const rows = [{ id: 91, name: 'Cliente pronto no cache' }];
+  get.mockImplementation(async (path) => ({
+    data: path === '/clients' ? rows : path === '/opportunities' ? { opportunities: [] } : [],
+    headers: { 'x-panel-owner': '81' },
+  }));
+
+  open('/dashboard');
+  expect(get).not.toHaveBeenCalled();
+  await act(async () => { await vi.advanceTimersByTimeAsync(800); });
+  for (let slot = 0; tasks.size && slot < 24; slot += 1) await runNextIdle();
+  expect(get.mock.calls.map(([path]) => path)).toEqual(expect.arrayContaining([
+    '/clients', '/budgets', '/schedules', '/products', '/notifications', '/opportunities',
+    '/users/reviews-dashboard', '/users/pdf-branding',
+  ]));
+  expect(get.mock.calls).toHaveLength(8);
+  expect(get).toHaveBeenCalledWith('/budgets', expect.objectContaining({ params: { include_drafts: true } }));
+  expect(readPanelList('/clients', panelListScope(installer))).toEqual(rows);
+});
+
+it('mantém no máximo duas consultas antecipadas e não inicia as demais depois de sair', async () => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  useAuth.mockReturnValue({ user: { ...installer, id: 82 }, loading: false });
+  useSubscription.mockReturnValue({ subscription: {}, planAccess: { can_use_app: true }, loading: false });
+  const pending = [];
+  get.mockImplementation(() => new Promise((resolve) => pending.push(resolve)));
+
+  const page = open('/dashboard');
+  await act(async () => { await vi.advanceTimersByTimeAsync(800); });
+  for (let slot = 0; tasks.size && slot < 24; slot += 1) await runNextIdle();
+  expect(get.mock.calls.map(([path]) => path)).toEqual(['/clients', '/budgets']);
+
+  await act(async () => { pending[0]({ data: [], headers: { 'x-panel-owner': '82' } }); });
+  await runNextIdle();
+  expect(get.mock.calls.map(([path]) => path)).toEqual(['/clients', '/budgets', '/schedules']);
+
+  page.unmount();
+  await act(async () => {
+    pending.slice(1).forEach((resolve) => resolve({ data: [], headers: { 'x-panel-owner': '82' } }));
+  });
+  expect(tasks.size).toBe(0);
+  expect(get).toHaveBeenCalledTimes(3);
+});
+
+it('pausa as consultas antecipadas com economia de dados ou conta ainda não verificada', async () => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  useSubscription.mockReturnValue({ subscription: {}, planAccess: { can_use_app: true }, loading: false });
+  const previous = Object.getOwnPropertyDescriptor(navigator, 'connection');
+  try {
+    Object.defineProperty(navigator, 'connection', { configurable: true, value: { saveData: true, effectiveType: '4g' } });
+    const page = open('/dashboard');
+    await act(async () => { await vi.advanceTimersByTimeAsync(800); });
+    expect(get).not.toHaveBeenCalled();
+    expect(tasks.size).toBe(0);
+    page.unmount();
+    delete navigator.connection;
+
+    useAuth.mockReturnValue({ user: { ...installer, email_verified: false }, loading: false });
+    open('/dashboard');
+    await act(async () => { await vi.advanceTimersByTimeAsync(800); });
+    for (let slot = 0; tasks.size && slot < 24; slot += 1) await runNextIdle();
+    expect(get).not.toHaveBeenCalled();
+  } finally {
+    if (previous) Object.defineProperty(navigator, 'connection', previous);
+    else delete navigator.connection;
+  }
 });
