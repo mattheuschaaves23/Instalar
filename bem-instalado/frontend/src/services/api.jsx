@@ -143,7 +143,7 @@ api.interceptors.response.use(
     const status = error.response?.status;
     const code = error.response?.data?.code || '';
 
-    if (status >= 500 || !error.response) {
+    if (!error.config?.backgroundPrefetch && (status >= 500 || !error.response)) {
       captureFrontendException(error, {
         source: 'api.request',
         stack: error.config?.url ? `${String(error.config.method || 'GET').toUpperCase()} ${error.config.url}` : '',

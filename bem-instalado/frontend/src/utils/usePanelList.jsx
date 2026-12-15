@@ -1,16 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAuth } from '../contexts/AuthContext';
-import api from '../services/api';
-import { isPanelAccessError, loadPanelResource, panelListScope, readPanelList } from './panelListCache';
+import { isPanelAccessError, normalizePanelList, panelListScope, readPanelList } from './panelListCache';
+import { loadPanelRead } from './panelReads';
 
 const emptyList = [];
-const normalizeList = ({ data }) => {
-  if (!Array.isArray(data)) throw new Error('Invalid panel list response');
-  return data;
-};
-
 export function usePanelList(path, errorMessage, options) {
-  const resource = usePanelResource(path, errorMessage, { ...options, normalize: normalizeList });
+  const resource = usePanelResource(path, errorMessage, { ...options, normalize: normalizePanelList });
   return { ...resource, data: resource.data ?? emptyList };
 }
 
@@ -27,9 +22,7 @@ export function usePanelResource(path, errorMessage, { enabled = true, normalize
     const useCached = (prior) => prior?.key === key ? prior.data : readPanelList(path, scope);
     setState((prior) => ({ key, data: useCached(prior), loading: true }));
     try {
-      const data = await loadPanelResource(path, scope, () => path === '/budgets'
-        ? api.get(path, { params: { include_drafts: true } })
-        : api.get(path), { force, normalize, freshMs });
+      const data = await loadPanelRead(path, scope, { force, normalize, freshMs });
       if (requestId.current === id) setState({ key, data, loading: false });
     } catch (error) {
       if (requestId.current !== id) return;

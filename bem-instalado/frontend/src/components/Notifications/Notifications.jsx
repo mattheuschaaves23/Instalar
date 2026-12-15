@@ -8,7 +8,7 @@ import PaginationControls from '../Layout/PaginationControls';
 import { notifyPanelBadgeCountsChanged } from '../Layout/panelBadgeCounts';
 import { getWebPushSupport, registerWebPushNotifications, webPushStatusMessage } from '../../services/webPushNotifications';
 import { describeNotification, notificationDate, notificationTypes } from './notificationView';
-import { visibleNotifications } from '../../utils/storePlanCopy';
+import { normalizeInbox, notificationTTL } from '../../utils/panelReads';
 import './Notifications.css';
 
 const PAGE_SIZE = 8;
@@ -60,11 +60,9 @@ function NotificationRow({ item, busy, onRead }) {
   );
 }
 
-const normalizeInbox = ({ data }) => visibleNotifications(Array.isArray(data) ? data : data?.notifications || []);
-
 export default function Notifications() {
   const { data, setData: setItems, loading, error: loadError, refreshError, refresh } =
-    usePanelResource('/notifications', 'Não foi possível carregar as notificações.', { normalize: normalizeInbox, freshMs: 10_000 });
+    usePanelResource('/notifications', 'Não foi possível carregar as notificações.', { normalize: normalizeInbox, freshMs: notificationTTL });
   const items = data ?? [];
   const [mutationError, setMutationError] = useState('');
   const [busy, setBusy] = useState(false);

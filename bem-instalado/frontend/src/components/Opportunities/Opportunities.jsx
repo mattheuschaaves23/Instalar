@@ -6,7 +6,8 @@ import { Browser } from '@capacitor/browser';
 import toast from 'react-hot-toast';
 import api from '../../services/api';
 import { useAuth } from '../../contexts/AuthContext';
-import { isPanelAccessError, loadPanelResource, panelListScope, readPanelList } from '../../utils/panelListCache';
+import { isPanelAccessError, panelListScope, readPanelList } from '../../utils/panelListCache';
+import { activeOpportunityTTL, defaultOpportunityFilters as initialFilters, loadPanelRead, opportunityListKey, opportunityListParams } from '../../utils/panelReads';
 import { PanelListNotice } from '../../utils/usePanelList';
 import { useSubscription } from '../../contexts/SubscriptionContext';
 import { notifyPanelBadgeCountsChanged } from '../Layout/panelBadgeCounts';
@@ -23,7 +24,6 @@ const TABS = [
   { value: 'interested', label: 'Meus interesses', heading: 'Pedidos com seu interesse', empty: 'Você ainda não demonstrou interesse em um pedido.', hint: 'Explore as novas oportunidades e toque em “Tenho interesse” no pedido que quiser atender.' },
   { value: 'selected', label: 'Escolheram você', heading: 'Clientes que escolheram você', empty: 'Nenhum cliente escolheu você por enquanto.', hint: 'Quando um cliente escolher seu perfil, o contato, a proposta e o acompanhamento ficam disponíveis aqui.' },
 ];
-const initialFilters = { status: 'open', q: '', region: '', place: '', photos: false, sort: 'newest', offset: 0 };
 const initialResult = { items: [], stats: {}, regions: [], total: 0, hasMore: false, loading: true, error: null, eligibility: {} };
 
 function opportunityResult(data, key, filterKey, previousItems) {
@@ -168,7 +168,7 @@ export default function Opportunities() {
   const lastCard = useRef(null);
   const tabRefs = useRef([]);
   const lastRefresh = useRef(refresh);
-  const filterKey = JSON.stringify({ ...filters, linkedId, offset: 0, scope });
+  const filterKey = opportunityListKey(filters, linkedId, scope);
   const loadKey = JSON.stringify([filters, linkedId, refresh, scope]);
   // A specific request, a selected client, or a later page always reads live data.
   const cacheBrowse = Boolean(scope) && !linkedId && !filters.offset && filters.status === 'open';
@@ -191,16 +191,12 @@ export default function Opportunities() {
   }, [search]);
   useEffect(() => {
     const controller = new AbortController();
-    const [city, state] = filters.region.split('|');
-    const params = linkedId
-      ? { status: 'all', request_id: linkedId, limit: 1 }
-      : { status: filters.status, q: filters.q, city, state, place: filters.place, photos: filters.photos ? 'true' : '', sort: filters.sort, offset: filters.offset, limit: 12 };
+    const params = opportunityListParams(filters, linkedId);
     const force = lastRefresh.current !== refresh;
     lastRefresh.current = refresh;
     const previous = cacheBrowse ? readPanelList('/opportunities', scope, filterKey) : null;
     const request = cacheBrowse
-      ? loadPanelResource('/opportunities', scope, () => api.get('/opportunities', { params }),
-        { variant: filterKey, freshMs: 10_000, force })
+      ? loadPanelRead('/opportunities', scope, { params, variant: filterKey, freshMs: activeOpportunityTTL, force })
       : api.get('/opportunities', { signal: controller.signal, params }).then(({ data }) => data);
     request
       .then((data) => {

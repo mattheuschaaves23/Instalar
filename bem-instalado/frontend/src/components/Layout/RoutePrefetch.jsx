@@ -3,34 +3,23 @@ import { useLocation } from 'react-router';
 import { useAuth } from '../../contexts/AuthContext';
 import { canPrefetch, getInternalLinkPath, getRouteModules, preloadRoute } from '../../utils/routeModules';
 import { warmDashboardOverview } from '../Dashboard/dashboardOverviewResource';
+import { panelListScope } from '../../utils/panelListCache';
+import { canWarmInBackground, duringIdle } from '../../utils/prefetchScheduling';
+import PanelDataPrefetch from './PanelDataPrefetch';
 
 const PANEL_SHORTCUTS = ['/dashboard', '/budgets', '/agenda', '/clients', '/opportunities', '/products',
   '/notifications', '/reviews', '/pdf-profissional', '/profile', '/settings', '/support', '/download-app'];
-
-function duringIdle(callback) {
-  if (typeof window.requestIdleCallback === 'function' && typeof window.cancelIdleCallback === 'function') {
-    const id = window.requestIdleCallback(callback, { timeout: 1800 });
-    return () => window.cancelIdleCallback(id);
-  }
-  const timer = window.setTimeout(callback, 350);
-  return () => window.clearTimeout(timer);
-}
-
-function canWarmInBackground() {
-  const connection = navigator.connection;
-  return !document.hidden && navigator.onLine !== false && canPrefetch(connection)
-    && (!connection?.effectiveType || connection.effectiveType === '4g');
-}
 
 export default function RoutePrefetch() {
   const { pathname } = useLocation();
   const { user, loading } = useAuth();
   const warmed = useRef(new Set());
+  const inPanel = getRouteModules(pathname).includes('Layout');
+  const installer = !loading && user?.id != null && user?.account_type === 'installer';
+  const scope = inPanel && installer && user.email_verified === true ? panelListScope(user) : null;
 
   useEffect(() => {
     if (!canPrefetch(navigator.connection)) return undefined;
-    const inPanel = getRouteModules(pathname).includes('Layout');
-    const installer = !loading && user?.id != null && user?.account_type === 'installer';
     const warmOverview = (path) => {
       if (path === '/dashboard' && installer && user.email_verified === true && navigator.onLine !== false) {
         void warmDashboardOverview(user).catch(() => null);
@@ -76,7 +65,7 @@ export default function RoutePrefetch() {
       cancelIdle?.();
       events.forEach((name) => document.removeEventListener(name, onIntent));
     };
-  }, [pathname, user, loading]);
+  }, [pathname, user, inPanel, installer]);
 
-  return null;
+  return <PanelDataPrefetch scope={scope} />;
 }

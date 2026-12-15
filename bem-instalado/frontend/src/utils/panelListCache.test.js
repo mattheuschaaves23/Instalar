@@ -48,6 +48,33 @@ it('atualiza sob demanda mesmo quando os dados são recentes', async () => {
   expect(read).toHaveBeenCalledTimes(2);
 });
 
+it('a tela que abre enquanto aquece compartilha o mesmo pedido ao servidor', async () => {
+  const scope = scopeOf(8210);
+  const wait = deferred();
+  const background = vi.fn(() => wait.promise);
+  const foreground = vi.fn();
+  const prefetch = loadPanelResource('/clients', scope, background, { background: true });
+  const opening = loadPanelList('/clients', scope, foreground);
+  wait.resolve(list(8210, [{ id: 91 }]));
+  expect(await prefetch).toEqual([{ id: 91 }]);
+  expect(await opening).toEqual([{ id: 91 }]);
+  expect(background).toHaveBeenCalledOnce();
+  expect(foreground).not.toHaveBeenCalled();
+});
+
+it('usa a consulta normal da tela quando a antecipada falha', async () => {
+  const scope = scopeOf(8211);
+  const wait = deferred();
+  const foreground = vi.fn(async () => list(8211, [{ id: 92 }]));
+  const prefetch = loadPanelResource('/clients', scope, () => wait.promise, { background: true });
+  const opening = loadPanelList('/clients', scope, foreground);
+  const rejected = expect(prefetch).rejects.toThrow('Tempo de carregamento');
+  wait.resolve(Promise.reject(new Error('Tempo de carregamento')));
+  await rejected;
+  expect(await opening).toEqual([{ id: 92 }]);
+  expect(foreground).toHaveBeenCalledOnce();
+});
+
 it('invalida clientes, orçamentos e agenda após uma alteração de cliente, mas preserva produtos', async () => {
   const scope = scopeOf(8204);
   for (const path of ['/clients', '/budgets', '/schedules', '/products']) {
