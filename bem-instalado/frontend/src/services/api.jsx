@@ -5,6 +5,7 @@ import { isInvalidSession } from '../utils/authSession';
 import { isNativeStoreApp } from '../utils/nativePlatform';
 import { iosSafePlanError } from '../utils/storePlanCopy';
 import { captureFrontendException } from './sentry';
+import { invalidatePanelListsForWrite } from '../utils/panelListCache';
 
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '::1']);
 const DEFAULT_API_TIMEOUT_MS = 20000;
@@ -127,7 +128,10 @@ api.interceptors.request.use((config) => {
 });
 
 api.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    invalidatePanelListsForWrite(response.config);
+    return response;
+  },
   (error) => {
     // Changing a search query deliberately cancels the previous request.
     // This is not an outage and should not be reported to error monitoring.

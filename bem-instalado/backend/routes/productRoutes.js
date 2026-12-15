@@ -4,6 +4,7 @@ const auth = require('../middleware/authMiddleware');
 const requireAccount = require('../middleware/accountTypeMiddleware');
 const verified = require('../middleware/verifiedEmailMiddleware');
 const subscription = require('../middleware/subscriptionMiddleware');
+const markPanelListOwner = require('../middleware/markPanelListOwner');
 const limits = require('../../shared/quoteProducts.json');
 const { parseProductPhoto, encodeProductPhoto } = require('../utils/productPhoto');
 
@@ -23,7 +24,7 @@ function parseProduct(body = {}) {
     && price > 0 && price <= limits.maximumPrice && Math.round(price * 100) / 100 === price ? [name, price] : null;
 }
 
-router.get('/', async (req, res, next) => {
+router.get('/', markPanelListOwner, async (req, res, next) => {
   try {
     const { rows } = await db.query(`
       SELECT ${productFields} FROM installer_products

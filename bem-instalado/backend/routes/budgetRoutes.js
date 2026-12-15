@@ -4,6 +4,7 @@ const auth = require('../middleware/authMiddleware');
 const requireAccountType = require('../middleware/accountTypeMiddleware');
 const hasSubscription = require('../middleware/subscriptionMiddleware');
 const requireVerifiedEmail = require('../middleware/verifiedEmailMiddleware');
+const markPanelListOwner = require('../middleware/markPanelListOwner');
 
 const router = express.Router();
 
@@ -13,7 +14,7 @@ router.use(requireVerifiedEmail);
 router.use(hasSubscription);
 
 router.post('/', controller.createBudget);
-router.get('/', controller.getBudgets);
+router.get('/', markPanelListOwner, controller.getBudgets);
 router.get('/:id/draft', controller.getBudgetDraft);
 router.put('/:id/draft', controller.createBudget);
 router.get('/:id', controller.getBudget);

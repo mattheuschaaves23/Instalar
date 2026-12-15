@@ -168,6 +168,7 @@ app.use(
   cors({
     origin: validateCorsOrigin,
     credentials: true,
+    exposedHeaders: ['X-Panel-Owner'],
   })
 );
 app.use(express.json({ limit: '10mb' }));

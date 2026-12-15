@@ -1,12 +1,14 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { ConfirmProvider } from '../../contexts/ConfirmContext';
 import api from '../../services/api';
 import Clients from './Clients';
 
 vi.mock('../../services/api', () => ({ default: { get: vi.fn(), delete: vi.fn() } }));
+const session = vi.hoisted(() => ({ user: null }));
+vi.mock('../../contexts/AuthContext', () => ({ useAuth: () => session }));
 const subscription = vi.hoisted(() => ({ isPro: true, planAccess: null }));
 vi.mock('../../contexts/SubscriptionContext', () => ({
   useSubscription: () => ({ ...subscription, refreshSubscription: async () => {} }),
@@ -55,6 +57,7 @@ const change = (label, value) => fireEvent.change(screen.getByLabelText(label), 
 
 beforeEach(() => {
   vi.resetAllMocks();
+  session.user = null;
   subscription.isPro = true;
   subscription.planAccess = null;
   platform.storeApp = false;
@@ -62,6 +65,68 @@ beforeEach(() => {
   api.delete.mockResolvedValue({ data: { success: true } });
 });
 afterEach(cleanup);
+
+describe('voltar à lista de clientes', () => {
+  it('mostra a lista recente na hora sem consultar novamente', async () => {
+    session.user = { id: 8101, account_type: 'installer' };
+    api.get.mockResolvedValueOnce({ data: records, headers: { 'x-panel-owner': '8101' } });
+    const first = open();
+    await screen.findByText('Bruno Martins');
+    const count = api.get.mock.calls.length;
+    first.unmount();
+    open();
+    expect(screen.getByText('Bruno Martins')).toBeTruthy();
+    expect(screen.queryByText('Carregando clientes…')).toBeNull();
+    expect(api.get).toHaveBeenCalledTimes(count);
+  });
+
+  it('preserva os dados da mesma conta enquanto atualiza e esconde ao trocar de conta', async () => {
+    session.user = { id: 8102, account_type: 'installer' };
+    api.get.mockResolvedValueOnce({ data: records, headers: { 'x-panel-owner': '8102' } });
+    const first = open();
+    await screen.findByText('Bruno Martins');
+    first.unmount();
+    const now = Date.now();
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(now + 60_000);
+    try {
+      let finish;
+      api.get.mockImplementationOnce(() => new Promise((resolve) => { finish = resolve; }));
+      const second = open();
+      expect(screen.getByText('Bruno Martins')).toBeTruthy();
+      expect(screen.queryByText('Carregando clientes…')).toBeNull();
+      await waitFor(() => expect(finish).toBeTypeOf('function'));
+      await act(async () => finish({ data: [{ id: 7, name: 'Cliente atualizado' }], headers: { 'x-panel-owner': '8102' } }));
+      expect(screen.getByText('Cliente atualizado')).toBeTruthy();
+      second.unmount();
+      session.user = { id: 8103, account_type: 'installer' };
+      api.get.mockResolvedValueOnce({ data: [{ id: 8, name: 'Cliente da outra conta' }], headers: { 'x-panel-owner': '8103' } });
+      open();
+      expect(screen.queryByText('Cliente atualizado')).toBeNull();
+      expect(await screen.findByText('Cliente da outra conta')).toBeTruthy();
+    } finally { clock.mockRestore(); }
+  });
+
+  it('fica utilizável quando a atualização falha e permite tentar de novo', async () => {
+    session.user = { id: 8104, account_type: 'installer' };
+    api.get.mockResolvedValueOnce({ data: records, headers: { 'x-panel-owner': '8104' } });
+    const first = open();
+    await screen.findByText('Bruno Martins');
+    first.unmount();
+    const now = Date.now();
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(now + 60_000);
+    try {
+      api.get.mockRejectedValueOnce(new Error('Sem conexão'));
+      open();
+      const retry = await screen.findByRole('button', { name: 'Tentar atualizar' });
+      expect(screen.getByText('Bruno Martins')).toBeTruthy();
+      expect(screen.queryByText('Carregando clientes…')).toBeNull();
+      api.get.mockResolvedValueOnce({ data: [{ id: 9, name: 'Cliente restabelecido' }], headers: { 'x-panel-owner': '8104' } });
+      fireEvent.click(retry);
+      expect(await screen.findByText('Cliente restabelecido')).toBeTruthy();
+      expect(screen.queryByRole('button', { name: 'Tentar atualizar' })).toBeNull();
+    } finally { clock.mockRestore(); }
+  });
+});
 
 describe('carteira de clientes', () => {
   it('lista em A–Z e explica quais cadastros podem ser completados', async () => {

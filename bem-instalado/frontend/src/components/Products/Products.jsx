@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import api from '../../services/api';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import { formatCurrency } from '../../utils/formatters';
+import { PanelListNotice, usePanelList } from '../../utils/usePanelList';
 import PaginationControls from '../Layout/PaginationControls';
 import ProductThumbnail from './ProductThumbnail';
 import { matchesProductName, prepareProductPhoto, sortProducts, useProductPhotos } from './productPhotos';
@@ -16,9 +17,9 @@ const emptyProduct = { id: null, name: '', price: '' };
 
 export default function Products() {
   const confirm = useConfirm();
-  const [items, setItems] = useState(null);
+  const { data: items, setData: setItems, loaded, error: loadError, refreshError, refresh } =
+    usePanelList(limits.catalogPath, 'Não foi possível carregar os produtos.');
   const [failure, setFailure] = useState('');
-  const [retry, setRetry] = useState(0);
   const [editor, setEditor] = useState(null);
   const [saving, setSaving] = useState(false);
   const [page, setPage] = useState(1);
@@ -41,16 +42,6 @@ export default function Products() {
   const photos = useProductPhotos(visible);
   const editorPhotos = useProductPhotos(editor?.id && !visible.some((item) => item.id === editor.id) ? [editor] : []);
   const previewPhoto = newPhoto === undefined ? photos[editor?.id] ?? editorPhotos[editor?.id] : newPhoto;
-
-  useEffect(() => {
-    const request = new AbortController();
-    api.get(limits.catalogPath, { signal: request.signal }).then(({ data }) => {
-      if (!request.signal.aborted) setItems(Array.isArray(data) ? data : []);
-    }).catch((error) => {
-      if (!request.signal.aborted) setFailure(error.response?.data?.error || 'Não foi possível carregar os produtos.');
-    });
-    return () => request.abort();
-  }, [retry]);
 
   function open(item = emptyProduct) {
     setFailure('');
@@ -194,8 +185,9 @@ export default function Products() {
           <input aria-label="Buscar produto" onChange={(event) => updateSearch(event.target.value)} placeholder="Buscar produto" type="search" value={busca} />
         </label>
       ) : null}
-      {items === null ? (failure
-        ? <EstadoErro onTentar={() => { setFailure(''); setRetry((n) => n + 1); }}>{failure}</EstadoErro>
+      <PanelListNotice error={refreshError} onRetry={refresh} />
+      {!loaded ? (loadError
+        ? <EstadoErro onTentar={refresh}>{loadError}</EstadoErro>
         : <EstadoCarregando>Carregando produtos…</EstadoCarregando>
       ) : !items.length ? (
         <EstadoVazio icone="pedido" titulo="Nenhum produto ainda">Salve os itens que você mais usa. Eles entram no orçamento com o preço já preenchido.</EstadoVazio>
