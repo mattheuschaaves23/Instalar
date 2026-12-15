@@ -41,13 +41,13 @@ describe('paleta da marca', () => {
   });
   it('mantém as cores da vitrine próprias e com contraste de leitura', () => {
     const css = read('src/components/Public/ClientLanding.css');
-    const block = css.match(/html:root body \.vt-pagina \{([^}]+)\}/)?.[1] || '';
-    const token = (name) => block.match(new RegExp(`--rd-${name}:\\s*#([0-9a-f]{6});`, 'i'))?.[1];
-    expect(token('bg')).toBe('080808');
-    expect(token('accent')).toBe('c9a254');
+    const block = css.match(/\.lp6-page \{([^}]+)\}/)?.[1] || '';
+    const token = (name) => block.match(new RegExp(`--lp6-${name}:\\s*#([0-9a-f]{6});`, 'i'))?.[1];
+    expect(token('black')).toBe('050505');
+    expect(token('gold')).toBe('cda349');
     const luminance = (name) => relativeLuminance(token(name).match(/../g).map((part) => parseInt(part, 16)));
-    expect((luminance('text') + .05) / (luminance('bg') + .05)).toBeGreaterThan(4.5);
-    expect((luminance('accent') + .05) / (luminance('on-accent') + .05)).toBeGreaterThan(4.5);
+    expect((luminance('text') + .05) / (luminance('black') + .05)).toBeGreaterThan(4.5);
+    expect((luminance('gold') + .05) / (luminance('black') + .05)).toBeGreaterThan(4.5);
   });
 
   it('enxerga o trio RGB solto de variavel (--site-accent-rgb: 49, 151, 170;), que pintava menu e barra inferior de azul', () => {

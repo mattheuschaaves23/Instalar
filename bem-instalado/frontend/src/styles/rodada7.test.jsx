@@ -69,9 +69,3 @@ describe('rodada 7: estado vazio com ilustração própria', () => {
     expect(container.querySelector('.tl-ilustracao')).toBeNull();
   });
 });
-
-describe('rodada 7: faixa de provas da página inicial', () => {
-  it('número e legenda com 4 px entre eles (o auditor acusava "colado" com 2 px)', () => {
-    expect(ler('components/Public/ClientLanding.css')).toMatch(/\.vt-confianca li \{\s*display: grid;\s*gap: 4px;/);
-  });
-});
