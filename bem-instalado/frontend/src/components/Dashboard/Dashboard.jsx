@@ -6,8 +6,10 @@ import { useSubscription } from '../../contexts/SubscriptionContext';
 import { formatCurrency } from '../../utils/formatters';
 import { resolveDashboardAdMedia } from '../../utils/dashboardAdMedia';
 import { PANEL_BADGE_REFRESH_EVENT } from '../Layout/panelBadgeCounts';
-import PlanUsage, { ProFeatureNotice } from '../Subscription/PlanUsage';
+import { hidesPlans, planLinkLabel, visibleDashboardAds } from '../../utils/storePlanCopy';
+import Icone from '../Layout/Icone';
 import './Dashboard.css';
+import './Inicio.css';
 
 const REFRESH_INTERVAL = 30_000;
 const TIME_ZONE = 'America/Sao_Paulo';
@@ -15,6 +17,7 @@ const monthFormatter = new Intl.DateTimeFormat('pt-BR', { month: 'long', year: '
 const shortMonthFormatter = new Intl.DateTimeFormat('pt-BR', { month: 'short', timeZone: 'UTC' });
 const calendarDayFormatter = new Intl.DateTimeFormat('en-CA', { dateStyle: 'short', timeZone: TIME_ZONE });
 const scheduleDayFormatter = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'short', timeZone: TIME_ZONE });
+const todayFormatter = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: TIME_ZONE });
 const clockFormatter = new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: TIME_ZONE });
 const compactMoney = new Intl.NumberFormat('pt-BR', { notation: 'compact', maximumFractionDigits: 1 });
 const percentFormatter = new Intl.NumberFormat('pt-BR', { style: 'percent', maximumFractionDigits: 1 });
@@ -125,7 +128,7 @@ function DashboardAds() {
     api.get('/public/dashboard-ads', { signal: controller.signal })
       .then(({ data }) => {
         if (controller.signal.aborted || !Array.isArray(data?.ads)) return;
-        setAds(data.ads.filter((ad) => ad?.title && ['image', 'video', 'text'].includes(ad.media_type)));
+        setAds(visibleDashboardAds(data.ads.filter((ad) => ad?.title && ['image', 'video', 'text'].includes(ad.media_type))));
       })
       .catch(() => {});
     return () => controller.abort();
@@ -143,6 +146,7 @@ function DashboardAds() {
   const hasMedia = mediaUrl && (ad.media_type === 'image' || ad.media_type === 'video');
   const image = hasMedia && ad.media_type === 'image' ? <img alt={ad.title} decoding="async" src={mediaUrl} /> : null;
   return (
+    <div className="dashboard-overview ini-legado">
     <aside className="do-card do-sponsor" aria-label="Patrocinado">
       {hasMedia && (
         <div className={ad.media_type === 'video' ? 'do-sponsor-media is-video' : 'do-sponsor-media'}>
@@ -169,6 +173,7 @@ function DashboardAds() {
         </div>
       )}
     </aside>
+    </div>
   );
 }
 
@@ -273,8 +278,8 @@ function ProposalChart({ data }) {
   );
 }
 
-function DashboardContent() {
-  const { isPro } = useSubscription();
+function DashboardContent({ primeiroNome }) {
+  const { isPro, planAccess } = useSubscription();
   const { overview, opportunities, overviewFailed, opportunitiesFailed } = useLiveOverview();
   const [monthChoice, setMonthChoice] = useState('');
   const [chartLength, setChartLength] = useState(6);
@@ -291,41 +296,119 @@ function DashboardContent() {
     { label: 'Instalações agendadas', icon: 'calendar', value: current?.installations, tip: 'Instalações da agenda neste mês, sem incluir cancelamentos.' },
   ];
   const monthOptions = months.slice(-12).reverse();
+  const [receita, ...outros] = metrics;
+  const mesAtual = months.find((item) => item.month === overview?.month);
+  const pendentes = mesAtual?.pending || 0;
+  const budgetLimit = planAccess?.limits?.monthly_budgets;
+  const budgetsUsed = Number(planAccess?.usage?.monthly_budgets || 0);
+  const atencao = [
+    opportunities?.selected ? { to: '/opportunities', icone: 'certoCirculo', tom: 'bom',
+      texto: `${opportunities.selected} ${opportunities.selected === 1 ? 'pedido em que escolheram você' : 'pedidos em que escolheram você'}`, apoio: 'O cliente espera a sua proposta' } : null,
+    opportunities?.open ? { to: '/opportunities', icone: 'pedido',
+      texto: `${opportunities.open} ${opportunities.open === 1 ? 'pedido disponível' : 'pedidos disponíveis'}`, apoio: 'Clientes procurando instalador' } : null,
+    pendentes ? { to: '/budgets', icone: 'relogio', tom: 'atencao',
+      texto: `${pendentes} ${pendentes === 1 ? 'orçamento pendente' : 'orçamentos pendentes'}`, apoio: 'Enviados neste mês, sem resposta' } : null,
+  ].filter(Boolean);
 
   return (
-    <section className="dashboard-overview">
-      <header className="do-header">
-        <h1>Dashboard</h1>
-        <div className="do-controls">
-          <label className="do-picker do-month">
-            <Icon name="calendar" />
+    <section className="tl-pagina ini-pagina">
+      <header className="tl-cabecalho">
+        <div>
+          <h1 className="tl-titulo">{primeiroNome ? `Olá, ${primeiroNome}` : 'Início'}</h1>
+          <p className="tl-sub">{capitalize(todayFormatter.format(new Date()))}</p>
+        </div>
+      </header>
+
+      <Link className="tl-botao tl-botao--primario tl-botao--bloco ini-novo" to="/budgets/new"><Icone nome="mais" /> Novo orçamento</Link>
+
+      <DashboardAds />
+      {overviewFailed && <p role="status" className="ini-alerta">
+        <Icone nome="aviso" tamanho={18} />
+        <span>{overview ? 'Não foi possível atualizar o painel. Mostrando os últimos dados disponíveis.' : 'Não foi possível carregar os indicadores e a agenda.'}</span>{' '}
+        <button className="tl-botao tl-botao--pequeno" onClick={() => window.dispatchEvent(new Event(PANEL_BADGE_REFRESH_EVENT))} type="button">Tentar de novo</button>
+      </p>}
+
+      <div className="ini-colunas">
+        <section aria-labelledby="ini-atencao" className="tl-cartao ini-bloco">
+          <h2 className="tl-bloco-titulo" id="ini-atencao">Precisa de atenção</h2>
+          {opportunities ? (
+            atencao.length ? (
+              <div className="ini-linhas">
+                {atencao.map((item) => (
+                  <Link className="tl-linha" data-tom={item.tom} key={item.texto} to={item.to}>
+                    <Icone className="ini-linha-icone" nome={item.icone} />
+                    <span className="tl-linha-texto"><strong>{item.texto}</strong><span className="tl-apoio">{item.apoio}</span></span>
+                    <Icone className="tl-seta" nome="seta" tamanho={18} />
+                  </Link>
+                ))}
+              </div>
+            ) : <p className="ini-vazio">Nada pendente agora. Pedidos novos e orçamentos sem resposta aparecem aqui.</p>
+          ) : opportunitiesFailed ? <p className="ini-vazio">Oportunidades indisponíveis.</p> : (
+            <div aria-busy="true" className="ini-linhas">
+              <span className="tl-so-leitor">Carregando oportunidades…</span>
+              <span aria-hidden="true" className="tl-osso" style={{ height: 40 }} />
+              <span aria-hidden="true" className="tl-osso" style={{ height: 40 }} />
+            </div>
+          )}
+          {opportunities && opportunitiesFailed && <p className="tl-apoio">Última atualização disponível.</p>}
+        </section>
+
+        <section aria-labelledby="ini-agenda" className="tl-cartao ini-bloco">
+          <div className="ini-bloco-topo">
+            <h2 className="tl-bloco-titulo" id="ini-agenda">Próximas instalações</h2>
+            <Link className="ini-link" to="/agenda">Ver agenda</Link>
+          </div>
+          {overview?.upcoming.length ? (
+            <ul className="ini-agenda">
+              {overview.upcoming.map((item) => (
+                <li key={item.id}>
+                  <DataBloco data={item.date} />
+                  <span><time dateTime={item.date}>{appointmentLabel(item.date)}</time><span className="tl-apoio">{item.client_name || 'Cliente não informado'}</span></span>
+                </li>
+              ))}
+            </ul>
+          ) : overview ? <p className="ini-vazio">Nenhuma instalação agendada.</p>
+            : overviewFailed ? <p className="ini-vazio">Agenda indisponível.</p> : (
+              <div aria-busy="true" className="ini-linhas">
+                <span className="tl-so-leitor">Carregando agenda…</span>
+                <span aria-hidden="true" className="tl-osso" style={{ height: 40 }} />
+              </div>
+            )}
+        </section>
+      </div>
+
+      <section className="tl-cartao ini-bloco ini-resultado">
+        <div className="ini-bloco-topo">
+          <h2 className="tl-bloco-titulo">Resultado do mês</h2>
+          <label className="tl-botao tl-botao--pequeno ini-mes">
+            <span aria-hidden="true">{month ? `${capitalize(shortMonthFormatter.format(monthDate(month)).replace('.', ''))} ${month.slice(0, 4)}` : 'Mês'}</span>
+            <Icone nome="baixo" tamanho={18} />
             <select aria-label="Mês dos indicadores" value={month ?? ''} disabled={!monthOptions.length}
               onChange={(event) => setMonthChoice(event.target.value === overview?.month ? '' : event.target.value)}>
               {!monthOptions.length && <option value="">Mês dos indicadores</option>}
               {monthOptions.map((item) => <option key={item.month} value={item.month}>{capitalize(monthFormatter.format(monthDate(item.month)))}</option>)}
             </select>
-            <Icon name="chevron" />
           </label>
-          <Link className="do-button is-primary" to="/budgets/new"><Icon name="plus" /> Novo orçamento</Link>
         </div>
-      </header>
-      <DashboardAds />
-      {overviewFailed && <p role="status" className="do-alert">
-        {overview ? 'Não foi possível atualizar o painel. Mostrando os últimos dados disponíveis.' : 'Não foi possível carregar os indicadores e a agenda.'}{' '}
-        <button className="do-retry" onClick={() => window.dispatchEvent(new Event(PANEL_BADGE_REFRESH_EVENT))} type="button">Tentar de novo</button>
-      </p>}
-      <section className="do-indicators" aria-label="Indicadores do mês" aria-busy={!overview && !overviewFailed}>
-        {metrics.map(({ label, icon, value, tip }) => (
-          <div className={`do-card do-kpi is-${icon}`} key={label} title={tip}>
-            <Icon name={icon} />
-            <div><span>{label}</span><strong>{value ?? '—'}</strong></div>
+        <section className="ini-indicadores" aria-label="Indicadores do mês" aria-busy={!overview && !overviewFailed}>
+          <div className="ini-receita" title={receita.tip}>
+            <span className="tl-apoio">{receita.label}</span>
+            <strong>{receita.value ?? '—'}</strong>
+            <span className="tl-apoio">Soma dos orçamentos aprovados no mês, não dos pagamentos recebidos.</span>
           </div>
-        ))}
+          <dl className="ini-numeros">
+            {outros.map(({ label, value, tip }) => (
+              <div key={label} title={tip}>
+                <dd>{value ?? '—'}</dd>
+                <dt>{label}</dt>
+              </div>
+            ))}
+          </dl>
+        </section>
       </section>
-      <PlanUsage usageKey="monthly_budgets" compact />
 
       {isPro ? (
-        <div className="do-charts">
+        <div className="dashboard-overview ini-legado"><div className="do-charts">
           <section className="do-card do-sales">
             <header className="do-card-heading">
               <div><h2>Evolução das vendas</h2><p>Valores aprovados por mês</p></div>
@@ -342,44 +425,39 @@ function DashboardContent() {
             <header className="do-card-heading"><h2>Situação das propostas</h2></header>
             {current ? <ProposalChart data={current} /> : <p className="do-note do-chart-placeholder">{overviewFailed ? 'Propostas indisponíveis.' : 'Carregando propostas…'}</p>}
           </section>
-        </div>
-      ) : <ProFeatureNotice title="Gráficos no plano Pro">Veja a evolução das vendas e a situação das suas propostas em gráficos.</ProFeatureNotice>}
+        </div></div>
+      ) : hidesPlans() ? null : (
+        // iPhone: sem cota nem convite ao Pro (diretrizes 3.1.1 e 3.1.3 da App Store).
+        <aside aria-label="Seu plano" className="ini-plano">
+          <div className="ini-plano-texto">
+            {budgetLimit != null ? (
+              <p className="ini-plano-uso">Plano Grátis: <strong>{budgetsUsed} de {budgetLimit}</strong> orçamentos usados neste mês{budgetsUsed >= budgetLimit ? ' • limite atingido' : ''}</p>
+            ) : null}
+            <p className="tl-apoio">Gráficos no plano Pro: veja a evolução das vendas e a situação das suas propostas em gráficos.</p>
+          </div>
+          <Link className="tl-link" to="/subscription">{planLinkLabel('Ver plano Pro')}</Link>
+        </aside>
+      )}
 
-      <div className="do-operations">
-        <section className="do-card do-operation">
-          <Icon name="calendar" />
-          <div>
-            <h2>Próximas instalações</h2>
-            {overview?.upcoming.length ? (
-              <ul>
-                {overview.upcoming.map((item) => (
-                  <li key={item.id}><time dateTime={item.date}>{appointmentLabel(item.date)}</time> — {item.client_name || 'Cliente não informado'}</li>
-                ))}
-              </ul>
-            ) : <p>{overview ? 'Nenhuma instalação agendada.' : overviewFailed ? 'Agenda indisponível.' : 'Carregando agenda…'}</p>}
-          </div>
-          <Link className="do-button" to="/agenda">Ver agenda <Icon name="arrow" /></Link>
-        </section>
-        <section className="do-card do-operation">
-          <Icon name="target" />
-          <div>
-            <h2>Oportunidades</h2>
-            {opportunities ? (
-              <ul>
-                <li>{opportunities.open} {opportunities.open === 1 ? 'pedido disponível' : 'pedidos disponíveis'}</li>
-                <li>{opportunities.selected} {opportunities.selected === 1 ? 'pedido em que escolheram você' : 'pedidos em que escolheram você'}</li>
-              </ul>
-            ) : <p>{opportunitiesFailed ? 'Oportunidades indisponíveis.' : 'Carregando oportunidades…'}</p>}
-            {opportunities && opportunitiesFailed && <p className="do-note">Última atualização disponível.</p>}
-          </div>
-          <Link className="do-button" to="/opportunities">Ver oportunidades <Icon name="arrow" /></Link>
-        </section>
-      </div>
     </section>
+  );
+}
+
+// Dia e mes em bloco, como nas agendas de app de servico: o olho acha a data antes de ler a linha.
+function DataBloco({ data }) {
+  const dia = new Date(data);
+  if (Number.isNaN(dia.getTime())) return <Icone className="ini-linha-icone" nome="agenda" />;
+  const parts = scheduleDayFormatter.formatToParts(dia);
+  return (
+    <span aria-hidden="true" className="ini-data">
+      <b>{parts.find(({ type }) => type === 'day')?.value}</b>
+      <small>{parts.find(({ type }) => type === 'month')?.value.replace('.', '')}</small>
+    </span>
   );
 }
 
 export default function Dashboard() {
   const { user } = useAuth();
-  return <DashboardContent key={user?.id ?? 'account'} />;
+  const primeiroNome = String(user?.name || '').trim().split(/\s+/)[0] || '';
+  return <DashboardContent key={user?.id ?? 'account'} primeiroNome={primeiroNome} />;
 }

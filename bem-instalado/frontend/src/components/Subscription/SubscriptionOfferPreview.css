@@ -1,19 +1,19 @@
 .subscription-v3--preview {
   --offer-surface: #fff;
-  --offer-border: #c7daeb;
-  --offer-ink: #132235;
-  --offer-muted: #42576e;
-  --offer-accent: #125b99;
-  --offer-soft: #ecf5ff;
+  --offer-border: #dbd7cf;
+  --offer-ink: #252118;
+  --offer-muted: #59544c;
+  --offer-accent: #795000;
+  --offer-soft: #f7f3ec;
 }
 
 html[data-site-theme='dark'] .subscription-v3--preview {
-  --offer-surface: #151b23;
-  --offer-border: #31475d;
-  --offer-ink: #f2f6fc;
-  --offer-muted: #b8c8db;
-  --offer-accent: #9bceff;
-  --offer-soft: #152942;
+  --offer-surface: #1d1a15;
+  --offer-border: #49443c;
+  --offer-ink: #f8f6f2;
+  --offer-muted: #cac6bd;
+  --offer-accent: #e6c482;
+  --offer-soft: #2c271f;
 }
 
 .subscription-v3--preview :is(h1, h2) {

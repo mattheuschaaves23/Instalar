@@ -1,0 +1,170 @@
+/*
+ * Rodada 7 (10/12/2026): acabamento de produto de referencia, por cima do refino.
+ * Criterios medidos em telas reais de produtos do mesmo tipo (Thumbtack, Jobber, Angi, Airbnb, Stripe; ver
+ * docs/polimento-r7-2026-12-10.md): algarismos de largura fixa onde ha coluna ou soma, cabecalho de tabela quieto,
+ * estado vazio com ilustracao propria e acao, foco e transicao iguais em todo campo, ajuda e erro de campo no mesmo
+ * lugar, hover discreto nas linhas de navegacao. So tokens --rd-*; letra na escala 13/15/17/24; espaco em multiplos de 4.
+ */
+
+/* ---------- Numeros: algarismos de largura fixa onde ha coluna, soma ou contador ---------- */
+html:root body :is(table, .ini-numeros, .ol-mes-total, .ol-valor, .ol-grupo-total, .ol-situacao-total, .do-donut-center, .vt-confianca strong, .vt-nota-geral, .tl-etiqueta, .notifications-count, .clients-directory-count) {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Tabela do admin (tela larga): cabecalho quieto, linha com respiro e hover ---------- */
+@media (min-width: 881px) {
+  html:root body .ip-admin-table thead th {
+    padding: 8px 12px;
+    background: transparent;
+    border-bottom: 1px solid var(--rd-border);
+    border-radius: 0;
+    color: var(--rd-muted);
+    font-size: 13px;
+    line-height: 20px;
+    font-weight: 600;
+  }
+
+  html:root body .ip-admin-table tbody :is(th, td) {
+    padding: 12px;
+  }
+
+  html:root body .ip-admin-table tbody th {
+    font-weight: 600;
+  }
+
+  html:root body .ip-admin-table tbody tr {
+    border-bottom: 1px solid var(--rd-border);
+    transition: background-color 0.15s ease;
+  }
+
+  html:root body .ip-admin-table tbody tr:hover {
+    background: var(--rd-surface-2);
+  }
+}
+
+/* ---------- Estado vazio: ilustracao propria (parede com papel e rolo) atras do icone ---------- */
+html:root body .tl-estado > .tl-estado-ilustracao {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 128px;
+  height: 88px;
+  margin-bottom: 4px;
+}
+
+html:root body .tl-estado[data-embutido='sim'] > .tl-estado-ilustracao {
+  width: 96px;
+  height: 68px;
+}
+
+html:root body .tl-estado > .tl-estado-ilustracao > .tl-ilustracao {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  color: var(--rd-border-input);
+  opacity: 0.9;
+}
+
+html:root body .tl-estado > .tl-estado-ilustracao > .tl-ilustracao .tl-ilustracao-fundo {
+  fill: var(--rd-surface-2);
+}
+
+html:root body .tl-estado > .tl-estado-ilustracao > .tl-ilustracao .tl-ilustracao-realce {
+  fill: var(--rd-accent);
+  stroke: none;
+}
+
+html:root body .tl-estado > .tl-estado-ilustracao > .tl-icone {
+  position: relative;
+  box-sizing: content-box;
+  width: 24px;
+  height: 24px;
+  padding: 10px;
+  border-radius: 999px;
+  background: var(--rd-surface);
+  box-shadow: var(--rd-shadow);
+  color: var(--rd-muted);
+}
+
+/* ---------- Campo: ajuda e erro no mesmo lugar, foco igual em todo campo, transicao curta ---------- */
+html:root body .tl-pagina .tl-campo > :is(small, .tl-ajuda) {
+  margin: 0;
+  color: var(--rd-muted);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+html:root body .tl-pagina .tl-campo > .tl-erro {
+  margin: 0;
+  color: var(--rd-danger);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+html:root body .tl-pagina .tl-campo :is(input, textarea, select)[aria-invalid='true'] {
+  border-color: var(--rd-danger) !important;
+}
+
+html:root body :is(.dashboard-reference-layout, .quote-wizard, .quote-client-modal, .tl-dialogo) :is(input:not([type='checkbox']):not([type='radio']), textarea, select) {
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, outline-color 0.15s ease;
+}
+
+html:root body :is(.dashboard-reference-layout, .quote-wizard, .quote-client-modal, .tl-dialogo) :is(input:not([type='checkbox']):not([type='radio']), textarea, select):focus-visible {
+  outline: 2px solid var(--rd-accent-text) !important;
+  outline-offset: 0 !important;
+  border-color: var(--rd-accent-text) !important;
+}
+
+/* ---------- Linha de navegacao: a seta anda 2 px e o titulo ganha a cor de realce no hover ---------- */
+html:root body .tl-pagina .tl-linha .tl-seta {
+  transition: transform 0.15s ease, color 0.15s ease;
+}
+
+html:root body .tl-pagina :is(a, button).tl-linha strong {
+  transition: color 0.15s ease;
+}
+
+html:root body .tl-pagina :is(a, button).tl-linha:hover .tl-seta {
+  transform: translateX(2px);
+  color: var(--rd-text);
+}
+
+html:root body .tl-pagina :is(a, button).tl-linha:hover strong {
+  color: var(--rd-accent-text);
+}
+
+/* ---------- Link dentro de texto: sublinhado fino e afastado da letra ---------- */
+html:root body :is(.tl-pagina, .vt-pagina, .tl-estado) p a {
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:root body :is(.tl-pagina, .ip-admin-table, .tl-estado) * {
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ---------- Cartao clicavel (produto, oportunidade): a borda escurece no hover, sem sombra nem escala ---------- */
+html:root body .dashboard-reference-layout.aqua-panel-theme main.ref-panel-content :is(button.pd-item, button.opp-card) {
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+html:root body .dashboard-reference-layout.aqua-panel-theme main.ref-panel-content :is(button.pd-item, button.opp-card):hover {
+  border-color: var(--rd-border-input);
+  background: var(--rd-surface-2);
+}
+
+/* ---------- Celular: avatar do topo com 44 px de toque (era 36; os demais botoes do topo ja tinham 44) ---------- */
+html:root body .dashboard-reference-layout.aqua-panel-theme .ref-panel-mobile-header nav .ref-panel-avatar {
+  width: 44px !important;
+  height: 44px !important;
+  min-width: 44px;
+}
+
+/* ---------- Entrar: placeholder que se le (era branco a 56%, 2,7:1 sobre o campo claro) ---------- */
+html:root body :is(.installer-login-input-wrap, .client-login-input-wrap) > input::placeholder {
+  color: var(--rd-muted);
+  opacity: 1;
+}

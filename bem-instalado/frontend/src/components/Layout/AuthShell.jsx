@@ -1,4 +1,14 @@
+import { Link } from 'react-router';
 import BrandWordmark from './BrandWordmark';
+
+function SetaVoltar() {
+  return (
+    <svg aria-hidden="true" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" viewBox="0 0 24 24">
+      <path d="M19 12H5" />
+      <path d="m11 6-6 6 6 6" />
+    </svg>
+  );
+}
 
 export default function AuthShell({
   eyebrow,
@@ -13,9 +23,16 @@ export default function AuthShell({
   landingNote = '',
   landingAudienceBlocks = [],
   compact = false,
+  backTo = '/instalador/entrar',
+  backLabel = 'Voltar',
 }) {
   return (
-    <div className={`auth-scene auth-shell-wrap min-h-screen overflow-x-hidden px-4 md:px-6 lg:px-8 ${compact ? 'py-5' : 'py-8'}`}>
+    <div data-compact={compact ? 'true' : 'false'} className={`auth-scene auth-shell-wrap min-h-screen overflow-x-hidden px-4 md:px-6 lg:px-8 ${compact ? 'py-5' : 'py-8'}`}>
+      {backTo ? (
+        <Link className="auth-login-back" to={backTo}>
+          <SetaVoltar /> {backLabel}
+        </Link>
+      ) : null}
       <div
         className={`auth-shell-grid mx-auto grid max-w-6xl gap-6 ${
           compact
@@ -33,12 +50,13 @@ export default function AuthShell({
 
           <div className="relative z-10">
             <p className="eyebrow">{eyebrow}</p>
-            <BrandWordmark className="mt-2" size={compact ? 'md' : 'lg'} />
+            <BrandWordmark className="auth-visual-logo auth-visual-logo--claro mt-2" size={compact ? 'md' : 'lg'} surface="light" />
+            <BrandWordmark className="auth-visual-logo auth-visual-logo--escuro mt-2" size={compact ? 'md' : 'lg'} surface="dark" />
             <h1 className={`auth-visual-title ${compact ? 'page-title text-[2.9rem]' : 'hero-title'} mt-4`}>{title}</h1>
             <p className="page-copy mt-4 max-w-xl">{description}</p>
 
             {landingAudienceBlocks.length > 0 ? (
-              <div className="mt-6 grid gap-3 sm:grid-cols-2">
+              <div className="auth-visual-extra mt-6 grid gap-3 sm:grid-cols-2">
                 {landingAudienceBlocks.map((block) => (
                   <article className="auth-audience-card" key={block.title}>
                     <p className="auth-audience-kicker">{block.kicker}</p>
@@ -56,7 +74,7 @@ export default function AuthShell({
             ) : null}
 
             {highlights.length > 0 ? (
-              <div className="mt-6 grid gap-3 sm:grid-cols-3">
+              <div className="auth-visual-extra mt-6 grid gap-3 sm:grid-cols-3">
                 {highlights.map((item) => (
                   <article className="auth-highlight-card" key={item.title}>
                     <p className="auth-highlight-kicker">{item.kicker}</p>
@@ -68,7 +86,7 @@ export default function AuthShell({
             ) : null}
 
             {landingPoints.length > 0 ? (
-              <div className="auth-landing-points mt-5">
+              <div className="auth-landing-points auth-visual-extra mt-5">
                 {landingPoints.map((point) => (
                   <span className="auth-landing-point" key={point}>
                     {point}
@@ -78,7 +96,7 @@ export default function AuthShell({
             ) : null}
 
             {!compact && landingSteps.length > 0 ? (
-              <div className="auth-landing-steps mt-6">
+              <div className="auth-landing-steps auth-visual-extra mt-6">
                 {landingSteps.map((step, index) => (
                   <article className="auth-landing-step" key={step.title}>
                     <p className="auth-landing-step-index">{String(index + 1).padStart(2, '0')}</p>
@@ -89,7 +107,7 @@ export default function AuthShell({
               </div>
             ) : null}
 
-            {landingNote ? <p className="auth-landing-note mt-5">{landingNote}</p> : null}
+            {landingNote ? <p className="auth-landing-note auth-visual-extra mt-5">{landingNote}</p> : null}
           </div>
         </section>
 
@@ -101,7 +119,7 @@ export default function AuthShell({
         >
           <div className="auth-form-head">
             <p className="eyebrow">{asideTitle}</p>
-            <BrandWordmark className="mt-2" size="sm" />
+            <BrandWordmark className="auth-form-logo mt-2" size="sm" />
             <h2 className={`page-title mt-2 leading-none ${compact ? 'text-[2rem]' : 'text-[2.25rem]'}`}>{asideCopy}</h2>
             {compact ? <p className="auth-form-note mt-3">{description}</p> : null}
           </div>

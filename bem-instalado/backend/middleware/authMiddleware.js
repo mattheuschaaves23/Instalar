@@ -61,6 +61,7 @@ module.exports = async (req, res, next) => {
     }
 
     req.userId = user.id;
+    req.authVersion = Number(decoded.v ?? 0);
     req.adminMfa = resolveAdminMfa(req, user, token, !bearerToken && Boolean(cookieToken));
     req.user = {
       id: user.id,

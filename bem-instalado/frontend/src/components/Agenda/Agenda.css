@@ -1,16 +1,16 @@
 .agenda-board {
-  --ab-bg: #eaf1fa;
-  --ab-card: #fcfdff;
-  --ab-head: #eef3fa;
-  --ab-line: #b7c5da;
-  --ab-divider: #ccd6e4;
-  --ab-ink: #101a2c;
-  --ab-muted: #4b5970;
-  --ab-outside: #626f83;
-  --ab-blue: #065cb4;
-  --ab-link: #084bb5;
-  --ab-soft: #e3edfc;
-  --ab-hover: #edf4ff;
+  --ab-bg: #f3f0ea;
+  --ab-card: #fdfdfc;
+  --ab-head: #f5f3ee;
+  --ab-line: #c8c4bb;
+  --ab-divider: #d9d5cc;
+  --ab-ink: #1e1a11;
+  --ab-muted: #5c574f;
+  --ab-outside: #726d65;
+  --ab-blue: var(--ip-ouro);
+  --ab-link: #704b00;
+  --ab-soft: #f0ece3;
+  --ab-hover: #f7f3ec;
   --ab-danger: #a82838;
   --text: var(--ab-ink);
   container: agenda / inline-size;
@@ -18,24 +18,24 @@
   min-width: 0;
   background: var(--ab-bg);
   color: var(--ab-ink);
-  font-family: 'Public Sans', 'Segoe UI', sans-serif;
+  font-family: var(--fonte-ui);
   font-size: 0.9375rem;
   line-height: 1.4;
 }
 
 html[data-site-theme='dark'] .agenda-board {
-  --ab-bg: #151c27;
-  --ab-card: #1c2634;
-  --ab-head: #233246;
-  --ab-line: #4c6077;
-  --ab-divider: #42536b;
-  --ab-ink: #eff5ff;
-  --ab-muted: #bac9dd;
-  --ab-outside: #a7b6ca;
-  --ab-blue: #125caa;
-  --ab-link: #9ccaff;
-  --ab-soft: #244467;
-  --ab-hover: #283a50;
+  --ab-bg: #1f1b14;
+  --ab-card: #29251d;
+  --ab-head: #353028;
+  --ab-line: #625d55;
+  --ab-divider: #565149;
+  --ab-ink: #f8f5ee;
+  --ab-muted: #cbc7bf;
+  --ab-outside: #b9b5ac;
+  --ab-blue: var(--ip-ouro);
+  --ab-link: #e3c280;
+  --ab-soft: #553e12;
+  --ab-hover: #3d3830;
   --ab-danger: #ffb1bb;
 }
 
@@ -100,14 +100,14 @@ html[data-site-theme] .agenda-board a.agenda-board-primary,
   padding: 0.5rem 1.05rem;
   border-radius: 0.55rem;
   background: var(--ab-blue);
-  color: #fff !important;
+  color: var(--ip-preto) !important;
   font-weight: 700;
   white-space: nowrap;
 }
 
 html[data-site-theme] .agenda-board a.agenda-board-primary:hover,
 .agenda-board a.agenda-board-primary:hover {
-  background: #0b4d93;
+  background: #6a4700;
 }
 
 .agenda-board-columns {
@@ -228,7 +228,7 @@ html[data-site-theme] .agenda-board button.agenda-board-today,
 
 .agenda-board .agenda-board-day[aria-pressed='true'] .agenda-board-number {
   background: var(--ab-blue);
-  color: #fff !important;
+  color: var(--ip-preto) !important;
 }
 
 .agenda-board-dot {
@@ -469,5 +469,70 @@ html[data-site-theme] .agenda-board .agenda-board-dialog-actions button.agenda-b
   .agenda-board-address {
     grid-column: 2;
     margin-inline-start: 0.7rem;
+  }
+}
+
+/* ===== Rodada 3, lote 3 (07/12/2026) =====
+   Referencia de layout: Google Agenda no celular (mes no topo, compromissos do dia em lista logo abaixo, hora a esquerda).
+   "Criar orcamento" deixa de ser a acao principal da Agenda: vira botao quieto. */
+html:root body .agenda-board a.agenda-board-primary {
+  min-height: 44px !important;
+  padding: 0 16px !important;
+  border: 1px solid var(--rd-border-input) !important;
+  background: var(--rd-surface) !important;
+  color: var(--rd-text) !important;
+  box-shadow: none !important;
+  font-size: 15px !important;
+  font-weight: 600 !important;
+}
+
+@media (max-width: 899px) {
+  html:root body .agenda-board .agenda-board-header {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: flex-start !important;
+    justify-content: space-between !important;
+    gap: 12px !important;
+  }
+
+  html:root body .agenda-board a.agenda-board-primary {
+    flex: none;
+    width: auto !important;
+  }
+
+  html:root body .agenda-board .agenda-board-day {
+    min-height: 40px !important;
+    height: 40px !important;
+    aspect-ratio: auto !important;
+  }
+
+  html:root body .agenda-board .agenda-board-legend {
+    display: none !important;
+  }
+
+  html:root body .agenda-board .agenda-board-empty {
+    min-height: 0 !important;
+    padding: 12px 0 !important;
+    text-align: left !important;
+    justify-items: start !important;
+    align-items: flex-start !important;
+  }
+
+  html:root body .agenda-board .agenda-board-empty::before {
+    display: none !important;
+  }
+}
+
+html:root body .dashboard-reference-layout.aqua-panel-theme .agenda-board a.agenda-board-primary,
+html:root body .dashboard-reference-layout.aqua-panel-theme .agenda-board a.agenda-board-primary:hover {
+  border: 1px solid var(--rd-border-input) !important;
+  background: var(--rd-surface) !important;
+  color: var(--rd-text) !important;
+  box-shadow: none !important;
+}
+
+@media (max-width: 899px) {
+  html:root body .agenda-board .agenda-board-empty.painel-estado::after {
+    display: none !important;
   }
 }

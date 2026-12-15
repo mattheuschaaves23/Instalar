@@ -1,0 +1,498 @@
+/* Refino da rodada 4 (07/12/2026), feito a partir de medida tela a tela em 390 px:
+   - escala de letra unica: 24 titulo, 17 bloco, 15 corpo e botoes, 13 apoio (16 so dentro de campo, para o iPhone nao dar zoom);
+     saem 12, 12.2, 12.8, 13.1, 13.5, 13.6, 13.8, 13.9, 14, 14.4, 16, 20, 22.4 e 27.2 px;
+   - todo alvo de toque com 44 px no minimo (eram 57 abaixo disso);
+   - um so desenho de botao primario (48 px, pilula, 15/600, dourado liso, sem degrade);
+   - foco visivel igual em todo o painel; transicao curta e desligada para quem pede menos movimento. */
+@import './redesenho.css';
+
+/* ---------- Letra ---------- */
+html:root body .dashboard-reference-layout.aqua-panel-theme main.ref-panel-content :is(header, .tl-cabecalho) > div > p,
+html:root body .dashboard-reference-layout.aqua-panel-theme main.ref-panel-content :is(header, .tl-cabecalho) > p,
+html:root body .dashboard-reference-layout.aqua-panel-theme main.ref-panel-content .tl-sub {
+  font-size: 15px !important;
+  line-height: 22px !important;
+}
+
+html:root body .dashboard-reference-layout.aqua-panel-theme main.ref-panel-content :is(
+  .ini-data small,
+  .opp-tabs button span,
+  .plan-usage-copy, .plan-usage-copy strong,
+  .opp-card-location,
+  .opp-pagination p,
+  .agenda-board-weekday,
+  .clients-directory-count,
+  .clients-directory-row-contact span,
+  .clients-directory-row-city span,
+  .clients-directory-list-footer, .clients-directory-list-footer span,
+  .pagination-meta,
+  .av-item-topo .tl-avatar,
+  .notifications-count,
+  .notifications-time,
+  .sp-msg-hora,
+  .settings-v2__badge,
+  .quote-studio-save > span,
+  .quote-template-label, .quote-template-label small,
+  .profile-edit-section-heading span,
+  .profile-social-identity-copy span,
+  .field-hint,
+  .profile-tutorial-top span,
+  .profile-tutorial-hint
+) {
+  font-size: 13px !important;
+  line-height: 18px !important;
+  letter-spacing: 0 !important;
+}
+
+html:root body .dashboard-reference-layout.aqua-panel-theme main.ref-panel-content :is(
+  .tl-botao, .tl-botao span,
+  .opp-secondary, .opp-secondary span,
+  .agenda-board-control,
+  .clients-directory-primary,
+  .clients-directory-tabs button,
+  .clients-directory-view,
+  .notifications-tabs button,
+  .notifications-ler-todas,
+  .notifications-copy p,
+  .notifications-action,
+  .settings-v2__button,
+  .quote-studio-notice a,
+  .profile-editor-back,
+  .profile-edit-sections button, .profile-edit-sections button span,
+  .profile-edit-section-heading p,
+  .profile-social-cover-action,
+  .profile-social-identity-info .ghost-button,
+  .field-label,
+  .profile-editor-footer :is(.ghost-button, .gold-button),
+  .profile-tutorial p:not(.profile-tutorial-hint),
+  .profile-tutorial :is(.ghost-button, .gold-button)
+) {
+  font-size: 15px !important;
+  line-height: 22px !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+}
+
+html:root body .dashboard-reference-layout.aqua-panel-theme main.ref-panel-content :is(
+  .agenda-board-month h2,
+  .quote-studio h2,
+  .pl-plano-nome,
+  .settings-v2__panel h2,
+  .profile-edit-section-heading h2,
+  .profile-social-identity-copy strong,
+  .ig-profile-stats strong
+) {
+  font-size: 17px !important;
+  line-height: 24px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0 !important;
+}
+
+html:root body .dashboard-reference-layout.aqua-panel-theme .profile-tutorial h2 {
+  font-size: 24px !important;
+  line-height: 32px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0 !important;
+}
+
+/* "Parceiro recomendado" em caixa alta de 12 px: rotulo normal */
+html:root body .ig-installer-profile .ig-profile-partner > span:first-child,
+html:root body .ig-installer-profile [class*='partner'] > span:first-child {
+  font-size: 13px !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+}
+
+/* Cadastro de cliente (dialogo): mesma escala */
+html:root body dialog.quote-client-modal .quote-client-header h2 {
+  font-size: 24px !important;
+  line-height: 32px !important;
+}
+
+html:root body dialog.quote-client-modal :is(.cf-grupo > h3, .cf-recolhido > summary) {
+  font-size: 17px !important;
+  line-height: 24px !important;
+}
+
+html:root body dialog.quote-client-modal :is(.quote-client-field, .quote-client-field > span, .quote-client-field > label, .quote-client-field b, .quote-client-button) {
+  font-size: 15px !important;
+  line-height: 22px !important;
+}
+
+/* ---------- Alvos de toque: 44 px no minimo ---------- */
+html:root body .dashboard-reference-layout.aqua-panel-theme main.ref-panel-content :is(
+  .tl-plano-linha a,
+  .plan-usage-head .ghost-button,
+  .ini-rodape a, .ini-plano a,
+  .clients-directory-list-footer a,
+  .quote-studio-notice a,
+  .ig-profile-rating, a.ig-profile-rating,
+  .profile-inline-button,
+  .tl-link
+) {
+  display: inline-flex !important;
+  align-items: center !important;
+  min-height: 44px !important;
+}
+
+html:root body .dashboard-reference-layout.aqua-panel-theme main.ref-panel-content :is(
+  .opp-list-heading select,
+  .agenda-board-day,
+  .clients-directory-tabs button,
+  .quote-studio-mobile-tabs button,
+  .settings-v2__button,
+  .pagination-nav,
+  .pagination-number
+) {
+  min-height: 44px !important;
+}
+
+html:root body .dashboard-reference-layout.aqua-panel-theme main.ref-panel-content .settings-v2 input:not([type='checkbox']):not([type='radio']) {
+  min-height: 48px !important;
+  font-size: 16px !important;
+}
+
+html:root body dialog.quote-client-modal .quote-client-type button {
+  min-height: 44px !important;
+}
+
+/* ---------- Botao primario: um desenho so ---------- */
+html:root body .dashboard-reference-layout.aqua-panel-theme main.ref-panel-content :is(
+  .tl-botao--primario,
+  .clients-directory-primary,
+  .quote-studio-save button,
+  .profile-editor-footer .gold-button,
+  .profile-tutorial .gold-button
+),
+html:root body dialog.quote-client-modal .quote-client-button--primary {
+  min-height: 48px !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: var(--rd-accent) !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  color: var(--rd-on-accent) !important;
+  font-size: 15px !important;
+  line-height: 22px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+}
+
+html:root body .dashboard-reference-layout.aqua-panel-theme .profile-tutorial .ghost-button {
+  min-height: 48px !important;
+  border: 1px solid var(--rd-border-input) !important;
+  border-radius: 999px !important;
+  background: var(--rd-surface) !important;
+  box-shadow: none !important;
+  color: var(--rd-text) !important;
+  font-weight: 600 !important;
+}
+
+html:root body .dashboard-reference-layout.aqua-panel-theme main.ref-panel-content :is(.tl-botao--primario, .clients-directory-primary, .quote-studio-save button, .profile-editor-footer .gold-button):disabled {
+  opacity: 0.55 !important;
+}
+
+/* ---------- Paginacao (Clientes, Orcamentos, Produtos, Notificacoes): sem caixa alta, sem degrade ---------- */
+html:root body .dashboard-reference-layout.aqua-panel-theme main.ref-panel-content .pagination-shell {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 4px 8px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+}
+
+html:root body .dashboard-reference-layout.aqua-panel-theme main.ref-panel-content .pagination-meta {
+  flex: 1 0 100% !important;
+  margin: 0 !important;
+  color: var(--rd-muted) !important;
+  font-weight: 400 !important;
+  text-align: center !important;
+  text-transform: none !important;
+}
+
+html:root body .dashboard-reference-layout.aqua-panel-theme main.ref-panel-content :is(.pagination-nav, .pagination-number) {
+  min-width: 44px !important;
+  padding: 0 12px !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: none !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  color: var(--rd-text) !important;
+  font-size: 15px !important;
+  line-height: 22px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+}
+
+html:root body .dashboard-reference-layout.aqua-panel-theme main.ref-panel-content .pagination-nav:disabled {
+  color: var(--rd-muted) !important;
+  opacity: 0.6 !important;
+}
+
+html:root body .dashboard-reference-layout.aqua-panel-theme main.ref-panel-content .pagination-number-active {
+  background: var(--rd-accent-soft) !important;
+  color: var(--rd-accent-text) !important;
+}
+
+html:root body .dashboard-reference-layout.aqua-panel-theme main.ref-panel-content .pagination-numbers {
+  display: flex !important;
+  gap: 4px !important;
+}
+
+/* ---------- Foco visivel e transicao ---------- */
+html:root body .dashboard-reference-layout.aqua-panel-theme :is(a, button, summary, select, [role='button'], [role='tab']):focus-visible,
+html:root body dialog :is(a, button, summary, select):focus-visible {
+  outline: 2px solid var(--rd-accent-text) !important;
+  outline-offset: 2px !important;
+}
+
+html:root body .dashboard-reference-layout.aqua-panel-theme main.ref-panel-content :is(.tl-botao, .tl-linha, .pd-item, .tl-chip, .pagination-nav, .pagination-number, .opp-secondary, .agenda-board-day, .clients-directory-tabs button) {
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, opacity 0.15s ease;
+}
+
+html:root body .dashboard-reference-layout.aqua-panel-theme main.ref-panel-content :is(.pd-item, button.tl-linha):active {
+  background: var(--rd-surface-2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:root body .dashboard-reference-layout.aqua-panel-theme main.ref-panel-content * {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
+/* ---------- Segunda passada da auditoria ---------- */
+html:root body .plan-usage-head a.ghost-button {
+  display: inline-flex !important;
+  align-items: center !important;
+  min-height: 44px !important;
+  font-size: 13px !important;
+  line-height: 18px !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+}
+
+html:root body .plan-usage-copy,
+html:root body .plan-usage-copy strong {
+  font-size: 13px !important;
+  line-height: 18px !important;
+}
+
+html:root body .quote-studio [aria-pressed] {
+  min-height: 44px !important;
+}
+
+html:root body .ig-installer-profile .ig-profile-store > div > span {
+  font-size: 13px !important;
+  line-height: 18px !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+}
+
+html:root body .ig-installer-profile .ig-profile-heading a:not([class]),
+html:root body .ig-installer-profile .ig-profile-identity a:not([class]) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+/* Novo orcamento (assistente): mesma escala de letra */
+html:root body .quote-wizard :is(.quote-step-dot, .quote-step span, .quote-client-avatar, .quote-help) {
+  font-size: 13px !important;
+  line-height: 18px !important;
+}
+
+html:root body .quote-wizard :is(.quote-progress-label strong, .quote-heading p, .quote-client-tabs button, .quote-field > span, .quote-client-name) {
+  font-size: 15px !important;
+  line-height: 22px !important;
+}
+
+html[data-site-theme]:root body :is(.dashboard-reference-layout, .quote-wizard) .plan-usage .plan-usage-head a.ghost-button.ghost-button.ghost-button {
+  min-height: 44px !important;
+  height: 44px !important;
+  box-sizing: border-box !important;
+  font-size: 13px !important;
+}
+
+html:root body .ig-installer-profile .ig-profile-meta > a {
+  min-height: 44px;
+  align-items: center;
+}
+
+/* ================= Fora do painel ================= */
+/* Entrar, Cadastro, Recuperar senha, area do cliente: mesma escala e mesmo botao primario */
+html:root body :is(.installer-login-page, .client-login-page) :is(.auth-login-back, .installer-login-field > span, .client-login-field > span, .installer-login-remember span, .installer-login-forgot, .client-login-forgot, .installer-login-register, .installer-login-register a, .client-login-register, .client-login-register button, .client-login-installer-link span, .client-login-description, .client-login-copy li p, .client-login-copy p:not(.client-login-kicker)) {
+  font-size: 15px !important;
+  line-height: 22px !important;
+}
+
+html:root body .client-login-page .client-login-kicker {
+  font-size: 13px !important;
+  letter-spacing: 0.04em !important;
+}
+
+html:root body .client-login-page :is(.client-login-copy strong, .client-login-card-head h2) {
+  font-size: 17px !important;
+  line-height: 24px !important;
+}
+
+html:root body .client-login-page .client-login-card-head h2 {
+  font-size: 24px !important;
+  line-height: 32px !important;
+  letter-spacing: 0 !important;
+}
+
+html:root body :is(.installer-login-submit, .client-login-submit),
+html:root body .auth-scene .gold-button {
+  min-height: 48px !important;
+  border-radius: 999px !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  font-size: 15px !important;
+  line-height: 22px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+}
+
+html:root body :is(.installer-login-submit, .client-login-submit) span {
+  font-size: 15px !important;
+  font-weight: 600 !important;
+}
+
+html:root body .auth-scene :is(.field-label, .auth-helper-card p, .auth-helper-card a) {
+  font-size: 15px !important;
+  line-height: 22px !important;
+}
+
+html:root body .auth-scene .auth-plan-box .text-lg {
+  font-size: 17px !important;
+  line-height: 24px !important;
+}
+
+html:root body .auth-scene .auth-plan-box .text-sm {
+  font-size: 13px !important;
+  line-height: 18px !important;
+}
+
+/* Paginas de leitura: a logo tambem e alvo de toque */
+html:root body .legal-page-brand {
+  min-height: 44px;
+}
+
+/* Perfil publico */
+html:root body .ig-installer-profile .ig-profile-back {
+  display: inline-flex !important;
+  align-items: center !important;
+  min-height: 44px !important;
+  font-size: 15px !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+}
+
+html:root body .ig-installer-profile .ig-profile-cover > span {
+  padding: 4px 10px !important;
+  border-radius: 999px !important;
+  background: rgba(22, 21, 19, 0.72) !important;
+  color: #fff !important;
+  font-size: 13px !important;
+  line-height: 18px !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+}
+
+html:root body .ig-installer-profile :is(.ip-ms-button--quiet) {
+  font-size: 13px !important;
+}
+
+html:root body .ig-installer-profile .ig-profile-mobile-action a {
+  font-size: 15px !important;
+  font-weight: 600 !important;
+}
+
+html:root body .ig-installer-profile .ig-profile-stats strong {
+  font-size: 17px !important;
+  line-height: 24px !important;
+}
+
+/* Area do cliente (pedido em etapas) */
+html:root body :is(.client-app-request-head .request-new-badge, .client-app-request-progress button, .request-stage-label, .request-contact-note) {
+  font-size: 13px !important;
+  line-height: 18px !important;
+  letter-spacing: 0 !important;
+}
+
+html:root body :is(.client-app-ghost-button, .client-app-search-submit) {
+  font-size: 15px !important;
+  font-weight: 600 !important;
+}
+
+/* Painel do administrador: mesma escala */
+html:root body .ip-admin-workspace h1,
+html:root body [class*='ip-admin'] h1 {
+  font-size: 24px !important;
+  line-height: 32px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0 !important;
+}
+
+html:root body :is(.ip-admin-card h2, .ip-admin-section-title, .ip-admin-task-list b) {
+  font-size: 17px !important;
+  line-height: 24px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0 !important;
+}
+
+html:root body :is(.ip-admin-layout, .ip-admin-stack) :is(th, .ip-admin-status, .ip-admin-muted) {
+  font-size: 13px !important;
+  line-height: 18px !important;
+}
+
+html:root body .ip-admin-task-list :is(a, button) {
+  display: inline-flex !important;
+  align-items: center !important;
+  min-height: 44px !important;
+}
+
+/* "Encontrar instaladores" quebrava em duas linhas ao lado da logo em 390 px */
+html:root body .ig-installer-profile .ig-profile-back {
+  font-size: 13px !important;
+  white-space: nowrap !important;
+}
+
+/* Painel do administrador: todo campo, filtro, aba e botao com 44 px de toque */
+html:root body .ip-admin .ip-admin-main :is(input:not([type='checkbox']):not([type='radio']), select, button, summary, [role='tab'], .ip-admin-btn, .ip-admin-tabs a, .ip-admin-tabs button) {
+  min-height: 44px !important;
+}
+
+html:root body .ip-admin .ip-admin-main :is(.ip-admin-icon-btn, .ip-admin-row-button, .ip-admin-link) {
+  min-width: 44px !important;
+  min-height: 44px !important;
+}
+
+html:root body .ip-admin .ip-admin-main :is(.ip-admin-row-button, .ip-admin-link, .ip-admin-expand > summary) {
+  display: inline-flex !important;
+  align-items: center !important;
+}
+
+html:root body .ip-admin .ip-admin-main :is(.ip-admin-muted, small, th) {
+  font-size: 13px !important;
+  line-height: 18px !important;
+}
+
+html:root body .ip-admin .ip-admin-status {
+  white-space: nowrap !important;
+}
+
+/* Configuracoes: as linhas continuam ocupando a largura toda; so a altura minima muda */
+html:root body .dashboard-reference-layout.aqua-panel-theme main.ref-panel-content .settings-v2 a {
+  min-height: 44px !important;
+}

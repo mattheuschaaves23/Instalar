@@ -1,3 +1,4 @@
+import { EstadoCarregando, EstadoErro, EstadoVazio } from '../Layout/Estado';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import toast from 'react-hot-toast';
@@ -6,6 +7,7 @@ import PaginationControls from '../Layout/PaginationControls';
 import { notifyPanelBadgeCountsChanged } from '../Layout/panelBadgeCounts';
 import { getWebPushSupport, registerWebPushNotifications, webPushStatusMessage } from '../../services/webPushNotifications';
 import { describeNotification, notificationDate, notificationTypes } from './notificationView';
+import { visibleNotifications } from '../../utils/storePlanCopy';
 import './Notifications.css';
 
 const PAGE_SIZE = 8;
@@ -78,7 +80,7 @@ export default function Notifications() {
     setLoadError('');
     api.get('/notifications', { signal: control.signal })
       .then(({ data }) => {
-        if (!control.signal.aborted) setItems(Array.isArray(data) ? data : data?.notifications || []);
+        if (!control.signal.aborted) setItems(visibleNotifications(Array.isArray(data) ? data : data?.notifications || []));
       })
       .catch((error) => {
         if (!control.signal.aborted) setLoadError(error.response?.data?.error || 'Não foi possível carregar as notificações.');
@@ -138,8 +140,7 @@ export default function Notifications() {
       <header className="notifications-heading">
         <div><h1 id="notifications-title">Notificações</h1><p>Acompanhe seus pedidos e atualizações.</p></div>
         <div className="notifications-heading-actions">
-          <button className="notifications-button" disabled={busy || !unread} onClick={() => void markAsRead()} type="button"><Icon name="doubleCheck" />Marcar todas como lidas</button>
-          <button aria-controls="notifications-preferences" aria-expanded={preferences} className="notifications-button" onClick={() => setPreferences((value) => !value)} type="button"><Icon name="settings" />Preferências</button>
+          <button aria-controls="notifications-preferences" aria-expanded={preferences} className="notifications-button notifications-engrenagem" onClick={() => setPreferences((value) => !value)} title="Preferências" type="button"><Icon name="settings" /><span className="sr-only">Preferências</span></button>
         </div>
       </header>
 
@@ -162,11 +163,12 @@ export default function Notifications() {
           </select>
           <Icon name="down" size={18} />
         </label>
+        <button className="notifications-ler-todas" disabled={busy || !unread} onClick={() => void markAsRead()} type="button">Marcar todas como lidas</button>
       </div>
 
       {mutationError ? <p className="notifications-error" role="alert">{mutationError}</p> : null}
-      {loadError ? <div className="notifications-empty" role="alert"><p>{loadError}</p><button className="notifications-button" onClick={() => setRetry((value) => value + 1)} type="button">Tentar novamente</button></div>
-        : loading ? <p className="notifications-empty" role="status">Carregando notificações…</p>
+      {loadError ? <EstadoErro onTentar={() => setRetry((value) => value + 1)}>{loadError}</EstadoErro>
+        : loading ? <EstadoCarregando>Carregando notificações…</EstadoCarregando>
           : visible.length ? (
             <div className="notifications-list">
               {groups.map(([label, list], index) => list.length ? (
@@ -176,7 +178,7 @@ export default function Notifications() {
                 </section>
               ) : null)}
             </div>
-          ) : <p className="notifications-empty" role="status">{readFilter === 'unread' ? 'Nenhuma notificação não lida neste filtro.' : items.length ? 'Nenhuma notificação neste filtro.' : 'Nenhuma notificação por enquanto.'}</p>}
+          ) : <EstadoVazio icone="sino" role="status" titulo={readFilter === 'unread' ? 'Nenhuma notificação não lida neste filtro.' : items.length ? 'Nenhuma notificação neste filtro.' : 'Nenhuma notificação por enquanto.'} />}
 
       {totalPages > 1 ? <PaginationControls currentPage={page} onPageChange={setCurrentPage} totalPages={totalPages} /> : null}
     </section>

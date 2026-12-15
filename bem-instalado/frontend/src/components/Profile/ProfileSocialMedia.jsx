@@ -1,5 +1,6 @@
 import { useRef } from 'react';
 import { resolveProfileImage } from './profileMedia';
+import { hidesPlans } from '../../utils/storePlanCopy';
 import { normalizeProfileAppearance, profileAppearanceStyle } from '../../../../shared/profileAppearance.mjs';
 
 const imageTypes = 'image/png,image/jpeg,image/jpg,image/webp';
@@ -78,7 +79,7 @@ export function ProfilePublications({ photos, limit, apiBaseUrl, canEdit, upload
       <div className="profile-publications-toolbar">
         <div>
           <strong>{photos.length === 1 ? '1 publicação' : `${photos.length} publicações`}</strong>
-          <p>{atLimit ? `Limite de ${limit} fotos atingido. Remova uma para adicionar outra.` : `Até ${limit} fotos no seu plano. JPG, PNG ou WEBP de até 3 MB.`}</p>
+          <p>{atLimit ? `Limite de ${limit} fotos atingido. Remova uma para adicionar outra.` : hidesPlans() ? `Até ${limit} fotos. JPG, PNG ou WEBP de até 3 MB.` : `Até ${limit} fotos no seu plano. JPG, PNG ou WEBP de até 3 MB.`}</p>
         </div>
         <ImagePicker className="gold-button" disabled={!canEdit || atLimit} inputLabel="Selecionar fotos para publicar" multiple onSelect={onUpload}>
           <ProfileSocialIcon name="plus" size={18} /> {uploading ? 'Enviando…' : 'Nova publicação'}

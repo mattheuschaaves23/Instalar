@@ -1,3 +1,4 @@
+import { EstadoCarregando, EstadoErro, EstadoVazio } from '../Layout/Estado';
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { Capacitor } from '@capacitor/core';
@@ -8,15 +9,21 @@ import { notifyPanelBadgeCountsChanged } from '../Layout/panelBadgeCounts';
 import { formatCurrency, formatDateTime, formatStatusLabel } from '../../utils/formatters';
 import { useSubscription } from '../../contexts/SubscriptionContext';
 import { installmentInfo, installmentAmountLabel, installmentConditionsLabel } from '../../../../shared/installmentTerms.mjs';
-import { BUDGET_DATE_PERIODS, BUDGET_FILTERS, canCompleteBudget, formatBudgetDate, getBudgetCounts, getBudgetDateRange, getVisibleBudgets } from './budgetListView';
-import { planLinkLabel } from '../../utils/storePlanCopy';
+import {
+  BUDGET_DATE_PERIODS, BUDGET_FILTERS, canCompleteBudget, formatBudgetDate, formatShortCurrency, getBudgetCounts,
+  getBudgetDateRange, getMonthlySummary, getVisibleBudgets, groupBudgetsByMonth,
+} from './budgetListView';
+import { hidesPlans, planLinkLabel } from '../../utils/storePlanCopy';
 import { exportErrorMessage, exportFile } from '../../utils/exportFile';
 import { openBudgetWhatsApp } from '../../utils/budgetWhatsApp';
 import { isNativeStoreApp } from '../../utils/nativePlatform';
+import Icone from '../Layout/Icone';
 import './Budgets.css';
+import './Lista.css';
 
 const BUDGETS_PER_PAGE = 6;
 const DEFAULT_DATE_FILTER = { period: 'all', from: '', to: '' };
+const SORT_LABELS = { newest: 'Mais recentes', oldest: 'Mais antigos', highest: 'Maior valor', lowest: 'Menor valor' };
 
 function formatToDatetimeLocal(date) {
   const safe = date instanceof Date ? date : new Date(date);
@@ -28,16 +35,12 @@ function formatToDatetimeLocal(date) {
   return `${year}-${month}-${day}T${hours}:${minutes}`;
 }
 
-function ListIcon({ name }) {
-  const paths = {
-    search: <><circle cx="10.5" cy="10.5" r="6.25" /><path d="m15 15 5 5" /></>,
-    plus: <path d="M12 4v16M4 12h16" />,
-    agenda: <><rect x="4" y="6" width="16" height="14" rx="2" /><path d="M8 4v4m8-4v4M4 11h16" /></>,
-    more: <><circle cx="12" cy="5" r="1" /><circle cx="12" cy="12" r="1" /><circle cx="12" cy="19" r="1" /></>,
-    chevron: <path d="m6 9 6 6 6-6" />,
-  };
-  return <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{paths[name]}</svg>;
-}
+const STATUS_VIEW = {
+  draft: { icone: 'rascunho', tom: undefined },
+  pending: { icone: 'relogio', tom: 'atencao' },
+  approved: { icone: 'certoCirculo', tom: 'bom' },
+  rejected: { icone: 'recusado', tom: 'ruim' },
+};
 
 function BudgetActions({ budget, busy, onApprove, onReject, onDownload, onWhatsApp }) {
   const [expanded, setExpanded] = useState(false);
@@ -93,41 +96,49 @@ function BudgetActions({ budget, busy, onApprove, onReject, onDownload, onWhatsA
   }, [expanded]);
 
   if (budget.status === 'draft') return canCompleteBudget(budget)
-    ? <Link className="budget-list-button is-primary" to={`/budgets/${budget.id}/complete`}>Completar orçamento</Link>
-    : <span className="budget-list-closed">Pedido encerrado</span>;
+    ? <Link className="tl-botao tl-botao--bloco" to={`/budgets/${budget.id}/complete`}>Completar orçamento</Link>
+    : <span className="tl-apoio ol-encerrado">Pedido encerrado</span>;
 
   const runAction = (action) => {
     setExpanded(false);
     triggerRef.current?.focus();
     action(budget.id);
   };
+  // Uma acao visivel por orcamento (a proxima etapa); o resto fica no menu.
+  const canEdit = !budget.source_service_request_id && ['pending', 'rejected'].includes(budget.status);
+  const editIsMain = budget.status === 'rejected' && canEdit;
 
   return <>
     {budget.status === 'pending' ? (
-      <button className="budget-list-button" disabled={busy} onClick={() => onApprove(budget.id)} type="button">
+      <button className="tl-botao" disabled={busy} onClick={() => onApprove(budget.id)} type="button">
         Aprovar e agendar
       </button>
     ) : null}
-    {budget.status === 'approved' ? <button className="budget-list-button" onClick={() => onDownload(budget.id)} type="button">Baixar PDF</button> : null}
-    <div className="budget-list-more" ref={rootRef}>
-      <button className="budget-list-button is-icon" type="button" aria-label={`Mais ações do orçamento #${budget.id}`}
+    {budget.status === 'approved' ? <button className="tl-botao" onClick={() => onDownload(budget.id)} type="button"><Icone nome="baixar" tamanho={18} />Baixar PDF</button> : null}
+    {editIsMain ? <Link className="tl-botao" to={`/budgets/${budget.id}/edit`}>Editar orçamento</Link> : null}
+    <div className="ol-mais" ref={rootRef}>
+      <button className="tl-botao tl-botao--quieto tl-botao--icone" type="button" aria-label={`Mais ações do orçamento #${budget.id}`}
         aria-expanded={expanded} aria-controls={expanded ? menuId : undefined} ref={triggerRef} onClick={() => setExpanded(!expanded)}>
-        <ListIcon name="more" />
+        <Icone nome="pontos" />
       </button>
       {expanded ? (
-        <div id={menuId} className="budget-list-action-panel" ref={panelRef}>
-          <details className="budget-list-row-details">
+        <div id={menuId} className="ol-menu" ref={panelRef}>
+          <details className="ol-menu-detalhes">
             <summary>Ver detalhes</summary>
             <div>
-              <p className="budget-list-detail-client">{budget.client_name || 'Cliente não informado'}</p>
+              <p className="ol-menu-cliente">{budget.client_name || 'Cliente não informado'}</p>
               <p>Criado em {formatDateTime(budget.created_at)}</p>
-              {budget.source_service_request_id ? <p>Pedido da InstalaPro #{budget.source_service_request_id}</p> : null}
+              {budget.source_service_request_id ? <p>Pedido do InstalarPro #{budget.source_service_request_id}</p> : null}
               <p>{installmentAmountLabel(installmentInfo(budget))}</p>
               {budget.installment_enabled ? <p>{installmentConditionsLabel(installmentInfo(budget))}</p> : null}
             </div>
           </details>
-          {budget.client_id ? <Link to={`/clients?editar=${budget.client_id}&origem=orcamentos`}>{budget.client_profile_complete === false ? 'Completar cadastro' : 'Editar cadastro'}</Link> : null}
-          {!budget.source_service_request_id && ['pending', 'rejected'].includes(budget.status) && <Link to={`/budgets/${budget.id}/edit`}>Editar orçamento</Link>}
+          {budget.client_id ? (
+            <Link to={`/clients?editar=${budget.client_id}&origem=orcamentos`}>
+              {budget.client_profile_complete === false ? 'Completar cadastro' : 'Editar cadastro'}
+            </Link>
+          ) : null}
+          {canEdit && !editIsMain ? <Link to={`/budgets/${budget.id}/edit`}>Editar orçamento</Link> : null}
           {budget.status !== 'approved' ? <button onClick={() => runAction(onDownload)} type="button">Baixar PDF</button> : null}
           <button onClick={() => runAction(onWhatsApp)} type="button">Enviar no WhatsApp</button>
           {budget.status === 'pending' ? <button disabled={busy} onClick={() => runAction(onReject)} type="button">Rejeitar</button> : null}
@@ -136,6 +147,9 @@ function BudgetActions({ budget, busy, onApprove, onReject, onDownload, onWhatsA
     </div>
   </>;
 }
+
+// Soma do grupo como aparece na pagina (rascunho nao tem valor).
+const groupTotal = (group) => group.budgets.reduce((sum, budget) => sum + (budget.status === 'draft' ? 0 : Number(budget.total_amount) || 0), 0);
 
 export default function Budgets() {
   const [params] = useSearchParams();
@@ -149,6 +163,8 @@ export default function Budgets() {
   const [sort, setSort] = useState('newest');
   const [dateFilter, setDateFilter] = useState(DEFAULT_DATE_FILTER);
   const dateErrorId = useId();
+  const filtersId = useId();
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const [approvalDraft, setApprovalDraft] = useState({ budgetId: null, scheduleDate: '' });
   const [mutatingBudgetId, setMutatingBudgetId] = useState(null);
@@ -271,6 +287,10 @@ export default function Budgets() {
   const normalizedPage = Math.min(currentPage, totalPages);
   const start = (normalizedPage - 1) * BUDGETS_PER_PAGE;
   const paginatedBudgets = visibleBudgets.slice(start, start + BUDGETS_PER_PAGE);
+  const monthlySummary = useMemo(() => getMonthlySummary(budgets), [budgets]);
+  const pageGroups = sort === 'newest' || sort === 'oldest'
+    ? groupBudgetsByMonth(paginatedBudgets)
+    : [{ key: 'todos', label: null, budgets: paginatedBudgets }];
   const budgetLimit = planAccess?.limits?.monthly_budgets;
   const budgetsUsed = Number(planAccess?.usage?.monthly_budgets || 0);
 
@@ -284,157 +304,211 @@ export default function Budgets() {
     setCurrentPage(1);
   };
 
+  const toggleMonth = (month, active) => {
+    setDateFilter(active ? DEFAULT_DATE_FILTER : { period: 'custom', from: month.from, to: month.to });
+    if (!active) setFiltersOpen(true);
+    setCurrentPage(1);
+  };
+
   const clearFilters = () => {
     setQuery('');
     setDateFilter(DEFAULT_DATE_FILTER);
     changeStatus('all');
   };
 
+  const statusLabel = BUDGET_FILTERS.find((filter) => filter.value === status)?.label;
+  const activeFilters = (status !== 'all' ? 1 : 0) + (dateFilter.period !== DEFAULT_DATE_FILTER.period ? 1 : 0);
+  const filtersVisible = filtersOpen;
+
   return (
-    <section className="budget-list" aria-labelledby="budget-list-title">
-      <header className="budget-list-heading">
-        <h1 id="budget-list-title">Orçamentos</h1>
-        <div className="budget-list-header-actions">
-          <Link aria-label="Ver agenda" className="budget-list-button is-agenda" to="/agenda">
-            <ListIcon name="agenda" /><span>Ver agenda</span>
-          </Link>
-          <Link aria-label="Novo orçamento" className="budget-list-button is-primary" to="/budgets/new">
-            <ListIcon name="plus" />
-            <span className="budget-list-new-label">Novo orçamento</span>
-            <span aria-hidden="true" className="budget-list-new-short">Novo</span>
+    <section className="tl-pagina ol-pagina" aria-labelledby="budget-list-title">
+      <header className="tl-cabecalho ol-cabecalho">
+        <div><h1 className="tl-titulo" id="budget-list-title">Orçamentos</h1></div>
+        <div className="tl-acoes">
+          <Link aria-label="Ver agenda" className="tl-botao tl-botao--quieto tl-botao--pequeno" to="/agenda">
+            <Icone nome="agenda" tamanho={18} /><span aria-hidden="true">Agenda</span>
           </Link>
         </div>
       </header>
 
-      <div aria-label="Filtrar orçamentos por status" className="budget-list-tabs" role="group">
-        {BUDGET_FILTERS.map((filter) => (
-          <button aria-pressed={status === filter.value} key={filter.value} onClick={() => changeStatus(filter.value)} type="button">
-            <span>{filter.label}</span><span className="budget-list-count">{counts[filter.value]}</span>
-          </button>
-        ))}
-      </div>
-
-      <div className="budget-list-tools">
-        <label className="budget-list-search">
-          <ListIcon name="search" />
-          <span className="sr-only">Buscar por cliente ou número</span>
-          <input placeholder="Buscar por cliente ou número" type="search" value={query}
-            onChange={(event) => { setQuery(event.target.value); setCurrentPage(1); }} />
-        </label>
-        <label className="budget-list-filter-field budget-list-period">
-          <span>Data de criação</span>
-          <span className="budget-list-select">
-            <select value={dateFilter.period} onChange={(event) => changeDateFilter({ period: event.target.value })}>
-              {BUDGET_DATE_PERIODS.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
-            </select>
-            <ListIcon name="chevron" />
-          </span>
-        </label>
-        <label className="budget-list-filter-field budget-list-sort">
-          <span aria-hidden="true" className="budget-list-sort-caption">Ordenar</span>
-          <span className="budget-list-select">
-            <select aria-label="Ordenar orçamentos" value={sort} onChange={(event) => { setSort(event.target.value); setCurrentPage(1); }}>
-              <option value="newest">Mais recentes</option>
-              <option value="oldest">Mais antigos</option>
-              <option value="highest">Maior valor</option>
-              <option value="lowest">Menor valor</option>
-            </select>
-            <ListIcon name="chevron" />
-          </span>
-        </label>
-        {dateFilter.period === 'custom' ? (
-          <fieldset className="budget-list-date-range">
-            <legend className="sr-only">Período personalizado</legend>
-            <label className="budget-list-filter-field">
-              <span>De</span>
-              <input type="date" value={dateFilter.from} onChange={(event) => changeDateFilter({ from: event.target.value })} />
-            </label>
-            <label className="budget-list-filter-field">
-              <span>Até</span>
-              <input aria-describedby={invalidDateRange ? dateErrorId : undefined} aria-invalid={invalidDateRange}
-                type="date" value={dateFilter.to} onChange={(event) => changeDateFilter({ to: event.target.value })} />
-            </label>
-            {invalidDateRange ? <p id={dateErrorId} role="status">A data final não pode ser anterior à inicial.</p> : null}
-          </fieldset>
+      <div className="ol-resumo">
+        <Link className="tl-botao tl-botao--primario tl-botao--bloco ol-novo" to="/budgets/new">
+          <Icone nome="mais" />
+          <span>Novo orçamento</span>
+        </Link>
+        {loading ? (
+          <div aria-hidden="true" className="tl-cartao ol-meses is-skeleton"><span className="tl-osso" /><span className="tl-osso" /><span className="tl-osso" /></div>
+        ) : null}
+        {!loading && !loadError && budgets.length ? (
+          <ul aria-label="Orçado por mês" className="tl-cartao ol-meses">
+            {monthlySummary.map((month) => {
+              const active = dateFilter.period === 'custom' && dateFilter.from === month.from && dateFilter.to === month.to;
+              return (
+                <li key={month.key}>
+                  <button aria-pressed={active} className="ol-mes" onClick={() => toggleMonth(month, active)} type="button">
+                    <span className="ol-mes-nome">{month.label}</span>
+                    <strong className="ol-mes-total" title={formatCurrency(month.total)}>
+                      <span aria-hidden="true">{formatShortCurrency(month.total)}</span>
+                      <span className="tl-so-leitor">{month.longLabel}: {formatCurrency(month.total)} orçados</span>
+                    </strong>
+                    <span className="ol-mes-detalhe">
+                      {month.count} {month.count === 1 ? 'orçamento' : 'orçamentos'}
+                      {month.approvedTotal ? <span className="ol-mes-aprovado"> <span aria-hidden="true">·</span> {formatShortCurrency(month.approvedTotal)}<span className="tl-so-leitor"> ({formatCurrency(month.approvedTotal)})</span> aprovados</span> : null}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
         ) : null}
       </div>
 
-      {loading ? <p className="budget-list-feedback" role="status">Carregando orçamentos…</p> : null}
-      {loadError ? (
-        <div className="budget-list-feedback" role="alert">
-          <p>{loadError}</p>
-          <button className="budget-list-button" onClick={loadBudgets} type="button">Tentar novamente</button>
+      <div className="ol-ferramentas" data-filters={filtersVisible ? 'open' : 'closed'}>
+        <label className="ol-busca">
+          <Icone nome="busca" />
+          <span className="tl-so-leitor">Buscar por cliente ou número</span>
+          <input placeholder="Buscar por cliente ou número" type="search" value={query}
+            onChange={(event) => { setQuery(event.target.value); setCurrentPage(1); }} />
+        </label>
+        <div className="ol-ferramentas-botoes">
+          <button aria-controls={filtersId} aria-expanded={filtersVisible} className="tl-botao tl-botao--pequeno" onClick={() => setFiltersOpen((open) => !open)} type="button">
+            <Icone nome="filtro" tamanho={18} /><span>Filtrar</span>{activeFilters ? <span className="ol-contador">{activeFilters}</span> : null}
+          </button>
+          <label className="tl-botao tl-botao--pequeno ol-ordenar">
+            <Icone nome="ordenar" tamanho={18} />
+            <span aria-hidden="true">{sort === 'newest' ? 'Ordenar' : SORT_LABELS[sort]}</span>
+            <select aria-label="Ordenar orçamentos" value={sort} onChange={(event) => { setSort(event.target.value); setCurrentPage(1); }}>
+              {Object.entries(SORT_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            </select>
+          </label>
         </div>
+        <div className="tl-cartao ol-filtros" id={filtersId}>
+          <div className="ol-filtro">
+            <span className="ol-filtro-rotulo" id={`${filtersId}-status`}>Situação</span>
+            <div aria-label="Filtrar orçamentos por status" className="ol-situacoes" role="group">
+              {BUDGET_FILTERS.map((filter) => (
+                <button aria-pressed={status === filter.value} className="tl-botao tl-botao--pequeno" key={filter.value} onClick={() => changeStatus(filter.value)} type="button">
+                  <span>{filter.label}</span><span className="ol-situacao-total">{counts[filter.value]}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+          <label className="ol-filtro">
+            <span className="ol-filtro-rotulo">Data de criação</span>
+            <span className="ol-select">
+              <select value={dateFilter.period} onChange={(event) => changeDateFilter({ period: event.target.value })}>
+                {BUDGET_DATE_PERIODS.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
+              </select>
+              <Icone nome="baixo" tamanho={18} />
+            </span>
+          </label>
+          {dateFilter.period === 'custom' ? (
+            <fieldset className="ol-periodo">
+              <legend className="tl-so-leitor">Período personalizado</legend>
+              <label className="ol-filtro">
+                <span className="ol-filtro-rotulo">De</span>
+                <input type="date" value={dateFilter.from} onChange={(event) => changeDateFilter({ from: event.target.value })} />
+              </label>
+              <label className="ol-filtro">
+                <span className="ol-filtro-rotulo">Até</span>
+                <input aria-describedby={invalidDateRange ? dateErrorId : undefined} aria-invalid={invalidDateRange}
+                  type="date" value={dateFilter.to} onChange={(event) => changeDateFilter({ to: event.target.value })} />
+              </label>
+              {invalidDateRange ? <p className="ol-periodo-erro" id={dateErrorId} role="status">A data final não pode ser anterior à inicial.</p> : null}
+            </fieldset>
+          ) : null}
+        </div>
+        {!filtersVisible && activeFilters ? (
+          <p className="ol-ativos">
+            <span>{[status !== 'all' ? statusLabel : null, dateFilter.period !== 'all' ? BUDGET_DATE_PERIODS.find((item) => item.value === dateFilter.period)?.label : null].filter(Boolean).join(' · ')}</span>
+            <button className="ol-limpar" onClick={clearFilters} type="button">Limpar</button>
+          </p>
+        ) : null}
+      </div>
+
+      <div className="ol-corpo">
+      {loading ? (
+        <EstadoCarregando className="ol-lista" embutido esqueleto={[0, 1, 2].map((item) => (
+          <div aria-hidden="true" className="tl-cartao ol-item" key={item}>
+            <span className="tl-osso" style={{ width: '60%', height: 24 }} />
+            <span className="tl-osso" style={{ width: '40%', height: 18 }} />
+            <span className="tl-osso" style={{ width: 160, height: 44, borderRadius: 999 }} />
+          </div>
+        ))}>Carregando orçamentos…</EstadoCarregando>
+      ) : null}
+      {loadError ? (
+        <EstadoErro onTentar={loadBudgets}>{loadError}</EstadoErro>
       ) : null}
 
       {paginatedBudgets.length ? (
-        <div className="budget-list-surface">
-          <table aria-label="Lista de orçamentos" className="budget-list-table" role="table">
-            <thead role="rowgroup">
-              <tr role="row">
-                <th scope="col" role="columnheader">Orçamento</th>
-                <th scope="col" role="columnheader">Cliente</th>
-                <th scope="col" role="columnheader">Data</th>
-                <th scope="col" role="columnheader">Status</th>
-                <th className="budget-list-value" scope="col" role="columnheader">Valor</th>
-                <th scope="col" role="columnheader">Ações</th>
-              </tr>
-            </thead>
-            <tbody role="rowgroup">
-              {paginatedBudgets.map((budget) => (
-                <tr data-status={budget.status} key={budget.id} role="row">
-                  <td className="budget-list-id" role="cell">#{budget.id}</td>
-                  <td className="budget-list-client" role="cell">
-                    {budget.client_name || 'Cliente não informado'}
-                    {budget.client_profile_complete === false && <span className="budget-client-incomplete">Cadastro incompleto</span>}
-                  </td>
-                  <td className="budget-list-date" role="cell"><span className="budget-list-mobile-id">#{budget.id} <span aria-hidden="true">·</span> </span>{formatBudgetDate(budget.created_at)}</td>
-                  <td className="budget-list-state" role="cell"><span className="budget-list-status" data-status={budget.status}>{formatStatusLabel(budget.status)}</span></td>
-                  <td className="budget-list-value" role="cell">{budget.status === 'draft' || budget.total_amount == null ? '—' : formatCurrency(budget.total_amount)}</td>
-                  <td className="budget-list-actions" role="cell">
-                    <div className="budget-list-row-actions">
-                      <BudgetActions budget={budget} busy={Boolean(mutatingBudgetId)}
-                        onApprove={openApprovalModal} onReject={rejectBudget} onDownload={downloadPdf} onWhatsApp={openWhatsapp} />
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div aria-label="Lista de orçamentos" className="ol-grupos" role="region">
+          {pageGroups.map((group) => (
+            <section className="ol-grupo" key={group.key}>
+              {group.label ? (
+                <h2 className="ol-grupo-titulo">
+                  <span className="ol-grupo-mes">{group.label}</span>
+                  {groupTotal(group) > 0 ? <span className="ol-grupo-total">{formatCurrency(groupTotal(group))}</span> : null}
+                </h2>
+              ) : null}
+              <ul className="ol-lista">
+                {group.budgets.map((budget) => {
+                  const view = STATUS_VIEW[budget.status] || STATUS_VIEW.draft;
+                  const semValor = budget.status === 'draft' || budget.total_amount == null;
+                  return (
+                    <li className="tl-cartao ol-item" data-status={budget.status} key={budget.id}>
+                      <div className="ol-item-topo">
+                        <div className="ol-cliente-dados">
+                          <strong className="ol-cliente">{budget.client_name || 'Cliente não informado'}</strong>
+                          {budget.client_profile_complete === false ? <span className="tl-status ol-cadastro" data-tom="atencao">Cadastro incompleto</span> : null}
+                        </div>
+                        {semValor ? null : <strong className="ol-valor">{formatCurrency(budget.total_amount)}</strong>}
+                      </div>
+                      <div className="ol-item-meta">
+                        <span className="tl-apoio">Nº {budget.id} <span aria-hidden="true">·</span> {formatBudgetDate(budget.created_at)}</span>
+                        <span className="tl-status" data-tom={view.tom}><Icone nome={view.icone} tamanho={16} />{formatStatusLabel(budget.status)}</span>
+                      </div>
+                      <div className="ol-item-acoes">
+                        <BudgetActions budget={budget} busy={Boolean(mutatingBudgetId)}
+                          onApprove={openApprovalModal} onReject={rejectBudget} onDownload={downloadPdf} onWhatsApp={openWhatsapp} />
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          ))}
         </div>
       ) : (!loading && !loadError ? (
-        <div className="budget-list-feedback">
-          {budgets.length ? <>
-            <p>Nenhum orçamento encontrado.</p>
-            <button className="budget-list-button" onClick={clearFilters} type="button">Limpar filtros</button>
-          </> : <p>Nenhum orçamento cadastrado ainda.</p>}
-        </div>
+        <EstadoVazio
+          acao={budgets.length ? <button className="tl-botao" onClick={clearFilters} type="button">Limpar filtros</button> : null}
+          icone="documento"
+          titulo={budgets.length ? 'Nenhum orçamento encontrado.' : 'Nenhum orçamento cadastrado ainda.'}
+        >{budgets.length ? 'Nenhum orçamento combina com a busca e os filtros de agora.' : 'Crie o primeiro em poucos passos: cliente, cálculo e envio.'}</EstadoVazio>
       ) : null)}
 
       {!loading && !loadError ? (
-        <footer className="budget-list-footer">
+        <footer className="tl-plano-linha ol-rodape">
           <p aria-live="polite">{visibleBudgets.length} {visibleBudgets.length === 1 ? 'orçamento' : 'orçamentos'}</p>
-          {!isPro && budgetLimit != null ? (
+          {!isPro && budgetLimit != null && !hidesPlans() ? (
             <p>Plano Grátis: {budgetsUsed} de {budgetLimit} usados neste mês · <Link to="/subscription">{planLinkLabel('Conhecer o Pro')}</Link></p>
           ) : null}
         </footer>
       ) : null}
 
       <PaginationControls currentPage={normalizedPage} onPageChange={setCurrentPage} totalPages={totalPages} />
+      </div>
 
       {approvalDraft.budgetId ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(4,4,4,0.72)] px-4 backdrop-blur-md">
-          <div aria-labelledby="budget-approval-title" aria-modal="true" role="dialog" className="lux-panel w-full max-w-lg p-6 sm:p-7">
-            <p className="eyebrow">Aprovação guiada</p>
-            <h2 id="budget-approval-title" className="mt-3 text-2xl font-semibold text-[var(--text)]">Agendar instalação</h2>
-            <p className="mt-3 text-sm leading-7 text-[var(--muted)]">
-              Defina a data e a hora para a instalação antes de aprovar o orçamento.
-            </p>
+        <div className="tl-dialogo-fundo">
+          <div aria-labelledby="budget-approval-title" aria-describedby="budget-approval-copy" aria-modal="true" role="dialog" className="tl-dialogo">
+            <div className="tl-dialogo-cabecalho">
+              <h2 id="budget-approval-title" className="tl-bloco-titulo">Agendar instalação</h2>
+              <p id="budget-approval-copy" className="tl-apoio">Defina a data e a hora da instalação antes de aprovar o orçamento.</p>
+            </div>
 
-            <label className="mt-6 block">
-              <span className="field-label">Data e hora</span>
+            <label className="tl-campo">
+              <span>Data e hora</span>
               <input
-                className="field-input"
                 disabled={Boolean(mutatingBudgetId)}
                 onChange={(event) =>
                   setApprovalDraft((current) => ({ ...current, scheduleDate: event.target.value }))
@@ -444,12 +518,12 @@ export default function Budgets() {
               />
             </label>
 
-            <div className="mt-6 flex flex-wrap gap-3">
-              <button disabled={Boolean(mutatingBudgetId)} className="gold-button w-full sm:w-auto" onClick={approveBudget} type="button">
-                {mutatingBudgetId ? 'Aprovando...' : 'Confirmar aprovação'}
-              </button>
-              <button disabled={Boolean(mutatingBudgetId)} className="ghost-button w-full sm:w-auto" onClick={closeApprovalModal} type="button">
+            <div className="tl-dialogo-acoes">
+              <button disabled={Boolean(mutatingBudgetId)} className="tl-botao" onClick={closeApprovalModal} type="button">
                 Cancelar
+              </button>
+              <button disabled={Boolean(mutatingBudgetId)} className="tl-botao tl-botao--primario" onClick={approveBudget} type="button">
+                {mutatingBudgetId ? 'Aprovando...' : 'Confirmar aprovação'}
               </button>
             </div>
           </div>

@@ -35,6 +35,15 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
+it('explica que o preenchimento manual do endereço não dispensa o CEP no cadastro completo', () => {
+  render(<ClientForm onClose={cleanup} />);
+  fireEvent.click(screen.getByRole('button', { name: 'Preencher endereço manualmente' }));
+  expect(screen.getByLabelText(/^Rua/)).toBeTruthy();
+  const cep = screen.getByLabelText(/^CEP/);
+  expect(cep.required).toBe(true);
+  expect(document.getElementById(cep.getAttribute('aria-describedby'))?.textContent).toMatch(/CEP.*obrigatório/i);
+});
+
 it('começa o cálculo sem pedir CPF, telefone ou endereço para um novo orçamento manual', async () => {
   render(<MemoryRouter><BudgetForm /></MemoryRouter>);
   fireEvent.click(screen.getByRole('button', { name: 'Novo cliente' }));

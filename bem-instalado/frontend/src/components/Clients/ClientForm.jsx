@@ -2,6 +2,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import api from '../../services/api';
 import { formatDocument, isValidDocument, normalizeDocument } from '../../../../shared/documents.mjs';
+import Icone from '../Layout/Icone';
 import './ClientForm.css';
 
 const BRAZILIAN_STATES = [
@@ -66,6 +67,9 @@ export default function ClientForm({ allowIncomplete = false, client = null, qui
   const [lookingUpZip, setLookingUpZip] = useState(false);
   const [error, setError] = useState(null);
   const [zipStatus, setZipStatus] = useState(null);
+  const [enderecoAberto, setEnderecoAberto] = useState(false);
+  const [maisAberto, setMaisAberto] = useState(false);
+  const [enderecoManual, setEnderecoManual] = useState(false);
   const onlyName = quickCreate && !client;
   const requireDetails = !client && !onlyName && !allowIncomplete;
   const requireContact = requireDetails || Boolean(client && client.client_type !== 'company');
@@ -90,6 +94,8 @@ export default function ClientForm({ allowIncomplete = false, client = null, qui
     if (!client) {
       setForm(emptyForm);
       setSamePhoneAsWhatsApp(true);
+      setEnderecoAberto(false);
+      setMaisAberto(false);
       return;
     }
 
@@ -115,6 +121,9 @@ export default function ClientForm({ allowIncomplete = false, client = null, qui
       address: client.address || '',
     });
     setSamePhoneAsWhatsApp(phone === whatsapp);
+    // Ao editar, o que ja tem dado aparece aberto; o que esta vazio fica recolhido.
+    setEnderecoAberto([client.zip_code, client.street, client.house_number, client.neighborhood, client.city, client.state, client.address_reference, client.address].some((value) => String(value || '').trim()));
+    setMaisAberto(Boolean(String(client.email || '').trim() || String(client.document_id || '').trim() || phone !== whatsapp));
   }, [client]);
 
   const handleChange = (event) => {
@@ -192,7 +201,11 @@ export default function ClientForm({ allowIncomplete = false, client = null, qui
     setError(null);
     const showError = (text, field) => {
       setError({ text, field });
-      if (field) formRef.current?.elements.namedItem(field)?.focus();
+      // O campo com erro pode estar num grupo recolhido: abre antes de levar o foco.
+      const alvo = field ? formRef.current?.elements.namedItem(field) : null;
+      const grupo = alvo?.closest?.('details');
+      if (grupo) grupo.open = true;
+      alvo?.focus();
     };
     const documentUnchanged = client && form.client_type === (client.client_type === 'company' ? 'company' : 'person')
       && normalizeDocument(form.document_id) === normalizeDocument(client.document_id);
@@ -221,6 +234,8 @@ export default function ClientForm({ allowIncomplete = false, client = null, qui
     }
 
     if (requireDetails && !hasCompleteAddress) {
+      setEnderecoAberto(true);
+      setEnderecoManual(true);
       showError('Complete o endereço da instalação.');
       return;
     }
@@ -272,6 +287,46 @@ export default function ClientForm({ allowIncomplete = false, client = null, qui
     </label>
   );
 
+  // No cadastro completo, a busca por CEP ou o preenchimento manual revela os demais campos.
+  const enderecoInteiro = !requireDetails || enderecoManual || digitsOnly(form.zip_code).length === 8
+    || [form.street, form.house_number, form.neighborhood, form.city, form.state, form.address_reference].some((value) => String(value || '').trim());
+  const zipHintId = requireDetails && enderecoManual ? `${titleId}-cep-help` : undefined;
+  const zipStatusId = zipStatus ? `${titleId}-cep-status` : undefined;
+  const documento = field(documentLabel, 'document_id', { inputMode: isCompany ? 'text' : 'numeric', maxLength: isCompany ? 18 : 14, placeholder: requireDetails ? documentPlaceholder : undefined, required: requireDetails });
+  const endereco = (
+    <>
+      <div className="quote-client-cep quote-client-field">
+        <label htmlFor={`${titleId}-cep`}>CEP{marker(requireDetails)}</label>
+        <div className="quote-client-cep-row">
+          <input aria-describedby={[zipHintId, zipStatusId].filter(Boolean).join(' ') || undefined} aria-invalid={zipStatus?.error || undefined} autoComplete="postal-code" id={`${titleId}-cep`} inputMode="numeric" name="zip_code" onChange={handleChange} placeholder="00000-000" required={requireDetails} value={form.zip_code} />
+          <button className="quote-client-button" disabled={lookingUpZip} onClick={lookupZipCode} type="button">{lookingUpZip ? 'Buscando…' : 'Buscar CEP'}</button>
+        </div>
+        {zipHintId && <p className="quote-client-cep-status" id={zipHintId}>O CEP continua obrigatório no cadastro completo.</p>}
+        {zipStatus && <p className="quote-client-cep-status" data-error={zipStatus.error} id={zipStatusId} role={zipStatus.error ? 'alert' : 'status'}>{zipStatus.text}</p>}
+      </div>
+      {!enderecoInteiro && <button className="cf-sem-cep" onClick={() => setEnderecoManual(true)} type="button">Preencher endereço manualmente</button>}
+      {enderecoInteiro && <>
+      <div className="quote-client-address-row">
+        {field('Rua', 'street', { autoComplete: 'address-line1', required: requireDetails })}
+        {field('Número', 'house_number', { required: requireDetails })}
+      </div>
+      {field('Bairro', 'neighborhood', { required: requireDetails })}
+      <div className="quote-client-address-row">
+        {field('Cidade', 'city', { autoComplete: 'address-level2', required: requireDetails })}
+        <label className="quote-client-field">
+          <span>UF{marker(requireDetails)}</span>
+          <select autoComplete="address-level1" name="state" onChange={handleChange} required={requireDetails} value={form.state}>
+            <option value=""> </option>
+            {BRAZILIAN_STATES.map(([value, label]) => <option key={value} value={value} title={label}>{value}</option>)}
+          </select>
+        </label>
+      </div>
+      {field('Complemento ou referência', 'address_reference')}
+      {client?.address && field('Complemento do endereço', 'address', { autoComplete: 'address-line2' })}
+      </>}
+    </>
+  );
+
   return (
     <dialog
       aria-describedby={`${titleId}-description`}
@@ -297,49 +352,39 @@ export default function ClientForm({ allowIncomplete = false, client = null, qui
               <button aria-pressed={!isCompany} onClick={() => handleClientTypeChange('person')} type="button">Pessoa física</button>
               <button aria-pressed={isCompany} onClick={() => handleClientTypeChange('company')} type="button">Empresa</button>
             </div>
-            <div className="quote-client-sections">
-              <section aria-label="Dados do cliente" className="quote-client-section">
-                <h3>Dados do cliente</h3>
+            <div className="quote-client-sections cf-grupos">
+              <section aria-label="Dados do cliente" className="quote-client-section cf-grupo">
+                <h3><Icone nome="pessoa" /> Contato</h3>
                 {field(nameLabel, 'name', { autoComplete: isCompany ? 'organization' : 'name', maxLength: 100, ref: nameRef, required: true })}
                 {isCompany && field('Responsável', 'contact_name', { autoComplete: 'name', required: requireContact })}
-                {field('Telefone', 'phone', { autoComplete: 'tel', inputMode: 'tel', required: requireDetails, type: 'tel' })}
-                <label className="quote-client-check">
-                  <input checked={samePhoneAsWhatsApp} onChange={handleSamePhoneChange} type="checkbox" />
-                  Usar telefone no WhatsApp
-                </label>
-                {!samePhoneAsWhatsApp && field('WhatsApp', 'whatsapp', { type: 'tel', inputMode: 'tel' })}
-                {field('E-mail', 'email', { autoComplete: 'email', type: 'email' })}
-                {field(documentLabel, 'document_id', { inputMode: isCompany ? 'text' : 'numeric', maxLength: isCompany ? 18 : 14, placeholder: requireDetails ? documentPlaceholder : undefined, required: requireDetails })}
+                {field('Telefone', 'phone', { autoComplete: 'tel', inputMode: 'tel', placeholder: '(00) 00000-0000', required: requireDetails, type: 'tel' })}
+                {requireDetails && documento}
               </section>
 
-              <section aria-label="Endereço da instalação" className="quote-client-section">
-                <h3>Endereço da instalação</h3>
-                <div className="quote-client-cep quote-client-field">
-                  <label htmlFor={`${titleId}-cep`}>CEP{marker(requireDetails)}</label>
-                  <div className="quote-client-cep-row">
-                    <input aria-describedby={zipStatus ? `${titleId}-cep-status` : undefined} aria-invalid={zipStatus?.error || undefined} autoComplete="postal-code" id={`${titleId}-cep`} inputMode="numeric" name="zip_code" onChange={handleChange} required={requireDetails} value={form.zip_code} />
-                    <button className="quote-client-button" disabled={lookingUpZip} onClick={lookupZipCode} type="button">{lookingUpZip ? 'Buscando…' : 'Buscar CEP'}</button>
-                  </div>
-                  {zipStatus && <p className="quote-client-cep-status" data-error={zipStatus.error} id={`${titleId}-cep-status`} role={zipStatus.error ? 'alert' : 'status'}>{zipStatus.text}</p>}
-                </div>
-                <div className="quote-client-address-row">
-                  {field('Rua', 'street', { autoComplete: 'address-line1', required: requireDetails })}
-                  {field('Número', 'house_number', { required: requireDetails })}
-                </div>
-                {field('Bairro', 'neighborhood', { required: requireDetails })}
-                <div className="quote-client-address-row">
-                  {field('Cidade', 'city', { autoComplete: 'address-level2', required: requireDetails })}
-                  <label className="quote-client-field">
-                    <span>UF{marker(requireDetails)}</span>
-                    <select autoComplete="address-level1" name="state" onChange={handleChange} required={requireDetails} value={form.state}>
-                      <option value=""> </option>
-                      {BRAZILIAN_STATES.map(([value, label]) => <option key={value} value={value} title={label}>{value}</option>)}
-                    </select>
+              {requireDetails ? (
+                <section aria-label="Endereço da instalação" className="quote-client-section cf-grupo">
+                  <h3><Icone nome="local" /> Endereço da instalação</h3>
+                  {endereco}
+                </section>
+              ) : (
+                <details className="quote-client-section cf-grupo cf-recolhido" onToggle={(event) => setEnderecoAberto(event.currentTarget.open)} open={enderecoAberto}>
+                  <summary><Icone nome="local" /><span>Endereço da instalação</span><small>Opcional</small><Icone className="cf-seta" nome="baixo" /></summary>
+                  <div aria-label="Endereço da instalação" className="cf-recolhido-corpo" role="group">{endereco}</div>
+                </details>
+              )}
+
+              <details className="quote-client-section cf-grupo cf-recolhido" onToggle={(event) => setMaisAberto(event.currentTarget.open)} open={maisAberto}>
+                <summary><Icone nome="mais" /><span>Mais campos</span><small>{requireDetails ? 'E-mail e WhatsApp' : `E-mail, WhatsApp e ${documentLabel}`}</small><Icone className="cf-seta" nome="baixo" /></summary>
+                <div className="cf-recolhido-corpo">
+                  {field('E-mail', 'email', { autoComplete: 'email', type: 'email' })}
+                  <label className="quote-client-check">
+                    <input checked={samePhoneAsWhatsApp} onChange={handleSamePhoneChange} type="checkbox" />
+                    Usar telefone no WhatsApp
                   </label>
+                  {!samePhoneAsWhatsApp && field('WhatsApp', 'whatsapp', { type: 'tel', inputMode: 'tel' })}
+                  {!requireDetails && documento}
                 </div>
-                {field('Complemento ou referência', 'address_reference')}
-                {client?.address && field('Complemento do endereço', 'address', { autoComplete: 'address-line2' })}
-              </section>
+              </details>
             </div>
           </>
         )}

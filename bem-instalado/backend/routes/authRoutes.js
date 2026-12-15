@@ -60,7 +60,7 @@ router.get('/oauth/:provider', authBurstLimiter, controller.startOAuth);
 router.get('/oauth/:provider/callback', authBurstLimiter, controller.handleOAuthCallback);
 router.post('/forgot-password', authBurstLimiter, passwordRecoveryLimiter, requireTurnstile, controller.forgotPassword);
 router.post('/reset-password', passwordResetLimiter, controller.resetPassword);
-router.post('/verify-email', authBurstLimiter, controller.verifyEmail);
+router.post('/verify-email', authBurstLimiter, auth, controller.verifyEmail);
 router.get('/session', auth, controller.getSession);
 router.post('/logout', controller.logout);
 router.post('/resend-verification', auth, authBurstLimiter, controller.resendEmailVerification);

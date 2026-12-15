@@ -5,10 +5,11 @@ import { useSubscription } from '../../contexts/SubscriptionContext';
 import api from '../../services/api';
 import { isNativeStoreApp } from '../../utils/nativePlatform';
 import { exportErrorMessage, exportFile } from '../../utils/exportFile';
-import { planLinkLabel } from '../../utils/storePlanCopy';
+import { hidesPlans, planLinkLabel } from '../../utils/storePlanCopy';
 import pdfDesign from '../../../../shared/pdfBranding.json';
 import { accentInk, tint } from '../../../../shared/pdfColors.mjs';
 import './PdfBranding.css';
+import { EstadoCarregando } from '../Layout/Estado';
 
 const { defaults, basic, templates, accentOptions, appearanceOptions, limits, validityOptions, defaultScope, defaultProductScope, sample, productsSample } = pdfDesign;
 const CURRENCY = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -192,6 +193,10 @@ export default function PdfBranding() {
 
   const template = isPro ? form.template : freePreview || basic.template;
   const free = template === basic.template;
+  // iPhone: quem e Gratis ve so o modelo basico; ninguem ve a marca "Pro" nem o nome "Gratuito".
+  const ios = hidesPlans();
+  const visibleTemplates = ios && !isPro ? templates.filter(item => item.id === basic.template) : templates;
+  const templateLabel = item => (ios && item.id === basic.template ? 'Básico' : item.label);
   const preview = free ? { ...defaults, ...basic } : { ...form, template };
   const previewSample = sampleType === 'products'
     ? { ...sample, budget: { ...sample.budget, ...productsSample }, environments: [] }
@@ -256,7 +261,7 @@ export default function PdfBranding() {
   }
 
   return (
-    <div className="quote-studio" data-mobile-view={mobileView}>
+    <div className="quote-studio" data-mobile-view={mobileView} data-pro={isPro ? 'sim' : 'nao'}>
       <header className="quote-studio-top">
         <div><h1>PDF profissional</h1><p>Deixe a proposta de instalação com a identidade do seu negócio.</p></div>
         <Link to="/budgets" className="quote-studio-button"><Icon name="file" /> Ver orçamentos</Link>
@@ -264,7 +269,7 @@ export default function PdfBranding() {
       {loadError && <div className="quote-studio-notice" role="alert">{loadError}{' '}
         <button type="button" onClick={() => { setLoadError(''); setLoading(true); setRetry(current => current + 1); }}>Tentar novamente</button>
       </div>}
-      {!isPro && !planLoading && <div className="quote-studio-notice">
+      {!isPro && !planLoading && !ios && <div className="quote-studio-notice">
         <span>{isNativeStoreApp()
           ? 'Seus orçamentos usam o modelo Gratuito. Os outros três modelos estão disponíveis para experimentar e baixar como exemplo.'
           : 'Seus orçamentos usam o modelo Gratuito. Você pode experimentar os outros três e baixar exemplos antes de assinar.'}</span>
@@ -279,13 +284,13 @@ export default function PdfBranding() {
           <fieldset className="quote-studio-editable" disabled={loading || planLoading || Boolean(loadError) || saving}>
             <section>
               <h2>Modelo</h2>
-              <p>Compare as quatro formas de apresentar sua proposta.</p>
+              <p>{ios && !isPro ? 'O modelo usado nos seus orçamentos.' : 'Compare as quatro formas de apresentar sua proposta.'}</p>
               <div className="quote-studio-templates" role="radiogroup" aria-label="Modelo do PDF">
-                {templates.map(item => (
+                {visibleTemplates.map(item => (
                   <label key={item.id} data-selected={template === item.id} title={item.description}>
-                    <input type="radio" aria-label={item.label} name="template" value={item.id} checked={template === item.id} onChange={() => selectModel(item.id)} />
+                    <input type="radio" aria-label={templateLabel(item)} name="template" value={item.id} checked={template === item.id} onChange={() => selectModel(item.id)} />
                     <span className="quote-template-icon" data-template={item.id} aria-hidden="true"><i /><i /><i /><i /></span>
-                    <span className="quote-template-label">{item.label}{item.id !== 'basic' && <small>Pro</small>}</span>
+                    <span className="quote-template-label">{templateLabel(item)}{item.id !== 'basic' && !ios && <small>Pro</small>}</span>
                   </label>
                 ))}
               </div>
@@ -293,7 +298,9 @@ export default function PdfBranding() {
             </section>
             {free ? <section className="quote-studio-basic-info">
               <h2>Pronto para usar</h2>
-              <p>O modelo Gratuito já vem com os dados do orçamento, do cliente e do instalador. Para mudar a identidade e o conteúdo visível, escolha um modelo Pro.</p>
+              <p>{ios
+                ? `O modelo Básico já vem com os dados do orçamento, do cliente e do instalador.${isPro ? ' Para mudar a identidade e o conteúdo visível, escolha outro modelo.' : ''}`
+                : 'O modelo Gratuito já vem com os dados do orçamento, do cliente e do instalador. Para mudar a identidade e o conteúdo visível, escolha um modelo Pro.'}</p>
             </section> : <>
             <section>
               <h2>Identidade</h2>
@@ -363,10 +370,10 @@ export default function PdfBranding() {
             </>}
           </fieldset>
           <footer className="quote-studio-save">
-            <span aria-live="polite">{loading ? 'Carregando…' : loadError ? 'Preferências indisponíveis' : !isPro ? (free ? 'Modelo usado nos seus orçamentos' : 'Prévia de um modelo Pro') : dirty ? 'Alterações não salvas' : 'Aplica aos próximos downloads'}</span>
-            <button className="quote-studio-button quote-studio-primary" disabled={!ready || !isPro || !dirty || saving || planLoading} type="submit">
+            <span aria-live="polite">{loading ? 'Carregando…' : loadError ? 'Preferências indisponíveis' : !isPro ? (free ? 'Modelo usado nos seus orçamentos' : ios ? 'Prévia do modelo' : 'Prévia de um modelo Pro') : dirty ? 'Alterações não salvas' : 'Aplica aos próximos downloads'}</span>
+            {ios && !isPro ? null : <button className="quote-studio-button quote-studio-primary" disabled={!ready || !isPro || !dirty || saving || planLoading} type="submit">
               {saving ? 'Salvando…' : 'Salvar modelo'}
-            </button>
+            </button>}
             {saveError && <small className="quote-studio-error" role="alert">{saveError}</small>}
           </footer>
         </form>
@@ -385,7 +392,9 @@ export default function PdfBranding() {
             </select>
           </label>
           {exportError && <p className="quote-studio-error" role="alert">{exportError}</p>}
-          <div className="quote-studio-desk">{loading ? <p role="status">Carregando prévia…</p> : <Preview form={preview} owner={owner} sample={previewSample} />}</div>
+          {/* No celular, em "Personalizar", a previa aparece em miniatura no topo; o toque abre a previa inteira. */}
+          <div className="quote-studio-desk" onClick={() => { if (mobileView === 'edit') setMobileView('preview'); }}>{loading ? <EstadoCarregando embutido linhas={4}>Carregando prévia…</EstadoCarregando> : <Preview form={preview} owner={owner} sample={previewSample} />}</div>
+          <p aria-hidden="true" className="quote-studio-miniatura-dica">Toque para ver a prévia inteira</p>
           <p className="quote-studio-preview-note">O download usa as configurações desta prévia, mesmo antes de salvar.</p>
         </section>
       </div>

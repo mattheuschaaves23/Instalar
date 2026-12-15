@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import '../../styles/leitura.css';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import toast from 'react-hot-toast';
 import { useAuth } from '../../contexts/AuthContext';
@@ -35,19 +36,26 @@ export function EmailVerificationNotice() {
 
 export default function EmailVerification() {
   const [params] = useSearchParams();
-  const { retryProfile } = useAuth();
+  const { retryProfile, user } = useAuth();
   const [state, setState] = useState({ loading: true, error: '' });
+  const attempt = useRef(null);
+  const token = params.get('token') || '';
 
   useEffect(() => {
     let active = true;
-    const token = params.get('token') || '';
     if (!token) {
+      attempt.current = null;
       setState({ loading: false, error: 'O link de confirmação está incompleto.' });
       return undefined;
     }
 
-    verifyEmailRequest(token)
+    setState({ loading: true, error: '' });
+    if (attempt.current?.token !== token) {
+      attempt.current = { token, request: verifyEmailRequest(token) };
+    }
+    attempt.current.request
       .then(async () => {
+        if (!active) return;
         await retryProfile().catch(() => null);
         if (active) {
           setState({ loading: false, error: '' });
@@ -55,18 +63,30 @@ export default function EmailVerification() {
         }
       })
       .catch((error) => {
-        if (active) setState({ loading: false, error: error.response?.data?.error || 'Não foi possível confirmar este e-mail.' });
+        if (!active) return;
+        const needsSignIn = error.response?.status === 401;
+        setState({
+          loading: false,
+          needsSignIn,
+          error: needsSignIn
+            ? 'Entre na mesma conta em que se cadastrou e abra este link novamente.'
+            : error.response?.data?.error || 'Não foi possível confirmar este e-mail.',
+        });
       });
 
     return () => { active = false; };
-  }, [params, retryProfile]);
+  }, [token, retryProfile]);
 
   return (
     <main className="oauth-callback-page">
       <section className="oauth-callback-card">
-        <h1>{state.loading ? 'Confirmando seu e-mail...' : state.error ? 'Não foi possível confirmar' : 'E-mail confirmado'}</h1>
+        <h1>{state.loading ? 'Confirmando seu e-mail...' : state.needsSignIn ? 'Entre para confirmar seu e-mail' : state.error ? 'Não foi possível confirmar' : 'E-mail confirmado'}</h1>
         <p>{state.loading ? 'Aguarde um instante.' : state.error || 'Você já pode voltar e continuar sua jornada na InstalarPro.'}</p>
-        {!state.loading ? <Link to="/instalador/entrar">Ir para o login</Link> : null}
+        {!state.loading && state.error ? <>
+          <Link to="/instalador/entrar">Entrar como instalador</Link>
+          <Link to="/cliente/entrar">Entrar como cliente</Link>
+        </> : null}
+        {!state.loading && !state.error ? <Link to={user?.account_type === 'client' ? '/cliente' : '/dashboard'}>Voltar para minha conta</Link> : null}
       </section>
     </main>
   );

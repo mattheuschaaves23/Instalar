@@ -1,0 +1,48 @@
+/* Aplicativo (rodada 3, lote 2 - 07/12/2026).
+   Referencia de layout: pagina "Baixar o WhatsApp" (um bloco por sistema: nome, requisito minimo, o botao)
+   e "Aplicativos do Telegram" (lista simples por sistema). Sai o degrade com orbita e os botoes escuros. */
+html:root body .ap-pagina {
+  max-width: 560px;
+}
+
+html:root body .ap-pagina .ap-sistema {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+}
+
+html:root body .ap-pagina .ap-sistema-topo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+html:root body .ap-pagina .ap-sistema-topo > div {
+  flex: 1;
+  min-width: 0;
+}
+
+html:root body .ap-pagina .ap-sistema-icone {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--rd-tag-bg);
+  color: var(--rd-text);
+}
+
+html:root body .ap-pagina .ap-conta {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--rd-muted);
+}
+
+html:root body .ap-pagina .ap-conta .tl-icone {
+  flex: none;
+}

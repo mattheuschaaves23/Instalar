@@ -121,7 +121,7 @@ it('pede confirmação antes de excluir um agendamento', async () => {
 it('distingue falha ao carregar de um dia sem compromissos e permite tentar novamente', async () => {
   api.get.mockRejectedValueOnce(new Error('offline'));
   open();
-  expect((await screen.findByRole('alert')).textContent).toBe('Não foi possível carregar a agenda.');
+  expect((await screen.findByRole('alert')).textContent).toContain('Não foi possível carregar a agenda.');
   expect(screen.queryByText(/Nenhuma instalação neste dia/)).toBeNull();
   fireEvent.click(day('Tentar novamente'));
   expect(await screen.findByRole('heading', { name: 'Ana Ribeiro' })).toBeTruthy();

@@ -26,6 +26,29 @@ const slides = [
   },
 ];
 
+function StrokeIcon({ name }) {
+  const common = {
+    fill: 'none',
+    stroke: 'currentColor',
+    strokeLinecap: 'round',
+    strokeLinejoin: 'round',
+    strokeWidth: 2,
+  };
+
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24">
+      {name === 'arrow' ? (
+        <>
+          <path d="M5 12h14" {...common} />
+          <path d="m13 6 6 6-6 6" {...common} />
+        </>
+      ) : (
+        <path d="m5.5 12.5 4.2 4.2 8.8-9.4" {...common} />
+      )}
+    </svg>
+  );
+}
+
 function RequestsVisual() {
   return (
     <div className="installer-onboarding-phone" aria-hidden="true">
@@ -60,7 +83,9 @@ function OrganizeVisual() {
       <div className="installer-onboarding-orbit installer-onboarding-orbit-one" />
       <div className="installer-onboarding-orbit installer-onboarding-orbit-two" />
       <article className="installer-onboarding-mini-card is-main">
-        <span className="installer-onboarding-check">✓</span>
+        <span className="installer-onboarding-check">
+          <StrokeIcon name="check" />
+        </span>
         <div>
           <small>Próximo atendimento</small>
           <strong>Hoje, 14:30</strong>
@@ -151,7 +176,9 @@ export default function InstallerOnboarding() {
                 <>
                   <img alt="Instalador trabalhando em um ambiente" src="/auth/installer-login-worker-instalarpro-2026.jpg" />
                   <div className="installer-onboarding-worker-badge">
-                    <span>✓</span>
+                    <span>
+                      <StrokeIcon name="check" />
+                    </span>
                     <div>
                       <small>Novo pedido</small>
                       <strong>Perto de você</strong>
@@ -188,7 +215,7 @@ export default function InstallerOnboarding() {
 
         <button className="installer-onboarding-continue" onClick={handleContinue} type="button">
           <span>{activeSlide === slides.length - 1 ? 'Ir para o login' : 'Continuar'}</span>
-          <b aria-hidden="true">→</b>
+          <StrokeIcon name="arrow" />
         </button>
       </footer>
     </main>

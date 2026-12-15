@@ -110,3 +110,71 @@ export function getVisibleBudgets(budgets, { status, query, sort, exactId = null
     return newestFirst(a, b);
   });
 }
+
+// Resumo por mes no topo da lista (organizacao do Invoice Fly, referencia do Leo em 03/12/2026).
+// "Orcado" soma os orcamentos com valor (rascunho fica de fora, ainda nao tem valor).
+const monthLongFormatter = new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric' });
+const monthShortFormatter = new Intl.DateTimeFormat('pt-BR', { month: 'short' });
+// Valor do cartao sem centavos: cabe em tres colunas no celular de 360 px sem arredondar para "mil".
+const shortCurrency = new Intl.NumberFormat('pt-BR', {
+  style: 'currency', currency: 'BRL', minimumFractionDigits: 0, maximumFractionDigits: 0,
+});
+
+function monthKey(date) {
+  return `${String(date.getFullYear()).padStart(4, '0')}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+}
+
+function capitalize(text) {
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+export function formatBudgetMonth(key) {
+  const [year, month] = key.split('-').map(Number);
+  return capitalize(monthLongFormatter.format(new Date(year, month - 1, 1)));
+}
+
+export function formatShortCurrency(value) {
+  return shortCurrency.format(value).replace(/ /g, ' ');
+}
+
+export function getMonthlySummary(budgets, now = new Date(), months = 3) {
+  const summary = [];
+  for (let offset = 0; offset < months; offset += 1) {
+    const first = new Date(now.getFullYear(), now.getMonth() - offset, 1);
+    const last = new Date(first.getFullYear(), first.getMonth() + 1, 0);
+    summary.push({
+      key: monthKey(first),
+      label: `${monthShortFormatter.format(first).replace('.', '')} ${first.getFullYear()}`,
+      longLabel: formatBudgetMonth(monthKey(first)),
+      from: localDateKey(first),
+      to: localDateKey(last),
+      total: 0,
+      count: 0,
+      approvedTotal: 0,
+    });
+  }
+  const byKey = new Map(summary.map((month) => [month.key, month]));
+  for (const budget of budgets) {
+    const date = parseBudgetDate(budget.created_at);
+    const value = budgetValue(budget);
+    const month = date ? byKey.get(monthKey(date)) : null;
+    if (!month || value === null) continue;
+    month.total += value;
+    month.count += 1;
+    if (budget.status === 'approved') month.approvedTotal += value;
+  }
+  return summary;
+}
+
+// Separa a lista em blocos por mes de criacao (so faz sentido quando a ordem e por data).
+export function groupBudgetsByMonth(budgets) {
+  const groups = [];
+  for (const budget of budgets) {
+    const date = parseBudgetDate(budget.created_at);
+    const key = date ? monthKey(date) : 'sem-data';
+    const current = groups.at(-1);
+    if (current?.key === key) current.budgets.push(budget);
+    else groups.push({ key, label: date ? formatBudgetMonth(key) : 'Sem data', budgets: [budget] });
+  }
+  return groups;
+}

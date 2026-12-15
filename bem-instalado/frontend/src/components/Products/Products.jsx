@@ -1,13 +1,15 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import api from '../../services/api';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import { formatCurrency } from '../../utils/formatters';
 import PaginationControls from '../Layout/PaginationControls';
 import ProductThumbnail from './ProductThumbnail';
-import { prepareProductPhoto, sortProducts, useProductPhotos } from './productPhotos';
+import { matchesProductName, prepareProductPhoto, sortProducts, useProductPhotos } from './productPhotos';
 import limits from '../../../../shared/quoteProducts.json';
-import '../Budgets/BudgetWizard.css';
+import Icone from '../Layout/Icone';
+import { EstadoCarregando, EstadoErro, EstadoVazio } from '../Layout/Estado';
+import '../../styles/telas.css';
 import './Products.css';
 
 const emptyProduct = { id: null, name: '', price: '' };
@@ -23,14 +25,19 @@ export default function Products() {
   const [newPhoto, setNewPhoto] = useState(undefined);
   const [photoError, setPhotoError] = useState('');
   const [preparingPhoto, setPreparingPhoto] = useState(false);
+  const [busca, setBusca] = useState('');
   const lock = useRef(false);
   const photoRequest = useRef(0);
   const nameInput = useRef(null);
   const createTrigger = useRef(null);
   const pageSize = limits.catalogPageSize;
-  const totalPages = Math.max(1, Math.ceil((items?.length ?? 0) / pageSize));
+  const ordered = useMemo(() => sortProducts(items ?? []), [items]);
+  const filtered = useMemo(() => busca.trim()
+    ? ordered.filter((item) => matchesProductName(item.name, busca))
+    : ordered, [ordered, busca]);
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const currentPage = Math.min(page, totalPages);
-  const visible = items ? sortProducts(items).slice((currentPage - 1) * pageSize, currentPage * pageSize) : [];
+  const visible = filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize);
   const photos = useProductPhotos(visible);
   const editorPhotos = useProductPhotos(editor?.id && !visible.some((item) => item.id === editor.id) ? [editor] : []);
   const previewPhoto = newPhoto === undefined ? photos[editor?.id] ?? editorPhotos[editor?.id] : newPhoto;
@@ -119,52 +126,103 @@ export default function Products() {
     } finally { lock.current = false; setSaving(false); }
   }
 
-  return (
-    <section className="quote-wizard product-board">
-      <header className="quote-heading product-board-header">
-        <div><h1>Produtos</h1><p>Salve os itens e preços que usa nos orçamentos.</p></div>
-        <button className="quote-button quote-button--primary" disabled={saving || !items} onClick={() => open()} ref={createTrigger} type="button">Novo produto</button>
-      </header>
-      {failure && !editor && <p role="alert">{failure}</p>}
-      {editor && <form onSubmit={save} className="quote-card product-editor">
-        <h2>{editor.id ? 'Editar produto' : 'Novo produto'}</h2>
-        <label className="quote-field"><span>Nome do produto</span><input maxLength={limits.maximumNameLength} ref={nameInput} required value={editor.name} onChange={(event) => setEditor({ ...editor, name: event.target.value })} /></label>
-        <label className="quote-field"><span>Preço padrão (R$)</span><input type="number" min="0.01" max={limits.maximumPrice} step="0.01" inputMode="decimal" required value={editor.price} onChange={(event) => setEditor({ ...editor, price: event.target.value })} /></label>
-        <div className="product-photo-field">
-          <ProductThumbnail photo={previewPhoto} preview />
-          <div>
-            <label className="quote-field"><span>Foto do produto (opcional)</span><input
-              type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
-              aria-describedby="product-photo-help" aria-invalid={photoError ? true : undefined} disabled={saving}
-              onChange={(event) => { void choosePhoto(event.target.files?.[0]); event.target.value = ''; }}
-            /></label>
-            <p className="quote-help" id="product-photo-help">JPG, PNG ou WebP, até 12 MB.</p>
-            {preparingPhoto && <p className="quote-help" role="status">Preparando a miniatura…</p>}
-            {photoError && <p className="product-form-error" role="alert">{photoError}</p>}
-            {(newPhoto || (newPhoto === undefined && editor.photo_version)) && <button
-              className="quote-action-link" disabled={saving} type="button"
-              onClick={() => { resetPhoto(); setNewPhoto(null); }}
-            >Remover foto</button>}
+  function updateSearch(value) {
+    setBusca(value);
+    setPage(1);
+  }
+
+  const temFoto = Boolean(newPhoto || (newPhoto === undefined && editor?.photo_version));
+
+  if (editor) {
+    return (
+      <section className="tl-pagina pd-pagina product-board">
+        <button className="tl-botao tl-botao--quieto tl-voltar" disabled={saving} onClick={close} type="button">
+          <Icone nome="seta" /> Produtos
+        </button>
+        <form className="tl-cartao pd-editor" onSubmit={save}>
+          <h1 className="tl-titulo">{editor.id ? 'Editar produto' : 'Novo produto'}</h1>
+          <div className="pd-foto">
+            <ProductThumbnail photo={previewPhoto} preview />
+            <div className="pd-foto-acoes">
+              <label className="tl-botao pd-foto-botao">
+                <Icone nome="foto" /> {temFoto ? 'Trocar foto' : 'Adicionar foto'}
+                <input
+                  accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" aria-describedby="product-photo-help"
+                  aria-invalid={photoError ? true : undefined} aria-label="Foto do produto (opcional)" className="tl-so-leitor" disabled={saving} type="file"
+                  onChange={(event) => { void choosePhoto(event.target.files?.[0]); event.target.value = ''; }}
+                />
+              </label>
+              {temFoto && <button className="tl-link" disabled={saving} type="button" onClick={() => { resetPhoto(); setNewPhoto(null); }}>Remover foto</button>}
+              <p className="tl-apoio" id="product-photo-help">Opcional. JPG, PNG ou WebP, até 12 MB.</p>
+              {preparingPhoto && <p className="tl-apoio" role="status">Preparando a miniatura…</p>}
+              {photoError && <p className="pd-erro" role="alert">{photoError}</p>}
+            </div>
           </div>
-        </div>
-        {failure && <p className="product-form-error" role="alert">{failure}</p>}
-        <div className="product-actions"><button className="quote-button" disabled={saving} type="button" onClick={close}>Cancelar</button><button className="quote-button quote-button--primary" disabled={saving || preparingPhoto} type="submit">Salvar produto</button></div>
-      </form>}
-      <section className="quote-card product-list" aria-labelledby="product-catalog">
-        <h2 id="product-catalog">Catálogo de produtos</h2>
-        {items === null ? (failure
-          ? <button className="quote-button" type="button" onClick={() => { setFailure(''); setRetry((n) => n + 1); }}>Tentar novamente</button>
-          : <p role="status">Carregando produtos…</p>) : items.length ? (
-          <><ul className="product-rows">{visible.map((item) => (
-            <li key={item.id}><div className="product-row-lead"><ProductThumbnail photo={photos[item.id]} /><div><strong>{item.name}</strong><span>{formatCurrency(item.price)}</span></div></div>
-              <div className="product-actions">
-                <button className="quote-button" type="button" aria-label={`Editar ${item.name}`} onClick={() => open(item)} disabled={saving}>Editar</button>
-                <button className="quote-action-link" type="button" aria-label={`Arquivar ${item.name}`} onClick={() => archive(item)} disabled={saving}>Arquivar</button>
-              </div></li>
-          ))}</ul><PaginationControls currentPage={currentPage} onPageChange={setPage} totalPages={totalPages} /></>
-        ) : <p className="quote-help">Nenhum produto ainda. Use “Novo produto” para salvar o primeiro.</p>}
+          <div className="tl-campo">
+            <label htmlFor="pd-nome">Nome do produto</label>
+            <input id="pd-nome" maxLength={limits.maximumNameLength} placeholder="Ex.: Papel vinílico liso, rolo de 10 m" ref={nameInput} required value={editor.name} onChange={(event) => setEditor({ ...editor, name: event.target.value })} />
+          </div>
+          <div className="tl-campo pd-preco">
+            <label htmlFor="pd-preco">Preço padrão (R$)</label>
+            <input id="pd-preco" type="number" min="0.01" max={limits.maximumPrice} step="0.01" inputMode="decimal" placeholder="0,00" required value={editor.price} onChange={(event) => setEditor({ ...editor, price: event.target.value })} />
+            <p className="tl-apoio">Você pode mudar o preço dentro de cada orçamento.</p>
+          </div>
+          {failure && <p className="pd-erro" role="alert">{failure}</p>}
+          <div className="pd-acoes">
+            <button className="tl-botao" disabled={saving} type="button" onClick={close}>Cancelar</button>
+            <button className="tl-botao tl-botao--primario" disabled={saving || preparingPhoto} type="submit">{saving ? 'Salvando…' : 'Salvar produto'}</button>
+          </div>
+        </form>
+        {editor.id ? <button className="tl-link pd-arquivar" disabled={saving} type="button" onClick={() => archive(editor)}>Arquivar produto</button> : null}
       </section>
-      <Link className="quote-action-link" to="/budgets/new">Criar orçamento</Link>
+    );
+  }
+
+  return (
+    <section className="tl-pagina pd-pagina product-board">
+      <header className="tl-cabecalho">
+        <div><h1 className="tl-titulo">Produtos</h1><p className="tl-sub">Itens e preços que entram nos seus orçamentos.</p></div>
+        <div className="tl-acoes">
+          <button className="tl-botao tl-botao--primario tl-botao--bloco" disabled={saving || !items} onClick={() => open()} ref={createTrigger} type="button">
+            <Icone nome="mais" /> Novo produto
+          </button>
+        </div>
+      </header>
+      {items && (items.length > 5 || busca) ? (
+        <label className="tl-busca">
+          <Icone nome="busca" />
+          <input aria-label="Buscar produto" onChange={(event) => updateSearch(event.target.value)} placeholder="Buscar produto" type="search" value={busca} />
+        </label>
+      ) : null}
+      {items === null ? (failure
+        ? <EstadoErro onTentar={() => { setFailure(''); setRetry((n) => n + 1); }}>{failure}</EstadoErro>
+        : <EstadoCarregando>Carregando produtos…</EstadoCarregando>
+      ) : !items.length ? (
+        <EstadoVazio icone="pedido" titulo="Nenhum produto ainda">Salve os itens que você mais usa. Eles entram no orçamento com o preço já preenchido.</EstadoVazio>
+      ) : !visible.length ? (
+        <EstadoVazio acao={<button className="tl-botao" onClick={() => updateSearch('')} type="button">Limpar busca</button>} icone="busca" titulo="Nenhum produto encontrado">Nenhum item do catálogo combina com a busca.</EstadoVazio>
+      ) : (
+        <>
+          {failure ? <p className="pd-erro" role="alert">{failure}</p> : null}
+          <ul aria-label="Catálogo de produtos" className="tl-cartao pd-lista">
+            {visible.map((item) => (
+              <li key={item.id}>
+                <button aria-label={`Editar ${item.name}`} className="pd-item" disabled={saving} onClick={() => open(item)} type="button">
+                  <ProductThumbnail photo={photos[item.id]} />
+                  <span className="pd-item-nome">{item.name}</span>
+                  <strong className="pd-item-preco">{formatCurrency(item.price)}</strong>
+                  <Icone className="pd-item-seta" nome="seta" />
+                </button>
+              </li>
+            ))}
+          </ul>
+          <PaginationControls currentPage={currentPage} onPageChange={setPage} totalPages={totalPages} />
+          <footer className="tl-plano-linha pd-rodape">
+            <p aria-live="polite">{filtered.length} {filtered.length === 1 ? 'produto' : 'produtos'}</p>
+            <p><Link to="/budgets/new">Criar orçamento</Link></p>
+          </footer>
+        </>
+      )}
     </section>
   );
 }

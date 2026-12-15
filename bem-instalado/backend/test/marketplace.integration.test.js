@@ -75,23 +75,14 @@ test('cadastro, pagamento, proposta, contratação e conclusão com SMTP simulad
     installerId = registration.body.user.id;
     assert.equal(registration.body.email_verification.delivery, 'sent');
     const verificationToken = new URL(sentMail.find((mail) => mail.to === email).text.match(/http:\/\/[^\s]+/)[0]).searchParams.get('token');
+    const token = registration.body.token;
+    const authHeaders = { Authorization: `Bearer ${token}` };
     const verified = await requestJson(baseUrl, '/api/auth/verify-email', {
-      method: 'POST', body: JSON.stringify({ token: verificationToken }),
+      method: 'POST', headers: authHeaders, body: JSON.stringify({ token: verificationToken }),
     });
     assert.equal(verified.response.status, 200, JSON.stringify(verified.body));
     const registerAudit = await pool.query("SELECT action FROM audit_logs WHERE actor_user_id = $1 AND action IN ('auth.register_success', 'auth.email_verified')", [installerId]);
     assert.equal(registerAudit.rowCount, 2);
-    const token = registration.body.token;
-    const authHeaders = { Authorization: `Bearer ${token}` };
-
-    // O fluxo de integração não envia e-mail real. Marque a conta de teste
-    // como verificada para exercitar as rotas protegidas sem relaxar a regra
-    // de confirmação de e-mail no ambiente de produção.
-    await pool.query(
-      'UPDATE users SET email_verified_at = NOW() WHERE id = $1',
-      [installerId]
-    );
-
     const installerProfile = await requestJson(baseUrl, '/api/users/profile', { headers: authHeaders });
     assert.equal(installerProfile.response.status, 200, JSON.stringify(installerProfile.body));
     assert.ok(Array.isArray(installerProfile.body.installation_gallery));

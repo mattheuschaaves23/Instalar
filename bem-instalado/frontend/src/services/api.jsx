@@ -3,6 +3,7 @@ import { clearAuthToken, getAuthSessionVersion, getAuthToken } from '../utils/sa
 import { getCsrfToken } from '../utils/csrfToken';
 import { isInvalidSession } from '../utils/authSession';
 import { isNativeStoreApp } from '../utils/nativePlatform';
+import { iosSafePlanError } from '../utils/storePlanCopy';
 import { captureFrontendException } from './sentry';
 
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '::1']);
@@ -131,6 +132,10 @@ api.interceptors.response.use(
     // Changing a search query deliberately cancels the previous request.
     // This is not an outage and should not be reported to error monitoring.
     if (axios.isCancel(error)) return Promise.reject(error);
+    // iPhone: limite do plano Gratis com texto sem plano nem Pro (diretrizes 3.1.1 e 3.1.3).
+    if (error.response?.data?.upgrade_required === true) {
+      error.response.data = iosSafePlanError(error.response.data);
+    }
     const status = error.response?.status;
     const code = error.response?.data?.code || '';
 

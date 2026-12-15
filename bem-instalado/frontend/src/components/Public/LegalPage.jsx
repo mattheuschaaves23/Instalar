@@ -1,6 +1,7 @@
 import { Link } from 'react-router';
 import BrandWordmark from '../Layout/BrandWordmark';
 import PageMetadata from './PageMetadata';
+import '../../styles/leitura.css';
 import legalDocuments from '../../../../shared/legalDocuments.json';
 import { useCanonicalLegalUrl } from '../../utils/canonicalLegalUrl';
 
@@ -48,13 +49,13 @@ export default function LegalPage({ type }) {
         description={intro} canonicalPath={isPrivacy ? '/privacidade' : '/termos'} />
       <header className="legal-page-header">
         <Link aria-label="InstalarPro - início" className="legal-page-brand" to="/">
-          <BrandWordmark className="legal-page-wordmark" size="sm" surface="dark" />
+          <BrandWordmark className="legal-page-wordmark" size="sm" surface="auto" />
         </Link>
         <Link className="legal-page-back" to="/">Voltar ao início</Link>
       </header>
 
       <article className="legal-page-card">
-        <p className="legal-page-eyebrow">TRANSPARÊNCIA E SEGURANÇA</p>
+        <p className="legal-page-eyebrow">Transparência e segurança</p>
         <h1>{title}</h1>
         <p className="legal-page-intro">{intro}</p>
         <p className="legal-page-version">Versão {documentVersion.version} · atualizada em {documentVersion.updatedAt}</p>

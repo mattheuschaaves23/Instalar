@@ -1,56 +1,40 @@
+import { EstadoCarregando, EstadoErro, EstadoVazio } from '../Layout/Estado';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import toast from 'react-hot-toast';
 import api from '../../services/api';
 import { formatShortDate } from '../../utils/formatters';
 import { formatStarRating, installerRating, starFillPercent } from '../../utils/installerRating';
-import DecoratingWallLoader from '../Layout/DecoratingWallLoader';
+import Icone from '../Layout/Icone';
 import { useSubscription } from '../../contexts/SubscriptionContext';
-import { ProFeatureNotice } from '../Subscription/PlanUsage';
+import { hidesPlans, planLinkLabel } from '../../utils/storePlanCopy';
+import './Reviews.css';
 import { ModerationActions } from '../Moderation/Moderation';
 
 const ratingFilters = ['all', 5, 4, 3, 2, 1];
 const REVIEWS_REFRESH_INTERVAL = 30000;
 const EMPTY_LIST = [];
 
-function ReviewIcon({ type }) {
-  const props = {
-    viewBox: '0 0 24 24',
-    fill: 'none',
-    stroke: 'currentColor',
-    strokeLinecap: 'round',
-    strokeLinejoin: 'round',
-    strokeWidth: 1.8,
-    'aria-hidden': 'true',
-  };
-
-  const icons = {
-    star: <path d="m12 3.8 2.45 4.95 5.47.8-3.96 3.86.94 5.45L12 16.28l-4.9 2.58.94-5.45-3.96-3.86 5.47-.8z" />,
-    trend: <><path d="M4 16.5 9 11l4 3 6-7" /><path d="M15 7h4v4" /></>,
-    message: <><path d="M5 6.5A2.5 2.5 0 0 1 7.5 4h9A2.5 2.5 0 0 1 19 6.5v6A2.5 2.5 0 0 1 16.5 15H11l-4.5 4v-4A2.5 2.5 0 0 1 4 12.5z" /><path d="M8 8.8h8M8 11.8h5.5" /></>,
-    calendar: <><rect x="4" y="5" width="16" height="15" rx="2.4" /><path d="M8 3v4M16 3v4M4 10h16" /></>,
-    refresh: <><path d="M20 12a8 8 0 0 1-14.5 4.6" /><path d="M4 12A8 8 0 0 1 18.5 7.4" /><path d="M18.5 3.8v3.6h-3.6" /><path d="M5.5 20.2v-3.6h3.6" /></>,
-    external: <><path d="M7 17 17 7" /><path d="M9 7h8v8" /></>,
-  };
-
-  return <svg {...props}>{icons[type] || icons.star}</svg>;
-}
-
-function RatingStars({ value }) {
-  const star = 'm12 3.8 2.45 4.95 5.47.8-3.96 3.86.94 5.45L12 16.28l-4.9 2.58.94-5.45-3.96-3.86 5.47-.8z';
+function RatingStars({ value, tamanho = 16 }) {
+  const star = 'm12 3.8 2.45 4.95 5.47.8-3.96 3.86.94 5.45L12 16.28l-4.9 2.58.94-5.45L4.08 9.55l5.47-.8z';
   return (
-    <span className="reviews-rating-stars" aria-label={`${formatStarRating(value)} de 5 estrelas`} role="img">
+    <span className="av-estrelas" aria-label={`${formatStarRating(value)} de 5 estrelas`} role="img">
       {Array.from({ length: 5 }, (_, index) => {
         const fill = starFillPercent(value, index);
         return (
-          <svg aria-hidden="true" className={fill === 100 ? 'is-filled' : undefined} key={index} viewBox="0 0 24 24">
-            <path d={star} />
-            {fill > 0 && fill < 100 ? <path d={star} fill="var(--site-accent-strong)" stroke="none" style={{ clipPath: `inset(0 ${100 - fill}% 0 0)` }} /> : null}
+          <svg aria-hidden="true" height={tamanho} key={index} viewBox="0 0 24 24" width={tamanho}>
+            <path className="av-estrela-fundo" d={star} />
+            {fill > 0 ? <path className="av-estrela-cheia" d={star} style={fill < 100 ? { clipPath: `inset(0 ${100 - fill}% 0 0)` } : undefined} /> : null}
           </svg>
         );
       })}
     </span>
   );
+}
+
+function iniciais(nome) {
+  const partes = String(nome || '').trim().split(/\s+/).filter(Boolean);
+  return ((partes[0]?.[0] || '') + (partes.length > 1 ? partes.at(-1)[0] : '')).toLocaleUpperCase('pt-BR') || 'C';
 }
 
 function formatPercent(value) {
@@ -68,22 +52,62 @@ function formatMonthLabel(monthKey) {
   return new Intl.DateTimeFormat('pt-BR', { month: 'short' }).format(date).replace('.', '');
 }
 
-function getInitials(name) {
-  return String(name || 'Cliente')
-    .split(' ')
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0])
-    .join('')
-    .toUpperCase() || 'CL';
+// Denunciar e bloquear ficam atras de "..." no canto do cartao: a avaliacao e o conteudo, a moderacao e excecao.
+function ReviewMenu({ nome, children }) {
+  const [aberto, setAberto] = useState(false);
+  const raizRef = useRef(null);
+  const botaoRef = useRef(null);
+
+  useEffect(() => {
+    if (!aberto) return undefined;
+    const fora = (event) => {
+      if (!raizRef.current?.contains(event.target)) setAberto(false);
+    };
+    const esc = (event) => {
+      if (event.key === 'Escape' && !raizRef.current?.querySelector('dialog[open]')) {
+        setAberto(false);
+        botaoRef.current?.focus();
+      }
+    };
+    document.addEventListener('pointerdown', fora);
+    document.addEventListener('keydown', esc);
+    return () => {
+      document.removeEventListener('pointerdown', fora);
+      document.removeEventListener('keydown', esc);
+    };
+  }, [aberto]);
+
+  return (
+    <div className="av-mais" ref={raizRef}>
+      <button aria-expanded={aberto} aria-label={`Mais ações da avaliação de ${nome}`} className="tl-botao tl-botao--quieto tl-botao--icone"
+        onClick={() => setAberto(!aberto)} ref={botaoRef} type="button">
+        <Icone nome="pontos" />
+      </button>
+      <div className="av-menu" hidden={!aberto}>{children}</div>
+    </div>
+  );
 }
 
 function ReviewsLoadingState() {
   return (
-    <DecoratingWallLoader
-      embedded
-      phrase="Reunindo avaliações e detalhes do seu trabalho."
-    />
+    <section aria-busy="true" className="tl-pagina av-pagina">
+      <header className="tl-cabecalho">
+        <div><h1 className="tl-titulo">Avaliações</h1></div>
+      </header>
+      <p className="tl-so-leitor" role="status">Carregando avaliações…</p>
+      <div aria-hidden="true" className="tl-cartao av-resumo">
+        <div className="av-nota"><span className="tl-osso" style={{ width: 84, height: 48 }} /><span className="tl-osso" style={{ width: 140, height: 16 }} /></div>
+      </div>
+      <div aria-hidden="true" className="av-lista">
+        {[0, 1, 2].map((item) => (
+          <div className="tl-cartao av-item" key={item}>
+            <span className="tl-osso" style={{ width: '45%', height: 20 }} />
+            <span className="tl-osso" style={{ width: 96, height: 16 }} />
+            <span className="tl-osso" style={{ width: '100%', height: 40 }} />
+          </div>
+        ))}
+      </div>
+    </section>
   );
 }
 
@@ -92,6 +116,8 @@ export default function ReviewsDashboard() {
   const isReviewsMountedRef = useRef(false);
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [filterRating, setFilterRating] = useState('all');
 
   const loadReviews = useCallback(async ({ silent = false } = {}) => {
@@ -104,10 +130,11 @@ export default function ReviewsDashboard() {
 
       if (isReviewsMountedRef.current) {
         setData(response.data);
+        setLoadError('');
       }
     } catch (error) {
       if (!silent && isReviewsMountedRef.current) {
-        toast.error(error.response?.data?.error || 'Não foi possível carregar as avaliações.');
+        setLoadError(error.response?.data?.error || 'Não foi possível carregar as avaliações.');
       }
     } finally {
       if (!silent && isReviewsMountedRef.current) {
@@ -174,183 +201,162 @@ export default function ReviewsDashboard() {
     return <ReviewsLoadingState />;
   }
 
+  if (loadError && !data) {
+    return (
+      <section className="tl-pagina av-pagina">
+        <header className="tl-cabecalho">
+          <div><h1 className="tl-titulo">Avaliações</h1></div>
+        </header>
+        <EstadoErro onTentar={() => loadReviews()}>{loadError}</EstadoErro>
+      </section>
+    );
+  }
+
   const rating = data?.summary ? installerRating(summary) : null;
-  const metrics = [
-    {
-      label: 'Avaliações totais',
-      value: summary.review_count || 0,
-      detail: summary.last_review_at ? `Última em ${formatShortDate(summary.last_review_at)}` : 'Ainda sem avaliações',
-      icon: 'star',
-    },
-    {
-      label: 'Este mês',
-      value: summary.current_month_count || 0,
-      detail: `${formatPercent(summary.monthly_delta)} vs. mês anterior`,
-      icon: 'trend',
-    },
-    {
-      label: 'Últimos 3 dias',
-      value: summary.recent_3_count || 0,
-      detail: 'Movimento recente do perfil',
-      icon: 'calendar',
-    },
-    {
-      label: 'Com comentário',
-      value: `${summary.comment_rate || 0}%`,
-      detail: `${summary.commented_count || 0} relatos escritos`,
-      icon: 'message',
-    },
-  ].slice(0, isPro ? 4 : 1);
+  const semAvaliacoes = !reviews.length;
+  const resumoLinhas = [
+    summary.last_review_at ? `Última avaliação em ${formatShortDate(summary.last_review_at)}` : null,
+    isPro && summary.review_count ? `${summary.current_month_count || 0} neste mês (${formatPercent(summary.monthly_delta)} vs. mês anterior)` : null,
+    isPro && summary.review_count ? `${summary.recent_3_count || 0} nos últimos 3 dias` : null,
+    isPro && summary.review_count ? `${summary.comment_rate || 0}% com comentário (${summary.commented_count || 0} relatos escritos)` : null,
+  ].filter(Boolean);
 
   return (
-    <section className="reviews-dashboard-shell">
-      <div className="reviews-dashboard-hero fade-up">
-        <div className="reviews-dashboard-hero-copy">
-          <p>Avaliações</p>
-          <h1>Painel de avaliações</h1>
-          <span>
-            Acompanhe a reputação do seu perfil público, veja a evolução das notas e leia os comentários mais recentes dos clientes.
-          </span>
-          <div className="reviews-dashboard-actions">
-            {data?.profile?.id ? (
-              <Link to={`/installers/${data.profile.id}`}>
-                <ReviewIcon type="external" />
-                Ver perfil público
-              </Link>
-            ) : null}
-            <button
-              onClick={() => loadReviews()}
-              type="button"
-            >
-              <ReviewIcon type="refresh" />
-              Atualizar
-            </button>
-          </div>
+    <section className="tl-pagina av-pagina">
+      <header className="tl-cabecalho">
+        <div>
+          <h1 className="tl-titulo">Avaliações</h1>
+          <p className="tl-sub">O que os clientes dizem do seu trabalho no perfil público.</p>
         </div>
-
-        <div className="reviews-dashboard-score-card">
-          <span>{rating?.isInitial ? 'Nota inicial' : 'Nota média'}</span>
-          <strong>{rating?.formatted ?? '—'}</strong>
-          {rating ? <RatingStars value={rating.value} /> : null}
-          <p>{rating ? `${rating.reviewsLabel} de clientes` : 'Nota indisponível'}</p>
+        <div className="tl-acoes">
+          <button aria-label="Atualizar" className="tl-botao tl-botao--quieto tl-botao--icone" onClick={() => loadReviews()} title="Atualizar" type="button">
+            <Icone nome="atualizar" />
+          </button>
         </div>
-      </div>
+      </header>
 
-      <div className="reviews-dashboard-metrics">
-        {metrics.map((metric, index) => (
-          <article className="reviews-dashboard-metric fade-up" key={metric.label} style={{ animationDelay: `${0.05 + index * 0.03}s` }}>
-            <span><ReviewIcon type={metric.icon} /></span>
-            <div>
-              <p>{metric.label}</p>
-              <strong>{metric.value}</strong>
-              <small>{metric.detail}</small>
+      <div className="av-topo">
+        <section aria-label="Resumo das avaliações" className="tl-cartao av-resumo">
+          <div className="av-nota">
+            <p className="av-nota-valor"><strong>{rating?.formatted ?? '—'}</strong>{rating ? <span aria-hidden="true"> / 5</span> : null}</p>
+            <div className="av-nota-lado">
+              {rating ? <RatingStars tamanho={22} value={rating.value} /> : null}
+              <span className="av-nota-rotulo">
+                {rating ? `${rating.isInitial ? 'Nota inicial' : 'Nota média'} · ${rating.reviewsLabel}` : 'Nota indisponível'}
+              </span>
             </div>
-          </article>
-        ))}
-      </div>
-
-      {isPro ? <div className="reviews-dashboard-grid">
-        <article className="reviews-dashboard-panel fade-up" style={{ animationDelay: '0.1s' }}>
-          <div className="reviews-dashboard-panel-head">
-            <div>
-              <p>Evolução mensal</p>
-              <h2>Volume de avaliações</h2>
-            </div>
-            <span>6 meses</span>
           </div>
-          <div className="reviews-month-chart">
-            {monthlySeries.map((item) => {
-              const height = Math.max(8, (Number(item.review_count || 0) / maxMonthlyCount) * 100);
 
-              return (
-                <div className="reviews-month-column" key={item.month}>
-                  <div className="reviews-month-bar-track">
-                    <span style={{ height: `${height}%` }} />
+          {isPro && distribution.length ? (
+            <dl aria-label="Notas recebidas" className="av-barras">
+              {distribution.map((item) => (
+                <div className="av-barra" key={item.rating}>
+                  <dt>{item.rating}<span className="tl-so-leitor"> estrelas</span></dt>
+                  <dd>
+                    <span aria-hidden="true" className="av-barra-trilho"><i style={{ width: `${item.percentage || 0}%` }} /></span>
+                    <span className="av-barra-total">{item.review_count || 0}</span>
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          ) : null}
+
+          {resumoLinhas.length ? (
+            <ul className="av-resumo-linhas">
+              {resumoLinhas.map((linha) => <li key={linha}>{linha}</li>)}
+            </ul>
+          ) : null}
+
+          {data?.profile?.id ? (
+            <Link className="tl-linha av-perfil" to={`/installers/${data.profile.id}`}>
+              <Icone className="av-perfil-icone" nome="pessoa" />
+              <span className="tl-linha-texto"><strong>Ver perfil público</strong><span className="tl-apoio">É onde os clientes leem estas avaliações</span></span>
+              <Icone className="tl-seta" nome="seta" tamanho={18} />
+            </Link>
+          ) : null}
+        </section>
+
+        {isPro && monthlySeries.length ? (
+          <section className="tl-cartao av-meses">
+            <h2 className="tl-bloco-titulo">Avaliações por mês</h2>
+            <p className="tl-apoio">Últimos 6 meses</p>
+            <div className="av-meses-grafico">
+              {monthlySeries.map((item) => {
+                const height = Math.max(4, (Number(item.review_count || 0) / maxMonthlyCount) * 100);
+                return (
+                  <div className="av-mes" key={item.month}>
+                    <strong>{item.review_count || 0}</strong>
+                    <span aria-hidden="true" className="av-mes-trilho"><i style={{ height: `${height}%` }} /></span>
+                    <small>{formatMonthLabel(item.month)}</small>
                   </div>
-                  <strong>{item.review_count || 0}</strong>
-                  <small>{formatMonthLabel(item.month)}</small>
-                </div>
-              );
-            })}
-          </div>
-        </article>
-
-        <article className="reviews-dashboard-panel fade-up" style={{ animationDelay: '0.14s' }}>
-          <div className="reviews-dashboard-panel-head">
-            <div>
-              <p>Distribuição</p>
-              <h2>Notas recebidas</h2>
+                );
+              })}
             </div>
-            <span>{rating && !rating.isInitial ? `${rating.formatted}/5` : 'Sem avaliações'}</span>
-          </div>
-          <div className="reviews-rating-breakdown">
-            {distribution.map((item) => (
-              <div className="reviews-rating-row" key={item.rating}>
-                <span>{item.rating}</span>
-                <div>
-                  <em style={{ width: `${item.percentage || 0}%` }} />
-                </div>
-                <strong>{item.review_count || 0}</strong>
-              </div>
-            ))}
-          </div>
-        </article>
-      </div> : (
-        <ProFeatureNotice className="fade-up" title="Análises avançadas">
-          O plano Pro libera evolução dos últimos 6 meses, comparação mensal, distribuição de notas e estatísticas de comentários.
-        </ProFeatureNotice>
-      )}
+          </section>
+        ) : null}
+      </div>
 
-      <article className="reviews-dashboard-panel reviews-dashboard-list-panel fade-up" style={{ animationDelay: '0.18s' }}>
-        <div className="reviews-dashboard-panel-head reviews-dashboard-list-head">
-          <div>
-            <p>Histórico</p>
-            <h2>Avaliações recentes</h2>
-          </div>
-          {isPro ? <div className="reviews-filter-tabs" aria-label="Filtrar por nota">
+      <section aria-labelledby="av-lista-titulo" className="av-historico">
+        <div className="av-historico-topo">
+          <h2 className="tl-bloco-titulo" id="av-lista-titulo">{semAvaliacoes ? 'Comentários dos clientes' : `Comentários (${reviews.length})`}</h2>
+          {isPro && !semAvaliacoes ? (
+            <button aria-controls="av-filtros" aria-expanded={filtersOpen} className="tl-botao tl-botao--pequeno" onClick={() => setFiltersOpen(!filtersOpen)} type="button">
+              <Icone nome="filtro" tamanho={18} />
+              {filterRating === 'all' ? 'Filtrar' : `Nota ${filterRating}`}
+            </button>
+          ) : null}
+        </div>
+
+        {isPro && filtersOpen && !semAvaliacoes ? (
+          <div aria-label="Filtrar por nota" className="av-filtros" id="av-filtros" role="group">
             {ratingFilters.map((item) => (
-              <button
-                className={filterRating === item ? 'is-active' : ''}
-                key={item}
-                onClick={() => setFilterRating(item)}
-                type="button"
-              >
-                {item === 'all' ? 'Todas' : `${item}/5`}
+              <button aria-pressed={filterRating === item} className="tl-botao tl-botao--pequeno" key={item} onClick={() => setFilterRating(item)} type="button">
+                {item === 'all' ? 'Todas' : `${item} ${item === 1 ? 'estrela' : 'estrelas'}`}
               </button>
             ))}
-          </div> : null}
-        </div>
+          </div>
+        ) : null}
 
         {filteredReviews.length ? (
-          <div className="reviews-list">
-            {filteredReviews.map((review) => (
-              <article className="reviews-list-item" key={review.id || `${review.reviewer_name}-${review.created_at}`}>
-                <div className="reviews-list-avatar">{getInitials(review.reviewer_name)}</div>
-                <div className="reviews-list-copy">
-                  <div>
-                    <strong>{review.reviewer_name || 'Cliente verificado'}</strong>
-                    <span>{review.reviewer_region || 'Região não informada'}</span>
+          <ul className="tl-cartao av-lista">
+            {filteredReviews.map((review) => {
+              const nome = review.reviewer_name || 'Cliente verificado';
+              return (
+                <li className="av-item" key={review.id || `${review.reviewer_name}-${review.created_at}`}>
+                  <div className="av-item-topo">
+                    <span aria-hidden="true" className="tl-avatar">{iniciais(nome)}</span>
+                    <div className="av-item-quem">
+                      <strong className="av-item-nome">{nome}</strong>
+                      <span className="tl-apoio">{review.reviewer_region || 'Região não informada'}</span>
+                    </div>
+                    <ReviewMenu nome={nome}>
+                      <ModerationActions targetType="review" targetId={review.id} authenticated
+                        canBlock={Boolean(review.can_block_author)} onBlocked={() => { toast.success('Conta bloqueada.'); void loadReviews({ silent: true }); }} />
+                    </ReviewMenu>
                   </div>
-                  <p>{review.comment || 'Avaliação enviada sem comentário adicional.'}</p>
-                  <small>{formatShortDate(review.created_at)}</small>
-                  <ModerationActions targetType="review" targetId={review.id} authenticated
-                    canBlock={Boolean(review.can_block_author)} onBlocked={() => { toast.success('Conta bloqueada.'); void loadReviews({ silent: true }); }} />
-                </div>
-                <div className="reviews-list-score">
-                  <strong>{review.rating}/5</strong>
-                  <RatingStars value={review.rating} />
-                </div>
-              </article>
-            ))}
-          </div>
+                  <p className="av-item-nota">
+                    <RatingStars tamanho={16} value={review.rating} />
+                    <time className="tl-apoio" dateTime={review.created_at}>{formatShortDate(review.created_at)}</time>
+                  </p>
+                  <p className={review.comment ? 'av-item-texto' : 'av-item-texto is-vazio'}>{review.comment || 'Avaliação enviada sem comentário adicional.'}</p>
+                </li>
+              );
+            })}
+          </ul>
+        ) : semAvaliacoes ? (
+          <EstadoVazio icone="estrela" titulo="Você ainda não recebeu avaliações">Quando um cliente avaliar um serviço concluído, a nota e o comentário aparecem aqui.</EstadoVazio>
         ) : (
-          <div className="reviews-dashboard-empty reviews-dashboard-empty--compact">
-            <span><ReviewIcon type="star" /></span>
-            <strong>Nenhuma avaliação nesse filtro</strong>
-            <p>Quando clientes enviarem novas avaliações, elas aparecem aqui automaticamente.</p>
-          </div>
+          <EstadoVazio acao={<button className="tl-botao" onClick={() => setFilterRating('all')} type="button">Ver todas</button>} icone="filtro" titulo="Nenhuma avaliação nesse filtro">Não há avaliações com essa nota.</EstadoVazio>
         )}
-      </article>
+      </section>
+
+      {/* iPhone: sem convite ao Pro (diretrizes 3.1.1 e 3.1.3 da App Store). */}
+      {!isPro && !hidesPlans() ? (
+        <p className="tl-plano-linha">
+          <span>O plano Pro libera evolução dos últimos 6 meses, comparação mensal, distribuição de notas e estatísticas de comentários.</span>
+          <Link to="/subscription">{planLinkLabel('Ver plano Pro')}</Link>
+        </p>
+      ) : null}
     </section>
   );
 }

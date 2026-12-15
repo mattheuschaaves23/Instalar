@@ -8,6 +8,7 @@ import AdminRoute from './components/Layout/AdminRoute';
 import ProtectedRoute from './components/Layout/ProtectedRoute';
 import RoutePrefetch from './components/Layout/RoutePrefetch';
 import { routeModules } from './utils/routeModules';
+import { isIosHiddenPath } from './utils/storePlanCopy';
 
 const IS_INSTALLER_APP = process.env.REACT_APP_INSTALLER_APP === 'true';
 const INSTALLER_APP_PATHS = [
@@ -71,9 +72,14 @@ function RouteLoading() {
   );
 }
 
-function InstallerAppGuard({ children }) {
+export function InstallerAppGuard({ children }) {
   const location = useLocation();
   const { loading, user } = useAuth();
+
+  // iPhone: a tela de plano nao abre nem por link direto (diretrizes 3.1.1 e 3.1.3 da App Store).
+  if (isIosHiddenPath(location.pathname)) {
+    return <Navigate replace to="/dashboard" />;
+  }
 
   if (!IS_INSTALLER_APP) {
     return children;

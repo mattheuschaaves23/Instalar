@@ -1,0 +1,346 @@
+/* Suporte do instalador (rodada 3, 07/12/2026). Estrutura de central de ajuda:
+   busca, atendimento em andamento, assuntos, perguntas em acordeao, contato no fim.
+   So usa a base tl- (styles/telas.css) e os tokens --rd-*. */
+
+html:root body .sp-pagina {
+  max-width: 720px;
+}
+
+html:root body .sp-pagina .sp-topo {
+  display: grid;
+  gap: 16px;
+}
+
+/* Atendimento em andamento: o cartao inteiro abre a conversa */
+html:root body .sp-pagina .sp-atendimento {
+  appearance: none;
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  font: inherit;
+  text-align: left;
+  color: var(--rd-text);
+  cursor: pointer;
+}
+
+html:root body .sp-pagina .sp-atendimento-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+html:root body .sp-pagina .sp-atendimento-texto {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--rd-muted);
+}
+
+html:root body .sp-pagina .sp-atendimento-texto b {
+  font-weight: 600;
+  color: var(--rd-text);
+}
+
+html:root body .sp-pagina .sp-atendimento-acao {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+/* Assuntos: grade de dois, icone em cima do nome */
+html:root body .sp-pagina .sp-assuntos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (min-width: 640px) {
+  html:root body .sp-pagina .sp-assuntos {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+html:root body .sp-pagina .sp-assunto {
+  appearance: none;
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+  align-content: start;
+  min-height: 92px;
+  padding: 16px;
+  border: 1px solid transparent;
+  border-radius: 16px;
+  background: var(--rd-surface);
+  box-shadow: var(--rd-shadow);
+  color: var(--rd-text);
+  font: inherit;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+html:root body .sp-pagina .sp-assunto > .tl-icone {
+  color: var(--rd-accent-text);
+}
+
+html:root body .sp-pagina .sp-assunto[aria-pressed='true'] {
+  border-color: var(--rd-accent);
+  background: var(--rd-accent-soft);
+}
+
+/* Conversa */
+html:root body .sp-pagina .sp-conversa-estado {
+  margin-top: 12px;
+}
+
+html:root body .sp-pagina .sp-ver-todas strong {
+  color: var(--rd-accent-text);
+}
+
+html:root body .sp-pagina .sp-mensagens {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: calc(100dvh - 430px);
+}
+
+html:root body .sp-pagina .sp-msg {
+  align-self: flex-start;
+  display: grid;
+  gap: 4px;
+  max-width: 85%;
+  padding: 12px 14px;
+  border-radius: 16px 16px 16px 4px;
+  background: var(--rd-surface);
+  box-shadow: var(--rd-shadow);
+}
+
+html:root body .sp-pagina .sp-msg--eu {
+  align-self: flex-end;
+  border-radius: 16px 16px 4px 16px;
+  background: var(--rd-accent-soft);
+  box-shadow: none;
+}
+
+html:root body .sp-pagina .sp-msg-quem {
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+  color: var(--rd-text);
+}
+
+html:root body .sp-pagina .sp-msg-texto {
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--rd-text);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+html:root body .sp-pagina .sp-msg--eu .sp-msg-hora {
+  justify-self: end;
+}
+
+html:root body .sp-pagina .sp-msg-hora {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--rd-muted);
+}
+
+html:root body .sp-pagina .sp-osso {
+  width: 62%;
+  height: 64px;
+  border-radius: 16px;
+}
+
+html:root body .sp-pagina .sp-osso--eu {
+  align-self: flex-end;
+  width: 48%;
+}
+
+html:root body .sp-pagina .sp-conversa-vazia {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  margin: auto 0;
+  padding: 24px 16px;
+  text-align: center;
+  color: var(--rd-muted);
+}
+
+html:root body .sp-pagina .sp-conversa-vazia strong {
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: 600;
+  color: var(--rd-text);
+}
+
+html:root body .sp-pagina .sp-conversa-vazia p {
+  max-width: 32ch;
+  font-size: 15px;
+  line-height: 22px;
+}
+
+/* Campo de escrever: preso acima da barra inferior, como em app de mensagem */
+html:root body .sp-pagina .sp-escrever {
+  position: sticky;
+  bottom: calc(76px + env(safe-area-inset-bottom));
+  z-index: 5;
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  margin: 0;
+  padding: 8px;
+  border: 0;
+  border-radius: 28px;
+  background: var(--rd-surface);
+  box-shadow: 0 2px 12px rgba(22, 21, 19, 0.12);
+}
+
+@media (min-width: 1024px) {
+  html:root body .sp-pagina .sp-escrever {
+    bottom: 16px;
+  }
+}
+
+html:root body .sp-pagina .sp-escrever textarea {
+  flex: 1;
+  min-width: 0;
+  min-height: 48px;
+  max-height: 160px;
+  padding: 13px 8px 13px 12px;
+  border: 0 !important;
+  outline: 0 !important;
+  border-radius: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+  color: var(--rd-text);
+  font: inherit;
+  font-size: 16px;
+  line-height: 22px;
+  resize: none;
+  field-sizing: content;
+}
+
+html:root body .sp-pagina .sp-escrever textarea::placeholder {
+  color: var(--rd-muted);
+  opacity: 1;
+}
+
+html:root body .sp-pagina .sp-escrever:focus-within {
+  outline: 2px solid var(--rd-accent-text);
+  outline-offset: 2px;
+}
+
+html:root body .sp-pagina .sp-escrever .tl-botao--icone {
+  flex: none;
+  width: 48px;
+}
+
+/* Ideias */
+html:root body .sp-pagina .sp-form {
+  display: grid;
+  gap: 16px;
+}
+
+html:root body .sp-pagina .sp-ideias {
+  display: grid;
+  gap: 12px;
+}
+
+html:root body .sp-pagina .sp-ideia {
+  display: grid;
+  gap: 8px;
+}
+
+html:root body .sp-pagina .sp-ideia-topo {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+html:root body .sp-pagina .sp-ideia-topo strong {
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+html:root body .sp-pagina .sp-ideia-texto {
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--rd-text);
+  overflow-wrap: anywhere;
+}
+
+html:root body .sp-pagina .sp-ideia-retorno {
+  display: grid;
+  gap: 2px;
+  margin-top: 4px;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--rd-surface-2);
+  font-size: 15px;
+  line-height: 22px;
+}
+
+html:root body .sp-pagina .sp-ideia-retorno strong {
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+  color: var(--rd-muted);
+}
+
+@media (max-height: 520px) and (max-width: 1023px) {
+  html:root body .sp-pagina .sp-escrever {
+    bottom: 12px;
+  }
+
+  html:root body .sp-pagina .sp-mensagens {
+    min-height: 0;
+  }
+}
+
+/* No celular o campo de escrever e fixo na janela (um ancestral do painel corta o "sticky"):
+   fica sempre acima da barra inferior e, com o teclado aberto, colado no teclado. */
+@media (max-width: 1023px) {
+  html:root body .sp-pagina .sp-escrever {
+    position: fixed;
+    left: 16px;
+    right: 16px;
+    bottom: calc(80px + env(safe-area-inset-bottom));
+  }
+
+  html:root body .sp-pagina--conversa {
+    padding-bottom: 88px;
+  }
+
+  html:root body .sp-pagina .sp-mensagens {
+    min-height: 0;
+  }
+}
+
+@media (max-height: 520px) and (max-width: 1023px) {
+  html:root body .sp-pagina .sp-escrever {
+    bottom: 8px;
+  }
+}
+
+/* O marcador do fim da conversa para acima do campo fixo e da barra inferior quando a tela rola ate ele. */
+html:root body .sp-pagina .sp-mensagens > div:last-child {
+  scroll-margin-bottom: 176px;
+}
+
+@media (max-height: 520px) and (max-width: 1023px) {
+  html:root body .sp-pagina .sp-mensagens > div:last-child {
+    scroll-margin-bottom: 112px;
+  }
+}

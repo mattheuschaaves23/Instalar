@@ -43,6 +43,14 @@ const open = () => render(<MemoryRouter initialEntries={['/dashboard']}><Dashboa
 const metrics = () => within(screen.getByRole('region', { name: 'Indicadores do mês' }));
 const money = (amount) => new RegExp(amount.replace('.', '\\.'));
 
+it('mostra o mês e o dia de São Paulo mesmo quando já virou o mês em UTC', async () => {
+  response = { ...response, upcoming: [{ ...upcoming[0], date: '2026-12-01T01:00:00Z' }] };
+  open();
+  const appointment = (await screen.findByText(/Cliente fictício/)).closest('li');
+  expect(appointment.querySelector('.ini-data b').textContent).toBe('30');
+  expect(appointment.querySelector('.ini-data small').textContent).toBe('nov');
+});
+
 it('mostra o anúncio patrocinado entre o título e os indicadores do dashboard', async () => {
   ads = [{
     id: 1, title: 'Parceiro de teste', description: 'Materiais para instalação',
@@ -50,7 +58,7 @@ it('mostra o anúncio patrocinado entre o título e os indicadores do dashboard'
     link_url: 'https://example.test/catalogo', cta_label: 'Ver catálogo',
   }];
   open();
-  const title = screen.getByRole('heading', { name: 'Dashboard' });
+  const title = screen.getByRole('heading', { level: 1, name: 'Olá, Instalador' });
   const ad = await screen.findByRole('complementary', { name: 'Patrocinado' });
   expect(title.compareDocumentPosition(ad) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   const indicators = screen.getByRole('region', { name: 'Indicadores do mês' });

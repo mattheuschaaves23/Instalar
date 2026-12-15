@@ -1,0 +1,284 @@
+/* Paginas de leitura e de aviso fora do painel (rodada 4, 07/12/2026): termos, privacidade, excluir conta,
+   confirmacao de e-mail e retorno do login social. Eram escuras com cartao escuro; quem chega do Cadastro (claro)
+   ou das Configuracoes mudava de produto. Agora seguem a mesma linguagem de Entrar e Cadastro.
+   Referencia: paginas de termos do Google e do Spotify (coluna unica de leitura, titulo, data, secoes com titulo). */
+@import './redesenho.css';
+
+html:root body .legal-page {
+  min-height: 100dvh;
+  padding: 16px 16px 48px;
+  background: var(--rd-bg);
+  color: var(--rd-text);
+  font-family: var(--fonte-ui, 'Inter', system-ui, sans-serif);
+}
+
+html:root body .legal-page-header {
+  width: min(720px, 100%);
+  min-height: 48px;
+  margin: 0 auto 16px;
+}
+
+html:root body .legal-page-brand {
+  color: var(--rd-text);
+}
+
+html:root body .legal-page-wordmark {
+  width: 132px;
+}
+
+html:root body .legal-page-back {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--rd-accent-text);
+}
+
+html:root body .legal-page-card {
+  width: min(720px, 100%);
+  padding: 24px 20px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--rd-surface);
+  box-shadow: var(--rd-shadow);
+}
+
+html:root body .legal-page-eyebrow {
+  margin: 0;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--rd-accent-text);
+}
+
+html:root body .legal-page-eyebrow::first-letter {
+  text-transform: uppercase;
+}
+
+html:root body .legal-page-card h1 {
+  margin: 4px 0 8px;
+  font-family: inherit;
+  font-size: 24px;
+  line-height: 32px;
+  font-weight: 700;
+  letter-spacing: 0;
+  color: var(--rd-text);
+}
+
+html:root body .legal-page-intro {
+  max-width: 62ch;
+  margin: 0;
+  font-size: 16px;
+  line-height: 26px;
+  color: var(--rd-muted);
+}
+
+html:root body .legal-page-version {
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--rd-muted);
+}
+
+html:root body .legal-page-card > p:not([class]) {
+  margin: 12px 0 0;
+  font-size: 15px;
+  line-height: 24px;
+  color: var(--rd-text);
+}
+
+html:root body .legal-page-sections {
+  gap: 0;
+  margin-top: 24px;
+}
+
+html:root body .legal-page-sections section {
+  padding: 20px 0;
+  border: 0;
+  border-top: 1px solid var(--rd-border);
+}
+
+html:root body .legal-page-sections h2 {
+  margin: 0 0 8px;
+  font-family: inherit;
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--rd-text);
+}
+
+html:root body .legal-page-sections p,
+html:root body .legal-page-note p {
+  max-width: 68ch;
+  margin: 0;
+  font-size: 16px;
+  line-height: 26px;
+  color: var(--rd-muted);
+}
+
+html:root body .legal-page-note {
+  margin-top: 16px;
+  padding: 16px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--rd-accent-soft);
+  color: var(--rd-text);
+  font-size: 15px;
+  line-height: 24px;
+}
+
+html:root body .legal-page-note strong {
+  margin-bottom: 4px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--rd-text);
+}
+
+html:root body .legal-page a:not(.gold-button):not(.ghost-button):not(.legal-page-brand) {
+  color: var(--rd-accent-text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+html:root body .legal-page-links {
+  gap: 4px 20px;
+  margin-top: 20px;
+  padding-top: 12px;
+  border-top: 1px solid var(--rd-border);
+}
+
+html:root body .legal-page-links a,
+html:root body .legal-page-back {
+  text-decoration: none !important;
+}
+
+html:root body .legal-page-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+html:root body .legal-page :is(a, button):focus-visible {
+  outline: 2px solid var(--rd-accent-text);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+html:root body .legal-page .account-deletion-actions {
+  display: grid;
+  gap: 8px;
+  margin-top: 20px;
+}
+
+html:root body .legal-page .account-deletion-actions :is(.gold-button, .ghost-button) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0 20px;
+  border-radius: 999px;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  text-decoration: none;
+  box-shadow: none;
+}
+
+html:root body .legal-page .account-deletion-actions .gold-button {
+  border: 0;
+  background: var(--rd-accent);
+  background-image: none;
+  color: var(--rd-on-accent);
+}
+
+html:root body .legal-page .account-deletion-actions .ghost-button {
+  border: 1px solid var(--rd-border-input);
+  background: var(--rd-surface);
+  color: var(--rd-text);
+}
+
+@media (min-width: 900px) {
+  html:root body .legal-page {
+    padding: 24px 24px 64px;
+  }
+
+  html:root body .legal-page-card {
+    padding: 40px 48px;
+  }
+
+  html:root body .legal-page .account-deletion-actions {
+    grid-template-columns: repeat(2, max-content);
+  }
+}
+
+/* Confirmacao de e-mail e retorno do login social: um aviso so, no meio da tela */
+html:root body .oauth-callback-page {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  padding: 16px;
+  background: var(--rd-bg);
+  color: var(--rd-text);
+  font-family: var(--fonte-ui, 'Inter', system-ui, sans-serif);
+}
+
+html:root body .oauth-callback-card {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  width: min(420px, 100%);
+  padding: 32px 20px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--rd-surface);
+  box-shadow: var(--rd-shadow);
+  text-align: center;
+}
+
+html:root body .oauth-callback-card h1 {
+  margin: 0;
+  font-family: inherit;
+  font-size: 24px;
+  line-height: 32px;
+  font-weight: 700;
+  letter-spacing: 0;
+  color: var(--rd-text);
+}
+
+html:root body .oauth-callback-card p {
+  max-width: 34ch;
+  margin: 0;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--rd-muted);
+}
+
+html:root body .oauth-callback-card a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  margin-top: 12px;
+  padding: 0 24px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--rd-accent);
+  background-image: none;
+  box-shadow: none;
+  color: var(--rd-on-accent);
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+html:root body .oauth-callback-card a:focus-visible {
+  outline: 2px solid var(--rd-accent-text);
+  outline-offset: 2px;
+}

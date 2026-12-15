@@ -69,6 +69,22 @@ test('continua recusando senha incorreta sem criar uma sessão', async (t) => {
   assert.equal(res.cookies.length, 0);
 });
 
+test('login sem conexão com o banco devolve indisponibilidade, sem sessão nem detalhes internos', async (t) => {
+  t.mock.method(pool, 'query', async () => {
+    throw Object.assign(new Error('conexão recusada no endereço interno de teste'), { code: 'ECONNREFUSED' });
+  });
+  const res = responseRecorder();
+  await controller.login({
+    body: { email: 'conta@example.test', password, account_type: 'installer' },
+    headers: {}, ip: '127.0.0.1',
+  }, res);
+  assert.equal(res.statusCode, 503);
+  assert.equal(res.body.code, 'AUTH_SERVICE_UNAVAILABLE');
+  assert.match(res.body.error, /temporariamente indisponível/);
+  assert.doesNotMatch(JSON.stringify(res.body), /endereço interno|ECONNREFUSED/);
+  assert.equal(res.cookies.length, 0);
+});
+
 test('administrador autenticado acessa o painel sem configuração em duas etapas', async (t) => {
   t.mock.method(pool, 'query', async () => ({ rows: [{ id: 42, is_admin: true, two_factor_enabled: false }] }));
   const res = responseRecorder();

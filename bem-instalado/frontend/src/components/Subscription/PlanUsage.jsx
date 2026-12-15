@@ -1,6 +1,6 @@
 import { Link } from 'react-router';
 import { useSubscription } from '../../contexts/SubscriptionContext';
-import { planLinkLabel } from '../../utils/storePlanCopy';
+import { hidesPlans, planLinkLabel } from '../../utils/storePlanCopy';
 
 const LABELS = {
   monthly_interests: 'Interesses neste mês',
@@ -12,7 +12,8 @@ const LABELS = {
 
 export default function PlanUsage({ usageKey, compact = false, className = '' }) {
   const { isPro, planAccess } = useSubscription();
-  if (isPro) return null;
+  // iPhone: sem cota nem convite ao Pro (diretrizes 3.1.1 e 3.1.3 da App Store).
+  if (isPro || hidesPlans()) return null;
 
   const limit = planAccess.limits?.[usageKey];
   const used = Number(planAccess.usage?.[usageKey] || 0);
@@ -48,6 +49,7 @@ export default function PlanUsage({ usageKey, compact = false, className = '' })
 }
 
 export function ProFeatureNotice({ children, title = 'Recurso do plano Pro', className = '' }) {
+  if (hidesPlans()) return null;
   return (
     <div className={`pro-feature-notice rounded-[22px] border border-[var(--line)] bg-[var(--surface-soft)] p-5 ${className}`}>
       <p className="eyebrow">{title}</p>

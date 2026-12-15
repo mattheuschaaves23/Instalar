@@ -1,10 +1,11 @@
+import { EstadoCarregando, EstadoErro, EstadoVazio } from '../Layout/Estado';
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import toast from 'react-hot-toast';
 import api from '../../services/api';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import { useSubscription } from '../../contexts/SubscriptionContext';
-import { planLinkLabel } from '../../utils/storePlanCopy';
+import { hidesPlans, planLinkLabel } from '../../utils/storePlanCopy';
 import PaginationControls from '../Layout/PaginationControls';
 import ClientForm from './ClientForm';
 import './Clients.css';
@@ -109,8 +110,8 @@ function ClientDetails({ client, onClose, onEdit }) {
   }, []);
 
   const fields = [
-    ['Telefone', client.phone],
-    ['WhatsApp', client.whatsapp],
+    ['Telefone', telefoneLegivel(client.phone)],
+    ['WhatsApp', telefoneLegivel(client.whatsapp)],
     ['E-mail', client.email],
     ['Endereço', addressOf(client)],
     ['Observações', client.address_reference],
@@ -137,6 +138,15 @@ function ClientDetails({ client, onClose, onEdit }) {
       </div>
     </dialog>
   );
+}
+
+// Telefone salvo so com digitos ("48990000001") aparece como "(48) 99000-0001". O que nao for telefone brasileiro fica como esta.
+export function telefoneLegivel(value) {
+  const texto = String(value || '').trim();
+  const cru = texto.replace(/\D/g, '');
+  const d = cru.startsWith('55') && (cru.length === 12 || cru.length === 13) ? cru.slice(2) : cru;
+  if (!/^[\d\s()+.-]+$/.test(texto) || (d.length !== 10 && d.length !== 11)) return texto;
+  return d.length === 11 ? `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}` : `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`;
 }
 
 export default function Clients() {
@@ -183,7 +193,7 @@ export default function Clients() {
     const entries = clients.map((client) => {
       const label = cityOf(client);
       const cityKey = normalize(label);
-      const contact = tidy(client.email) || tidy(client.whatsapp) || tidy(client.phone);
+      const contact = tidy(client.email) || telefoneLegivel(tidy(client.whatsapp) || tidy(client.phone));
       if (client.city && !citiesByKey.has(cityKey)) citiesByKey.set(cityKey, label);
       return { client, cityKey, contact, label, status: statusOf(client) };
     });
@@ -345,24 +355,21 @@ export default function Clients() {
             </tbody>
           </table>
 
-          {loading ? <div className="clients-directory-empty" role="status">Carregando clientes…</div> : null}
+          {loading ? <EstadoCarregando>Carregando clientes…</EstadoCarregando> : null}
           {!loading && error ? (
-            <div className="clients-directory-empty">
-              <p role="alert">{error}</p>
-              <button type="button" onClick={reload}>Tentar novamente</button>
-            </div>
+            <EstadoErro onTentar={reload}>{error}</EstadoErro>
           ) : null}
           {!loading && !error && !results.length ? (
-            <div className="clients-directory-empty">
-              <strong>{hasFilters ? 'Nenhum cliente encontrado' : 'Nenhum cliente cadastrado'}</strong>
-              {hasFilters ? <button type="button" onClick={clearFilters}>Limpar filtros</button>
-                : <p>Use “Novo cliente” para adicionar o primeiro contato.</p>}
-            </div>
+            <EstadoVazio
+              acao={hasFilters ? <button className="tl-botao" type="button" onClick={clearFilters}>Limpar filtros</button> : null}
+              icone="pessoa"
+              titulo={hasFilters ? 'Nenhum cliente encontrado' : 'Nenhum cliente cadastrado'}
+            >{hasFilters ? 'Nenhum contato combina com a busca e os filtros de agora.' : 'Use “Novo cliente” para adicionar o primeiro contato.'}</EstadoVazio>
           ) : null}
           {!loading && !error ? (
             <footer className="clients-directory-list-footer">
               <span role="status">{results.length} {results.length === 1 ? 'cliente' : 'clientes'}</span>
-              {Number.isInteger(clientLimit) ? (
+              {Number.isInteger(clientLimit) && !hidesPlans() ? (
                 <div className="clients-directory-quota">
                   {clients.length} de {clientLimit} no plano Grátis
                   <Link to="/subscription">{planLinkLabel('Conhecer o Pro')}</Link>

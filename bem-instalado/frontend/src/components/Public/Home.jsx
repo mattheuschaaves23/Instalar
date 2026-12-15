@@ -673,6 +673,16 @@ function getServiceRequestOption(value) {
   return PAPER_TYPE_OPTIONS.find((item) => item.value === value) || null;
 }
 
+// A pagina inicial manda o ambiente (?ambiente=Sala) ou o tipo de papel (?papel=vinyl) escolhido nas categorias:
+// o pedido ja abre com essa opcao marcada. Valor que nao existe no pedido e ignorado.
+export function requestFromQuery(search) {
+  const params = new URLSearchParams(search || '');
+  const ambiente = String(params.get('ambiente') || '').trim().toLocaleLowerCase('pt-BR');
+  const room = ROOM_OPTIONS.find((option) => option.toLocaleLowerCase('pt-BR') === ambiente) || '';
+  const paper = getServiceRequestOption(params.get('papel'))?.value || '';
+  return { ...INITIAL_SERVICE_REQUEST, rooms: room ? [room] : [], room, service: paper };
+}
+
 function getPlaceTypeOption(value) {
   return PLACE_TYPE_OPTIONS.find((item) => item.value === value) || null;
 }
@@ -712,8 +722,9 @@ export default function Home() {
   const [sortBy, setSortBy] = useState('rating');
   const [favorites, setFavorites] = useState({});
   const [requestStep, setRequestStep] = useState(0);
-  const [serviceRequest, setServiceRequest] = useState(INITIAL_SERVICE_REQUEST);
-  const [locationQuery, setLocationQuery] = useState('');
+  const [serviceRequest, setServiceRequest] = useState(() => requestFromQuery(location.search));
+  // A pagina inicial manda o que o cliente digitou em "CEP ou cidade" (?onde=); a etapa do endereco ja abre preenchida.
+  const [locationQuery, setLocationQuery] = useState(() => new URLSearchParams(location.search).get('onde')?.slice(0, 120) || '');
   const [confirmedLocationQuery, setConfirmedLocationQuery] = useState('');
   const [locationOptions, setLocationOptions] = useState([]);
   const [locationSuggestionsOpen, setLocationSuggestionsOpen] = useState(false);

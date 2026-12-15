@@ -1,0 +1,885 @@
+/*
+ * Telas refeitas em 07/12/2026 (Avaliacoes, Assinatura, Orcamentos, Inicio).
+ * Base unica para as telas do painel: pagina, cartao, botao, estado e esqueleto.
+ * Classes proprias (tl-, av-, pl-, ol-, ini-) para nao herdar as camadas antigas do index.css.
+ * Escala: titulo 24/700, titulo de bloco 17/600, corpo 15/400, apoio 13/400. Espaco em multiplos de 4.
+ * Cores: so os tokens --rd-* do redesenho.css (ja medidos no contraste, tema claro e escuro).
+ */
+
+/* O involucro de cada tela pintava um fundo proprio (#f6f5f4 !important no index.css) por cima do fundo
+   do painel: era o retangulo cinza atras do conteudo. Nenhum involucro pinta fundo. */
+html:root body .dashboard-reference-layout :is(.page-shell, .reviews-dashboard-shell, .settings-page, .agenda-modern-shell,
+  .client-intake-shell, .opportunities-page, .budget-modern-shell, .dashboard-neo-shell, .subscription-v3, .tl-pagina) {
+  background: transparent !important;
+  background-image: none !important;
+}
+
+html:root body .tl-pagina {
+  --tl-raio: 16px;
+  display: grid;
+  gap: 24px;
+  width: 100%;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 0;
+  color: var(--rd-text);
+  font-size: 15px;
+  line-height: 1.45;
+  letter-spacing: 0;
+}
+
+html:root body .tl-pagina :is(h1, h2, h3, p, ul, ol, dl, dd, figure) {
+  margin: 0;
+  padding: 0;
+  letter-spacing: 0;
+}
+
+html:root body .tl-pagina :is(ul, ol) {
+  list-style: none;
+}
+
+html:root body .tl-pagina .tl-icone {
+  flex: none;
+  display: block;
+}
+
+/* Cabecalho da tela */
+html:root body .tl-pagina .tl-cabecalho {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+html:root body .tl-pagina .tl-titulo {
+  font-family: var(--fonte-ui);
+  font-size: 24px;
+  line-height: 32px;
+  font-weight: 700;
+  color: var(--rd-text);
+}
+
+html:root body .tl-pagina .tl-sub {
+  margin-top: 4px;
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 400;
+  color: var(--rd-muted);
+}
+
+html:root body .tl-pagina .tl-acoes {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+
+/* Titulo de bloco */
+html:root body .tl-pagina .tl-bloco-titulo {
+  font-family: var(--fonte-ui);
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: 600;
+  color: var(--rd-text);
+}
+
+html:root body .tl-pagina .tl-apoio {
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 400;
+  color: var(--rd-muted);
+}
+
+/* Cartao */
+html:root body .tl-pagina .tl-cartao {
+  background: var(--rd-surface);
+  border: 0;
+  border-radius: var(--tl-raio);
+  box-shadow: var(--rd-shadow);
+  padding: 16px;
+  min-width: 0;
+}
+
+/* Botoes: 44 px de toque, um unico dourado por tela */
+html:root body .tl-pagina .tl-botao {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid var(--rd-border-input);
+  background: var(--rd-surface);
+  color: var(--rd-text);
+  font: inherit;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: none;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+html:root body .tl-pagina .tl-botao:hover {
+  background: var(--rd-surface-2);
+}
+
+html:root body .tl-pagina .tl-botao:focus-visible,
+html:root body .tl-pagina :is(a, button, select, input, summary):focus-visible {
+  outline: 2px solid var(--rd-accent-text);
+  outline-offset: 2px;
+}
+
+html:root body .tl-pagina .tl-botao[disabled] {
+  opacity: 0.55;
+  cursor: default;
+}
+
+html:root body .tl-pagina .tl-botao--primario {
+  min-height: 48px;
+  border-color: var(--rd-accent);
+  background: var(--rd-accent);
+  color: var(--rd-on-accent);
+}
+
+html:root body .tl-pagina .tl-botao--primario:hover {
+  background: var(--rd-accent-hover);
+  border-color: var(--rd-accent-hover);
+}
+
+html:root body .tl-pagina .tl-botao--quieto {
+  border-color: transparent;
+  background: transparent;
+  color: var(--rd-text);
+}
+
+html:root body .tl-pagina .tl-botao--quieto:hover {
+  background: var(--rd-tag-bg);
+}
+
+html:root body .tl-pagina .tl-botao--icone {
+  width: 44px;
+  padding: 0;
+}
+
+html:root body .tl-pagina .tl-botao--pequeno {
+  min-height: 44px;
+  padding: 0 14px;
+  font-size: 14px;
+}
+
+html:root body .tl-pagina .tl-botao--bloco {
+  width: 100%;
+}
+
+/* Acao principal no cabecalho: botao de tamanho normal a direita do titulo na tela larga;
+   no celular o cabecalho quebra e o botao ocupa a linha inteira (como em Orcamentos). */
+@media (min-width: 640px) {
+  html:root body .tl-pagina .tl-cabecalho .tl-acoes .tl-botao--bloco {
+    width: auto;
+  }
+}
+
+@media (max-width: 639px) {
+  /* so quando a acao e o botao em bloco; um link simples (ex.: Agenda em Orcamentos) continua na linha do titulo */
+  html:root body .tl-pagina .tl-cabecalho:has(.tl-acoes .tl-botao--bloco) {
+    flex-wrap: wrap;
+  }
+
+  html:root body .tl-pagina .tl-cabecalho:has(.tl-acoes .tl-botao--bloco) .tl-acoes {
+    width: 100%;
+  }
+}
+
+/* Estado em uma linha: icone + texto, cor so quando o estado pede */
+html:root body .tl-pagina .tl-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+  color: var(--rd-muted);
+  white-space: nowrap;
+}
+
+html:root body .tl-pagina .tl-status[data-tom='atencao'] { color: var(--rd-warning); }
+html:root body .tl-pagina .tl-status[data-tom='bom'] { color: var(--rd-success); }
+html:root body .tl-pagina .tl-status[data-tom='ruim'] { color: var(--rd-danger); }
+
+/* Linha de navegacao dentro de cartao (icone, texto, seta): a linha inteira e o alvo de toque */
+html:root body .tl-pagina .tl-linha {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 8px 0;
+  color: var(--rd-text);
+  text-decoration: none;
+  border: 0;
+  border-top: 1px solid var(--rd-border);
+  background: none;
+}
+
+html:root body .tl-pagina .tl-linha:first-child {
+  border-top: 0;
+}
+
+html:root body .tl-pagina .tl-linha > .tl-linha-texto {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+html:root body .tl-pagina .tl-linha strong {
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+  color: var(--rd-text);
+}
+
+html:root body .tl-pagina .tl-linha .tl-seta {
+  color: var(--rd-muted);
+}
+
+/* Vazio e erro: mesmo desenho em todas as telas */
+html:root body .tl-pagina .tl-estado {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 32px 16px;
+  text-align: center;
+  background: var(--rd-surface);
+  border-radius: var(--tl-raio);
+  box-shadow: var(--rd-shadow);
+}
+
+html:root body .tl-pagina .tl-estado > .tl-icone {
+  color: var(--rd-muted);
+  margin-bottom: 4px;
+}
+
+html:root body .tl-pagina .tl-estado[data-estado='erro'] > .tl-icone {
+  color: var(--rd-danger);
+}
+
+html:root body .tl-pagina .tl-estado strong {
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: 600;
+  color: var(--rd-text);
+}
+
+html:root body .tl-pagina .tl-estado p {
+  max-width: 34ch;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--rd-muted);
+}
+
+html:root body .tl-pagina .tl-estado .tl-botao {
+  margin-top: 8px;
+}
+
+/* Carregando: blocos do tamanho do conteudo, a tela nao pula quando os dados chegam */
+html:root body .tl-pagina .tl-osso {
+  display: block;
+  border-radius: 8px;
+  background: var(--rd-tag-bg);
+  animation: tl-pulso 1.4s ease-in-out infinite;
+}
+
+@keyframes tl-pulso {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:root body .tl-pagina .tl-osso { animation: none; }
+}
+
+/* Aviso discreto do plano (uma linha no fim da tela) */
+html:root body .tl-pagina .tl-plano-linha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 16px;
+  padding: 4px 4px 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--rd-muted);
+}
+
+html:root body .tl-pagina .tl-plano-linha a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--rd-accent-text);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+html:root body .tl-pagina .tl-so-leitor {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (min-width: 900px) {
+  html:root body .tl-pagina .tl-cartao {
+    padding: 20px;
+  }
+}
+
+/* Barra inferior do celular: em cinco colunas iguais "Oportunidades" encostava em "Agenda" (320 a 414 px).
+   Cada item ocupa a largura do proprio nome, com alvo de toque minimo de 48 px, e o espaco sobra entre eles. */
+@media (max-width: 1023px) {
+  html:root body .dashboard-reference-layout.aqua-panel-theme .ref-panel-bottom-nav,
+  html:root body .dashboard-reference-layout .ref-panel-bottom-nav {
+    grid-template-columns: repeat(5, auto) !important;
+    justify-content: space-between !important;
+    /* Rodada 4: a margem de 10 px perdia para os 4 px do painel.css e "Clientes" quase encostava na borda. */
+    padding-left: max(12px, env(safe-area-inset-left)) !important;
+    padding-right: max(12px, env(safe-area-inset-right)) !important;
+    /* Rodada 5: a barra era 97% opaca e o texto da lista aparecia por baixo. Agora e opaca, com linha no topo. */
+    background: var(--rd-surface) !important;
+    background-image: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    border-top: 1px solid var(--rd-border) !important;
+  }
+
+  /* Folga inferior de toda tela do painel = altura da barra (67 px) + respiro (24 px) + area segura.
+     Nenhum conteudo termina atras da barra. */
+  html:root body .dashboard-reference-layout.aqua-panel-theme main.ref-panel-content,
+  html:root body .dashboard-reference-layout main.ref-panel-content {
+    padding-bottom: calc(67px + 24px + env(safe-area-inset-bottom)) !important;
+  }
+
+  html:root body .dashboard-reference-layout .ref-panel-bottom-nav .ref-panel-bottom-tab {
+    min-width: 48px;
+  }
+}
+
+/* Estado vazio do painel: o cinza antigo (#79756c) dava 4,37:1 sobre o cartao do Suporte, abaixo do minimo de 4,5:1. */
+html:root body .dashboard-reference-layout .empty-state {
+  color: var(--rd-muted);
+}
+
+/* ===== Pecas compartilhadas da rodada 3 (07/12/2026): busca, campo, acordeao, avatar, etiqueta, voltar ===== */
+
+/* Busca: um campo so, icone a esquerda */
+html:root body .tl-pagina .tl-busca {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 1px solid var(--rd-border-input);
+  border-radius: 12px;
+  background: var(--rd-surface);
+  color: var(--rd-muted);
+}
+
+html:root body .tl-pagina .tl-busca:focus-within {
+  outline: 2px solid var(--rd-accent-text);
+  outline-offset: 2px;
+}
+
+html:root body .tl-pagina .tl-busca input {
+  flex: 1;
+  min-width: 0;
+  height: 46px;
+  padding: 0;
+  border: 0 !important;
+  outline: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+  color: var(--rd-text);
+  font: inherit;
+  font-size: 16px;
+}
+
+html:root body .tl-pagina .tl-busca input::placeholder,
+html:root body .tl-pagina .tl-campo :is(input, textarea)::placeholder {
+  color: var(--rd-muted);
+  opacity: 1;
+}
+
+/* Campo de formulario: rotulo em cima, 16 px para o teclado do celular nao dar zoom */
+html:root body .tl-pagina .tl-campo {
+  display: grid;
+  gap: 6px;
+}
+
+html:root body .tl-pagina .tl-campo > :is(label, .tl-rotulo) {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  color: var(--rd-text);
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+html:root body .tl-pagina .tl-campo :is(input, textarea, select) {
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 14px;
+  border: 1px solid var(--rd-border-input) !important;
+  border-radius: 12px !important;
+  background: var(--rd-surface) !important;
+  box-shadow: none !important;
+  color: var(--rd-text);
+  font: inherit;
+  font-size: 16px;
+  line-height: 22px;
+}
+
+html:root body .tl-pagina .tl-campo textarea {
+  min-height: 96px;
+  resize: vertical;
+}
+
+/* Secao: titulo de bloco + conteudo, mesmo respiro em todas as telas */
+html:root body .tl-pagina .tl-secao {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+html:root body .tl-pagina .tl-secao-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 32px;
+}
+
+html:root body .tl-pagina .tl-link {
+  color: var(--rd-accent-text);
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+  text-decoration: none;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+/* Cartao que so guarda linhas: sem respiro vertical, as linhas ja tem o delas */
+html:root body .tl-pagina .tl-cartao--linhas {
+  padding: 4px 16px;
+}
+
+html:root body .tl-pagina button.tl-linha {
+  width: 100%;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+html:root body .tl-pagina .tl-linha > .tl-linha-icone {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--rd-tag-bg);
+  color: var(--rd-text);
+}
+
+/* Acordeao: pergunta na linha, resposta abre embaixo */
+html:root body .tl-pagina .tl-acordeao {
+  border-top: 1px solid var(--rd-border);
+}
+
+html:root body .tl-pagina .tl-acordeao:first-child {
+  border-top: 0;
+}
+
+html:root body .tl-pagina .tl-acordeao > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 56px;
+  padding: 12px 0;
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 600;
+  color: var(--rd-text);
+  cursor: pointer;
+  list-style: none;
+}
+
+html:root body .tl-pagina .tl-acordeao > summary::-webkit-details-marker {
+  display: none;
+}
+
+html:root body .tl-pagina .tl-acordeao > summary > .tl-icone {
+  color: var(--rd-muted);
+  transition: transform 0.15s ease;
+}
+
+html:root body .tl-pagina .tl-acordeao[open] > summary > .tl-icone {
+  transform: rotate(180deg);
+}
+
+html:root body .tl-pagina .tl-acordeao-corpo {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  padding: 0 0 16px;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--rd-muted);
+}
+
+/* Avatar de iniciais */
+html:root body .tl-pagina .tl-avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  background: var(--rd-accent-soft);
+  color: var(--rd-accent-text);
+  font-size: 14px;
+  line-height: 1;
+  font-weight: 700;
+}
+
+/* Etiqueta de estado */
+html:root body .tl-pagina .tl-etiqueta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 24px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--rd-tag-bg);
+  color: var(--rd-tag);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+html:root body .tl-pagina .tl-etiqueta[data-tom='bom'] { background: var(--rd-success-bg); color: var(--rd-success); }
+html:root body .tl-pagina .tl-etiqueta[data-tom='atencao'] { background: var(--rd-warning-bg); color: var(--rd-warning); }
+html:root body .tl-pagina .tl-etiqueta[data-tom='ruim'] { background: var(--rd-danger-bg); color: var(--rd-danger); }
+html:root body .tl-pagina .tl-etiqueta[data-tom='marca'] { background: var(--rd-accent-soft); color: var(--rd-accent-text); }
+
+/* Voltar: no topo de uma tela de segundo nivel */
+html:root body .tl-pagina .tl-voltar {
+  justify-self: start;
+  margin: -8px 0 -12px -12px;
+  padding: 0 12px 0 8px;
+}
+
+html:root body .tl-pagina .tl-voltar > .tl-icone {
+  transform: rotate(180deg);
+}
+
+/* Chips de filtro em uma linha que rola de lado */
+html:root body .tl-pagina .tl-chips {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  margin: 0 -16px;
+  padding: 2px 16px;
+  scrollbar-width: none;
+}
+
+html:root body .tl-pagina .tl-chips::-webkit-scrollbar { display: none; }
+
+html:root body .tl-pagina .tl-chip {
+  appearance: none;
+  flex: none;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--rd-border);
+  border-radius: 999px;
+  background: var(--rd-surface);
+  color: var(--rd-text);
+  font: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+html:root body .tl-pagina .tl-chip[aria-pressed='true'] {
+  border-color: var(--rd-text);
+  background: var(--rd-text);
+  color: var(--rd-surface);
+}
+
+/* Teclado aberto (janela baixa): a barra inferior sai da frente para o campo em foco ficar a vista.
+   Vale para todo formulario do painel; sem isso o campo ficava atras da barra. */
+@media (max-height: 520px) and (max-width: 1023px) {
+  html:root body .dashboard-reference-layout .ref-panel-bottom-nav {
+    display: none !important;
+  }
+}
+
+/* ===== Passada de consistencia (rodada 3, 07/12/2026) =====
+   Medido tela a tela: o titulo saia em 24 ou 26 px, a 14 ou 16 px da borda e a 87, 91 ou 93 px do topo.
+   Uma regra so para o painel: mesma margem lateral, mesmo titulo, mesma altura de partida. */
+html:root body .dashboard-reference-layout.aqua-panel-theme main.ref-panel-content h1,
+html:root body .dashboard-reference-layout main.ref-panel-content h1 {
+  margin-top: 0 !important;
+  font-family: var(--fonte-ui) !important;
+  font-size: 24px !important;
+  line-height: 32px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0 !important;
+}
+
+html:root body .dashboard-reference-layout main.ref-panel-content h1 + p {
+  margin-top: 4px !important;
+  font-size: 15px !important;
+  line-height: 22px !important;
+}
+
+@media (max-width: 767px) {
+  html:root body .dashboard-reference-layout main.ref-panel-content {
+    padding-inline: 16px !important;
+  }
+
+  html:root body .dashboard-reference-layout main.ref-panel-content > :is(section, div) {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin-inline: 0 !important;
+  }
+
+  html:root body .dashboard-reference-layout main.ref-panel-content :is(.tl-cabecalho, .quote-heading, .budget-list-heading) {
+    align-items: flex-start !important;
+    margin-top: 0 !important;
+    padding-top: 0 !important;
+  }
+}
+
+/* ===== Estados de tela (rodada 4): vazio, carregando e erro com um desenho so, dentro ou fora de .tl-pagina ===== */
+html:root body .tl-estado {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 32px 16px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--rd-surface);
+  box-shadow: var(--rd-shadow);
+  color: var(--rd-muted);
+  text-align: center;
+}
+
+html:root body .tl-estado[data-embutido='sim'] {
+  padding: 24px 8px;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+html:root body .tl-estado > .tl-icone {
+  box-sizing: content-box;
+  width: 28px;
+  height: 28px;
+  margin-bottom: 4px;
+  padding: 10px;
+  border-radius: 999px;
+  background: var(--rd-tag-bg);
+  color: var(--rd-muted);
+}
+
+html:root body .tl-estado[data-estado='erro'] > .tl-icone {
+  color: var(--rd-danger);
+}
+
+html:root body .tl-estado > .tl-estado-titulo {
+  margin: 0 !important;
+  font-family: var(--fonte-ui) !important;
+  font-size: 17px !important;
+  line-height: 24px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0 !important;
+  color: var(--rd-text) !important;
+}
+
+html:root body .tl-estado > p {
+  max-width: 34ch;
+  margin: 0 !important;
+  font-size: 15px !important;
+  line-height: 22px !important;
+  font-weight: 400 !important;
+  color: var(--rd-muted) !important;
+}
+
+html:root body .tl-estado > :is(button, a) {
+  margin-top: 8px;
+}
+
+html:root body .tl-estado[data-estado='carregando'] {
+  justify-items: stretch;
+  gap: 16px;
+  padding: 20px 16px;
+  text-align: left;
+}
+
+html:root body .tl-estado .tl-estado-linha {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+}
+
+html:root body .tl-estado .tl-estado-linha-texto {
+  display: grid;
+  gap: 8px;
+}
+
+html:root body .tl-osso {
+  display: block;
+  border-radius: 8px;
+  background: var(--rd-tag-bg);
+  animation: tl-pulso 1.4s ease-in-out infinite;
+}
+
+html:root body .tl-so-leitor {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Botao padrao fora de .tl-pagina (estados em telas antigas) */
+html:root body .tl-estado > .tl-botao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 20px;
+  border: 1px solid var(--rd-border-input);
+  border-radius: 999px;
+  background: var(--rd-surface);
+  color: var(--rd-text);
+  font: 600 15px/22px var(--fonte-ui);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+html:root body .tl-estado > .tl-botao.tl-botao--primario {
+  border-color: transparent;
+  background: var(--rd-accent);
+  color: var(--rd-on-accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:root body .tl-osso {
+    animation: none;
+  }
+}
+
+html:root body .tl-estado[data-embutido='sim'][data-estado='carregando'] {
+  padding: 0;
+}
+
+/* ===== QA visual 10/12/2026 ===== */
+
+/* Caixa de dialogo do sistema (usada em Orcamentos > Aprovar e agendar): fundo escurecido, cartao branco,
+   titulo de bloco, apoio, campo e as duas acoes do sistema. Antes era o lux-panel antigo com botao em degrade. */
+html:root body .tl-pagina .tl-dialogo-fundo {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(22, 21, 19, 0.55);
+}
+
+html:root body .tl-pagina .tl-dialogo {
+  display: grid;
+  gap: 20px;
+  width: min(100%, 440px);
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  padding: 24px;
+  border-radius: var(--tl-raio);
+  background: var(--rd-surface);
+  box-shadow: 0 24px 64px rgba(22, 21, 19, 0.28);
+}
+
+html:root body .tl-pagina .tl-dialogo-cabecalho {
+  display: grid;
+  gap: 4px;
+}
+
+html:root body .tl-pagina .tl-dialogo-acoes {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+@media (max-width: 479px) {
+  html:root body .tl-pagina .tl-dialogo-acoes {
+    flex-direction: column-reverse;
+  }
+
+  html:root body .tl-pagina .tl-dialogo-acoes .tl-botao {
+    width: 100%;
+  }
+}
+
+/* Abas de Clientes no celular: a fila rola de lado; um esmaecido na borda avisa que ha mais, em vez do corte seco. */
+@media (max-width: 639px) {
+  html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .clients-directory-tabs {
+    padding-right: 24px !important;
+    mask-image: linear-gradient(90deg, #000 calc(100% - 32px), transparent 100%);
+    -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 32px), transparent 100%);
+  }
+}
+
+/* Notificacoes: o titulo do aviso e o texto principal (estava menor que a mensagem) e
+   "Marcar todas como lidas" fica na mesma linha dos filtros, a direita. */
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .notifications-copy h3 {
+  color: var(--rd-text) !important;
+  font-size: 15px !important;
+  font-weight: 600 !important;
+  line-height: 20px !important;
+}
+
+html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .notifications-copy p {
+  margin-top: 2px !important;
+}
+
+@media (min-width: 761px) {
+  html:root body .notifications-inbox .notifications-toolbar {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    column-gap: 16px;
+  }
+}
+
+@media (max-width: 760px) {
+  html:root body .notifications-inbox .notifications-ler-todas {
+    font-size: 14px;
+  }
+}

@@ -1,5 +1,8 @@
 export function getAuthRequestErrorMessage(error, fallback = 'Não foi possível entrar.') {
   if (error?.code === 'NATIVE_SESSION_ERROR') return error.message || fallback;
+  if (error?.code === 'AUTH_UNEXPECTED_RESPONSE' || error?.response?.status === 503) {
+    return 'O serviço de login está temporariamente indisponível. Tente novamente em instantes.';
+  }
 
   if (error?.code === 'ECONNABORTED' || String(error?.message || '').toLowerCase().includes('timeout')) {
     return 'A conexão demorou mais que o esperado. Verifique sua internet e tente novamente.';

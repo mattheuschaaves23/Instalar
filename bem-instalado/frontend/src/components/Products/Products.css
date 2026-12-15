@@ -1,21 +1,133 @@
-.product-board { display: grid; gap: 1rem; }
-.product-board-header,
-.product-rows li,
-.product-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; }
-.product-board-header,
-.product-rows li { justify-content: space-between; }
-.product-editor,
-.product-list { padding: 1rem; }
-.product-editor { display: grid; gap: .8rem; }
-.product-editor h2,
-.product-list h2 { margin: 0 0 .35rem; font-weight: 700; }
-.product-rows { list-style: none; margin: 0; padding: 0; }
-.product-rows li { border-top: 1px solid var(--quote-line, #b7cbe0); padding: .6rem 0; }
-.product-row-lead { display: flex; gap: .65rem; align-items: center; min-width: 0; }
-.product-row-lead > div { display: grid; min-width: 0; overflow-wrap: anywhere; }
-.product-rows li span { font-variant-numeric: tabular-nums; }
-.product-board :focus-visible { outline-offset: 2px; }
-.product-photo-field { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .75rem; align-items: start; }
-.product-photo-field input[type='file'] { width: 100%; }
-.product-photo-field .quote-help { margin-top: .3rem; }
-.product-form-error { color: var(--quote-danger); }
+/* Produtos (rodada 4, 07/12/2026). Referencia: lista "Todos os itens" de app de PDV (foto, nome, preco a direita, toque abre o item)
+   e a tela de item em pagina propria, com a foto no topo. */
+html:root body .pd-pagina .pd-lista {
+  display: grid;
+  padding: 4px 16px;
+  list-style: none;
+}
+
+html:root body .pd-pagina .pd-lista > li + li {
+  border-top: 1px solid var(--rd-border);
+}
+
+html:root body .pd-pagina .pd-item {
+  appearance: none;
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) auto 20px;
+  gap: 12px;
+  align-items: center;
+  width: 100%;
+  min-height: 72px;
+  padding: 12px 0;
+  border: 0;
+  background: none;
+  color: var(--rd-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+html:root body .pd-pagina .pd-item .product-thumbnail {
+  width: 48px;
+  height: 48px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--rd-tag-bg);
+  color: var(--rd-muted);
+}
+
+html:root body .pd-pagina .pd-item .product-thumbnail svg {
+  width: 24px;
+  height: 24px;
+}
+
+html:root body .pd-pagina .pd-item-nome {
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+html:root body .pd-pagina .pd-item-preco {
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+html:root body .pd-pagina .pd-item-seta {
+  color: var(--rd-muted);
+}
+
+html:root body .pd-pagina .pd-editor {
+  display: grid;
+  gap: 20px;
+}
+
+html:root body .pd-pagina .pd-foto {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: 16px;
+  align-items: center;
+}
+
+html:root body .pd-pagina .pd-foto .product-thumbnail {
+  width: 96px;
+  height: 96px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--rd-tag-bg);
+  color: var(--rd-muted);
+}
+
+html:root body .pd-pagina .pd-foto .product-thumbnail svg {
+  width: 32px;
+  height: 32px;
+}
+
+html:root body .pd-pagina .pd-foto .product-thumbnail img {
+  object-fit: cover;
+}
+
+html:root body .pd-pagina .pd-foto-acoes {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+
+html:root body .pd-pagina .pd-foto-botao {
+  position: relative;
+  cursor: pointer;
+}
+
+html:root body .pd-pagina .pd-foto-botao:focus-within {
+  outline: 2px solid var(--rd-accent-text);
+  outline-offset: 2px;
+}
+
+html:root body .pd-pagina .pd-preco input {
+  max-width: 200px;
+}
+
+html:root body .pd-pagina .pd-acoes {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px;
+}
+
+html:root body .pd-pagina .pd-erro {
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--rd-danger);
+}
+
+html:root body .pd-pagina .pd-arquivar {
+  justify-self: start;
+  min-height: 44px;
+  color: var(--rd-danger);
+}
+
+html:root body .pd-pagina :is(.pd-editor input, .pd-foto-botao) {
+  scroll-margin-block: 96px;
+}

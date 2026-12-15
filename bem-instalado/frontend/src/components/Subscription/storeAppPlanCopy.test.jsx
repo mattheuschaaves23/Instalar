@@ -103,7 +103,7 @@ describe('site continua vendendo o Pro', () => {
 
   it('cadastro e uso do plano no navegador mantem o convite ao Pro', () => {
     fixtures.storeApp = false;
-    expect(visibleText(render(() => <Register />))).toContain('assine o Pro por R$ 49.90/mês');
+    expect(visibleText(render(() => <Register />))).toContain('assine o Pro por R$ 49,90 por mês');
     expect(visibleText(render(() => <PlanUsage usageKey="clients" />))).toContain('Conhecer o Pro');
   });
 });

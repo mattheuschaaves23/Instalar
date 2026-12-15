@@ -766,6 +766,12 @@ async function registerPasswordAccount(req, res, accountType) {
 exports.register = (req, res) => registerPasswordAccount(req, res, 'installer');
 exports.registerClient = (req, res) => registerPasswordAccount(req, res, 'client');
 
+function isDatabaseUnavailable(error) {
+  const code = String(error?.code || '');
+  return /^(?:08[A-Z0-9]{3}|57P0[123]|53300|ECONNREFUSED|ECONNRESET|ETIMEDOUT|ENOTFOUND|EAI_AGAIN)$/.test(code)
+    || /^(?:connection terminated (?:unexpectedly|due to connection timeout)|timeout exceeded when trying to connect)$/i.test(error?.message || '');
+}
+
 exports.login = async (req, res) => {
   try {
     const { email, password } = req.body;
@@ -835,7 +841,13 @@ exports.login = async (req, res) => {
       setSessionCookie(res, payload.token, req.body?.remember !== false);
     }
     return res.json(payload.body);
-  } catch (_error) {
+  } catch (error) {
+    if (isDatabaseUnavailable(error)) {
+      return res.status(503).json({
+        error: 'O serviço de login está temporariamente indisponível. Tente novamente em instantes.',
+        code: 'AUTH_SERVICE_UNAVAILABLE',
+      });
+    }
     return res.status(500).json({ error: 'Erro ao fazer login.' });
   }
 };
@@ -1052,6 +1064,10 @@ exports.resendEmailVerification = async (req, res) => {
 };
 
 exports.verifyEmail = async (req, res) => {
+  if (!req.userId || !Number.isSafeInteger(req.authVersion)) {
+    return res.status(401).json({ error: 'Entre na sua conta para confirmar o e-mail.', code: 'AUTH_TOKEN_MISSING' });
+  }
+
   let db;
   try {
     const token = String(req.body?.token || req.query?.token || '').trim();
@@ -1063,19 +1079,29 @@ exports.verifyEmail = async (req, res) => {
       `SELECT evt.id, evt.user_id
        FROM email_verification_tokens evt
        WHERE evt.token_hash = $1
+         AND evt.user_id = $2
          AND evt.used_at IS NULL
          AND evt.expires_at > NOW()
        FOR UPDATE`,
-      [tokenHash(token)]
+      [tokenHash(token), req.userId]
     );
     const verification = result.rows[0];
     if (!verification) {
       await db.query('ROLLBACK');
-      return res.status(400).json({ error: 'Este link expirou ou já foi utilizado. Solicite um novo e-mail.' });
+      return res.status(400).json({ error: 'O link não está disponível para esta conta. Entre na conta em que se cadastrou ou solicite um novo link.' });
+    }
+
+    const updated = await db.query(
+      `UPDATE users SET email_verified_at = COALESCE(email_verified_at, NOW()), updated_at = NOW()
+       WHERE id = $1 AND auth_version = $2 AND deleted_at IS NULL`,
+      [verification.user_id, req.authVersion]
+    );
+    if (!updated.rowCount) {
+      await db.query('ROLLBACK');
+      return res.status(401).json({ error: 'Sua sessão expirou. Entre novamente para confirmar o e-mail.', code: 'AUTH_SESSION_REVOKED' });
     }
 
     await db.query('UPDATE email_verification_tokens SET used_at = NOW() WHERE user_id = $1 AND used_at IS NULL', [verification.user_id]);
-    await db.query('UPDATE users SET email_verified_at = COALESCE(email_verified_at, NOW()), updated_at = NOW() WHERE id = $1', [verification.user_id]);
     await db.query('COMMIT');
     db.release();
     db = null;
