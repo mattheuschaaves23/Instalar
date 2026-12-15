@@ -61,7 +61,7 @@ test('confirmação sem sessão é recusada sem consultar ou consumir o link', a
 test('link válido confirma apenas a conta autenticada e é consumido na transação', async (t) => {
   const actions = mockVerificationDb(t);
   const res = responseRecorder();
-  await verifyEmail({ userId: accountId, authVersion, body: { token: fixtureToken } }, res);
+  await verifyEmail({ userId: accountId, authVersion, headers: {}, ip: '127.0.0.1', body: { token: fixtureToken } }, res);
   assert.equal(res.statusCode, 200);
   assert.equal(res.body.success, true);
   assert.deepEqual(actions, ['BEGIN', 'read-token', 'confirm-account', 'consume-token', 'COMMIT', 'release']);

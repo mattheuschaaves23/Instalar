@@ -3,6 +3,7 @@ import { Capacitor } from '@capacitor/core';
 import api from './api';
 import { refreshCsrfToken } from './csrf';
 import { getNativeStorePlatform } from '../utils/nativePlatform';
+import { hydrateAuthToken } from '../utils/safeStorage';
 
 const IS_INSTALLER_APP = process.env.REACT_APP_INSTALLER_APP === 'true';
 
@@ -36,6 +37,11 @@ export async function resetPasswordRequest(payload) {
 }
 
 export async function verifyEmailRequest(token) {
+  if (getNativeStorePlatform() === 'web') {
+    await refreshCsrfToken();
+  } else {
+    await hydrateAuthToken();
+  }
   const response = await api.post('/auth/verify-email', { token });
   return response.data;
 }

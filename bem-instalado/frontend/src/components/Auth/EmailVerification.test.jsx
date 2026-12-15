@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from '@testing-library/react';
+import { StrictMode } from 'react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, expect, it, vi } from 'vitest';
 import EmailVerification from './EmailVerification';
@@ -16,7 +17,7 @@ vi.mock('react-hot-toast', () => ({ default: { success: vi.fn() } }));
 afterEach(() => { cleanup(); vi.resetAllMocks(); });
 
 function openVerification() {
-  render(<MemoryRouter initialEntries={['/auth/confirmar-email?token=fixture']}> <EmailVerification /> </MemoryRouter>);
+  render(<StrictMode><MemoryRouter initialEntries={['/auth/confirmar-email?token=fixture']}><EmailVerification /></MemoryRouter></StrictMode>);
 }
 
 it('orienta a entrar na conta certa e reabrir o link quando a sessão é necessária', async () => {
@@ -35,4 +36,5 @@ it('exibe confirmação e atualiza a sessão quando a API aceita o link', async 
   openVerification();
   expect(await screen.findByRole('heading', { name: 'E-mail confirmado' })).not.toBeNull();
   expect(retryProfile).toHaveBeenCalledTimes(1);
+  expect(verifyEmailRequest).toHaveBeenCalledTimes(1);
 });

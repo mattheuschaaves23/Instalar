@@ -1064,6 +1064,10 @@ exports.resendEmailVerification = async (req, res) => {
 };
 
 exports.verifyEmail = async (req, res) => {
+  if (!req.userId || !Number.isSafeInteger(req.authVersion)) {
+    return res.status(401).json({ error: 'Entre na sua conta para confirmar o e-mail.', code: 'AUTH_TOKEN_MISSING' });
+  }
+
   let db;
   try {
     const token = String(req.body?.token || req.query?.token || '').trim();
@@ -1075,19 +1079,29 @@ exports.verifyEmail = async (req, res) => {
       `SELECT evt.id, evt.user_id
        FROM email_verification_tokens evt
        WHERE evt.token_hash = $1
+         AND evt.user_id = $2
          AND evt.used_at IS NULL
          AND evt.expires_at > NOW()
        FOR UPDATE`,
-      [tokenHash(token)]
+      [tokenHash(token), req.userId]
     );
     const verification = result.rows[0];
     if (!verification) {
       await db.query('ROLLBACK');
-      return res.status(400).json({ error: 'Este link expirou ou já foi utilizado. Solicite um novo e-mail.' });
+      return res.status(400).json({ error: 'O link não está disponível para esta conta. Entre na conta em que se cadastrou ou solicite um novo link.' });
+    }
+
+    const updated = await db.query(
+      `UPDATE users SET email_verified_at = COALESCE(email_verified_at, NOW()), updated_at = NOW()
+       WHERE id = $1 AND auth_version = $2 AND deleted_at IS NULL`,
+      [verification.user_id, req.authVersion]
+    );
+    if (!updated.rowCount) {
+      await db.query('ROLLBACK');
+      return res.status(401).json({ error: 'Sua sessão expirou. Entre novamente para confirmar o e-mail.', code: 'AUTH_SESSION_REVOKED' });
     }
 
     await db.query('UPDATE email_verification_tokens SET used_at = NOW() WHERE user_id = $1 AND used_at IS NULL', [verification.user_id]);
-    await db.query('UPDATE users SET email_verified_at = COALESCE(email_verified_at, NOW()), updated_at = NOW() WHERE id = $1', [verification.user_id]);
     await db.query('COMMIT');
     db.release();
     db = null;
