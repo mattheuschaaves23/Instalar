@@ -6,6 +6,8 @@ import api from '../../services/api';
 import Notifications from './Notifications';
 
 vi.mock('../../services/api', () => ({ default: { get: vi.fn(), put: vi.fn() } }));
+const session = vi.hoisted(() => ({ user: null }));
+vi.mock('../../contexts/AuthContext', () => ({ useAuth: () => session }));
 vi.mock('../Layout/panelBadgeCounts', () => ({ notifyPanelBadgeCountsChanged: vi.fn() }));
 vi.mock('../../services/webPushNotifications', () => ({
   getWebPushSupport: vi.fn(() => ({ supported: true, enabled: false })),
@@ -22,10 +24,22 @@ const records = [
 const open = () => render(<MemoryRouter><Notifications /></MemoryRouter>);
 
 beforeEach(() => {
+  session.user = null;
   api.get.mockReset().mockResolvedValue({ data: records });
   api.put.mockReset().mockResolvedValue({ data: { success: true } });
 });
 afterEach(cleanup);
+
+it('mostra o aviso imediatamente ao voltar, sem baixar a lista outra vez', async () => {
+  session.user = { id: 8301, account_type: 'installer' };
+  api.get.mockResolvedValueOnce({ data: records, headers: { 'x-panel-owner': '8301' } });
+  const first = open();
+  await screen.findByText('Pedido direto recebido');
+  first.unmount();
+  open();
+  expect(screen.getByText('Pedido direto recebido')).toBeTruthy();
+  expect(api.get).toHaveBeenCalledOnce();
+});
 
 it('agrupa por data, destaca não lidas e oferece destinos específicos a partir dos avisos', async () => {
   open();

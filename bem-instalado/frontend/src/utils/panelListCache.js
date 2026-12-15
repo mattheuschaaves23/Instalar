@@ -2,6 +2,7 @@ import { getAuthSessionVersion } from './safeStorage';
 
 const FRESH_MS = 25_000;
 const MAX_AGE_MS = 5 * 60_000;
+const MAX_SNAPSHOTS = 32;
 const entries = new Map();
 let activeScope = null;
 
@@ -9,9 +10,11 @@ export function panelListScope(user) {
   return user?.id && user.email_verified !== false ? `${getAuthSessionVersion()}:${user.id}` : null;
 }
 
-export function readPanelList(path, scope) {
+const resourceKey = (path, variant) => variant ? `${path}?${variant}` : path;
+
+export function readPanelList(path, scope, variant) {
   if (!scope || scope !== activeScope || !isCurrentVersion(scope)) return null;
-  const entry = entries.get(path);
+  const entry = entries.get(resourceKey(path, variant));
   return entry?.data && Date.now() - entry.time < MAX_AGE_MS ? entry.data : null;
 }
 
@@ -23,6 +26,14 @@ function scopeError() {
   return Object.assign(new Error('Panel list session changed'), { code: 'PANEL_LIST_SESSION_CHANGED' });
 }
 
+function trimSnapshots(keepKey) {
+  while (entries.size > MAX_SNAPSHOTS) {
+    const oldest = [...entries].find(([key, entry]) => key !== keepKey && !entry.pending)?.[0];
+    if (!oldest) break;
+    entries.delete(oldest);
+  }
+}
+
 function validatedList({ data }) {
   if (!Array.isArray(data)) throw new Error('Invalid panel list response');
   return data;
@@ -32,20 +43,32 @@ export function isPanelAccessError(error) {
   return error?.code === 'PANEL_LIST_SESSION_CHANGED' || [401, 402, 403].includes(error?.response?.status);
 }
 
-export async function loadPanelList(path, scope, request, force = false) {
-  if (!scope) return validatedList(await request());
+export function loadPanelList(path, scope, request, force = false) {
+  return loadPanelResource(path, scope, request, { force, normalize: validatedList });
+}
+
+export async function loadPanelResource(path, scope, request, {
+  force = false, normalize = ({ data }) => data, variant, freshMs = FRESH_MS,
+} = {}) {
+  if (!scope) return normalize(await request());
   if (!isCurrentVersion(scope)) throw scopeError();
   if (activeScope !== scope) {
     entries.clear();
     activeScope = scope;
   }
 
-  let entry = entries.get(path);
+  const key = resourceKey(path, variant);
+  let entry = entries.get(key);
   if (entry?.pending) return entry.pending;
-  if (!force && entry?.data && Date.now() - entry.time < FRESH_MS) return entry.data;
+  if (!force && entry?.data && Date.now() - entry.time < freshMs) {
+    entries.delete(key);
+    entries.set(key, entry);
+    return entry.data;
+  }
   if (!entry) {
     entry = { data: null, time: 0, pending: null };
-    entries.set(path, entry);
+    entries.set(key, entry);
+    trimSnapshots(key);
   }
 
   const currentEntry = entry;
@@ -53,8 +76,8 @@ export async function loadPanelList(path, scope, request, force = false) {
     if (activeScope !== scope || !isCurrentVersion(scope)) throw scopeError();
     const owner = response.headers?.['x-panel-owner'];
     if (owner !== undefined && String(owner) !== scope.split(':')[1]) throw scopeError();
-    if (entries.get(path) !== currentEntry) return loadPanelList(path, scope, request);
-    const data = validatedList(response);
+    if (entries.get(key) !== currentEntry) return loadPanelResource(path, scope, request, { normalize, variant, freshMs });
+    const data = normalize(response);
     // Compatible with an older backend, but never keep an unbound response in memory.
     if (owner !== undefined) {
       currentEntry.data = data;
@@ -62,9 +85,13 @@ export async function loadPanelList(path, scope, request, force = false) {
     }
     return data;
   }).catch((error) => {
-    if (activeScope === scope && entries.get(path) === currentEntry && isPanelAccessError(error)) entries.delete(path);
+    if (activeScope === scope && entries.get(key) === currentEntry && isPanelAccessError(error)) entries.delete(key);
     throw error;
-  }).finally(() => { currentEntry.pending = null; });
+  }).finally(() => {
+    currentEntry.pending = null;
+    // Requests in flight may briefly exceed the limit but are trimmed on settlement.
+    if (activeScope === scope) trimSnapshots(key);
+  });
   return currentEntry.pending;
 }
 
@@ -73,7 +100,10 @@ const writeImpact = {
   '/budgets': ['/budgets', '/schedules'],
   '/schedules': ['/schedules', '/budgets'],
   '/products': ['/products'],
-  '/opportunities': ['/budgets', '/schedules', '/clients'],
+  '/opportunities': ['/opportunities', '/budgets', '/schedules', '/clients', '/notifications'],
+  '/notifications': ['/notifications'],
+  '/users': ['/users/pdf-branding', '/users/reviews-dashboard', '/opportunities'],
+  '/moderation': ['/opportunities', '/users/reviews-dashboard', '/notifications'],
 };
 
 export function invalidatePanelListsForWrite(config) {
@@ -81,5 +111,9 @@ export function invalidatePanelListsForWrite(config) {
     || config?.authSessionVersion !== getAuthSessionVersion()
     || !/^(post|put|patch|delete)$/i.test(config.method)) return;
   const route = config.url?.match(/^\/[^/?#]+/)?.[0];
-  for (const path of writeImpact[route] || []) entries.delete(path);
+  for (const path of writeImpact[route] || []) {
+    for (const key of entries.keys()) {
+      if (key === path || key.startsWith(`${path}?`)) entries.delete(key);
+    }
+  }
 }

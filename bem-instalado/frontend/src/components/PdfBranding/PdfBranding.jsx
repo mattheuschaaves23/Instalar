@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router';
 import toast from 'react-hot-toast';
 import { useSubscription } from '../../contexts/SubscriptionContext';
@@ -6,6 +6,7 @@ import api from '../../services/api';
 import { isNativeStoreApp } from '../../utils/nativePlatform';
 import { exportErrorMessage, exportFile } from '../../utils/exportFile';
 import { hidesPlans, planLinkLabel } from '../../utils/storePlanCopy';
+import { PanelListNotice, usePanelResource } from '../../utils/usePanelList';
 import pdfDesign from '../../../../shared/pdfBranding.json';
 import { accentInk, tint } from '../../../../shared/pdfColors.mjs';
 import './PdfBranding.css';
@@ -166,12 +167,12 @@ export default function PdfBranding() {
   const { isPro, loading: planLoading } = useSubscription();
   const ios = hidesPlans();
   const studioAllowed = !ios || isPro;
-  const [form, setForm] = useState(defaults);
-  const [saved, setSaved] = useState(defaults);
-  const [owner, setOwner] = useState({});
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState('');
-  const [retry, setRetry] = useState(0);
+  const { key, data, loading, error: loadError, refreshError, refresh, setData } =
+    usePanelResource('/users/pdf-branding', 'Não foi possível carregar suas preferências.', { enabled: studioAllowed });
+  const [draft, setDraft] = useState(null);
+  const saved = { ...defaults, ...data?.branding };
+  const form = draft?.key === key && data ? draft.form : editableBranding(saved);
+  const owner = data?.profile || {};
   const [saving, setSaving] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState('');
@@ -179,24 +180,6 @@ export default function PdfBranding() {
   const [mobileView, setMobileView] = useState('edit');
   const [previewTemplate, setPreviewTemplate] = useState(defaults.template);
   const [sampleType, setSampleType] = useState('environments');
-
-  useEffect(() => {
-    if (!studioAllowed) return undefined;
-    let active = true;
-    api.get('/users/pdf-branding')
-      .then(({ data }) => {
-        if (!active) return;
-        const values = { ...defaults, ...data?.branding };
-        setForm(editableBranding(values));
-        setSaved(values);
-        setOwner(data?.profile || {});
-      })
-      .catch(error => {
-        if (active) setLoadError(error.response?.data?.error || 'Não foi possível carregar suas preferências.');
-      })
-      .finally(() => { if (active) setLoading(false); });
-    return () => { active = false; };
-  }, [retry, studioAllowed]);
 
   const template = isPro ? form.template : previewTemplate;
   const preview = { ...form, template };
@@ -207,14 +190,14 @@ export default function PdfBranding() {
   const ready = !loading && !planLoading && !loadError && Boolean(color);
   const dirty = Object.keys(defaults).some(field => form[field] !== saved[field]);
   function update(field, value) {
-    setForm(current => ({ ...current, [field]: value }));
+    setDraft(current => ({ key, form: { ...(current?.key === key ? current.form : form), [field]: value } }));
     setSaveError('');
     setExportError('');
   }
 
   function selectModel(id) {
     if (isPro) {
-      setForm(current => ({ ...current, template: id }));
+      update('template', id);
     } else {
       setPreviewTemplate(id);
     }
@@ -229,9 +212,8 @@ export default function PdfBranding() {
     setSaveError('');
     try {
       const { data } = await api.put('/users/pdf-branding', form);
-      const values = { ...defaults, ...data?.branding };
-      setForm(editableBranding(values));
-      setSaved(values);
+      setData((current) => ({ ...current, branding: data?.branding }));
+      setDraft(null);
       toast.success('Preferências do PDF salvas.');
     } catch (error) {
       setSaveError(error.response?.data?.error || 'Não foi possível salvar. Tente novamente.');
@@ -275,8 +257,9 @@ export default function PdfBranding() {
         <Link to="/budgets" className="quote-studio-button"><Icon name="file" /> Ver orçamentos</Link>
       </header>
       {loadError && <div className="quote-studio-notice" role="alert">{loadError}{' '}
-        <button type="button" onClick={() => { setLoadError(''); setLoading(true); setRetry(current => current + 1); }}>Tentar novamente</button>
+        <button type="button" onClick={refresh}>Tentar novamente</button>
       </div>}
+      <PanelListNotice error={refreshError} onRetry={refresh} />
       {!isPro && !planLoading && !ios && <div className="quote-studio-notice">
         <span>Experimente os três modelos e baixe exemplos. Para aplicá-los aos seus orçamentos, é necessário ter o Pro.</span>
         <Link to="/subscription">{planLinkLabel('Conhecer o Pro')}</Link>

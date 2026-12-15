@@ -1,5 +1,6 @@
 import { EstadoCarregando, EstadoErro, EstadoVazio } from '../Layout/Estado';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
+import { PanelListNotice, usePanelResource } from '../../utils/usePanelList';
 import { Link } from 'react-router';
 import toast from 'react-hot-toast';
 import api from '../../services/api';
@@ -59,12 +60,13 @@ function NotificationRow({ item, busy, onRead }) {
   );
 }
 
+const normalizeInbox = ({ data }) => visibleNotifications(Array.isArray(data) ? data : data?.notifications || []);
+
 export default function Notifications() {
-  const [items, setItems] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState('');
+  const { data, setData: setItems, loading, error: loadError, refreshError, refresh } =
+    usePanelResource('/notifications', 'Não foi possível carregar as notificações.', { normalize: normalizeInbox, freshMs: 10_000 });
+  const items = data ?? [];
   const [mutationError, setMutationError] = useState('');
-  const [retry, setRetry] = useState(0);
   const [busy, setBusy] = useState(false);
   const pending = useRef(false);
   const [readFilter, setReadFilter] = useState('all');
@@ -73,21 +75,6 @@ export default function Notifications() {
   const [preferences, setPreferences] = useState(false);
   const [webPush, setWebPush] = useState(() => getWebPushSupport());
   const [activatingWebPush, setActivatingWebPush] = useState(false);
-
-  useEffect(() => {
-    const control = new AbortController();
-    setLoading(true);
-    setLoadError('');
-    api.get('/notifications', { signal: control.signal })
-      .then(({ data }) => {
-        if (!control.signal.aborted) setItems(visibleNotifications(Array.isArray(data) ? data : data?.notifications || []));
-      })
-      .catch((error) => {
-        if (!control.signal.aborted) setLoadError(error.response?.data?.error || 'Não foi possível carregar as notificações.');
-      })
-      .finally(() => { if (!control.signal.aborted) setLoading(false); });
-    return () => control.abort();
-  }, [retry]);
 
   const markAsRead = useCallback(async (id) => {
     if (pending.current) return;
@@ -104,7 +91,7 @@ export default function Notifications() {
       pending.current = false;
       setBusy(false);
     }
-  }, []);
+  }, [setItems]);
 
   const activateWebPush = async () => {
     if (activatingWebPush) return;
@@ -167,7 +154,8 @@ export default function Notifications() {
       </div>
 
       {mutationError ? <p className="notifications-error" role="alert">{mutationError}</p> : null}
-      {loadError ? <EstadoErro onTentar={() => setRetry((value) => value + 1)}>{loadError}</EstadoErro>
+      <PanelListNotice error={refreshError} onRetry={refresh} />
+      {loadError ? <EstadoErro onTentar={refresh}>{loadError}</EstadoErro>
         : loading ? <EstadoCarregando>Carregando notificações…</EstadoCarregando>
           : visible.length ? (
             <div className="notifications-list">

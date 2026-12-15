@@ -4,7 +4,8 @@ import { useAuth } from '../../contexts/AuthContext';
 import { canPrefetch, getInternalLinkPath, getRouteModules, preloadRoute } from '../../utils/routeModules';
 import { warmDashboardOverview } from '../Dashboard/dashboardOverviewResource';
 
-const PANEL_SHORTCUTS = ['/dashboard', '/budgets', '/agenda', '/clients', '/opportunities', '/products'];
+const PANEL_SHORTCUTS = ['/dashboard', '/budgets', '/agenda', '/clients', '/opportunities', '/products',
+  '/notifications', '/reviews', '/pdf-profissional', '/profile', '/settings', '/support', '/download-app'];
 
 function duringIdle(callback) {
   if (typeof window.requestIdleCallback === 'function' && typeof window.cancelIdleCallback === 'function') {

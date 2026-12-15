@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { getAuthSessionVersion, clearAuthToken } from './safeStorage';
-import { invalidatePanelListsForWrite, loadPanelList, panelListScope, readPanelList } from './panelListCache';
+import { invalidatePanelListsForWrite, loadPanelList, loadPanelResource, panelListScope, readPanelList } from './panelListCache';
 
 const scopeOf = (id) => panelListScope({ id });
 const list = (id, data = []) => ({ data, headers: { 'x-panel-owner': String(id) } });
@@ -91,4 +91,26 @@ it('descarta o cache quando o servidor nega o acesso', async () => {
   const forbidden = { response: { status: 403 } };
   await expect(loadPanelList('/schedules', scope, () => Promise.reject(forbidden), true)).rejects.toBe(forbidden);
   expect(readPanelList('/schedules', scope)).toBeNull();
+});
+
+it('separa os filtros consultados e os invalida após uma alteração na mesma seção', async () => {
+  const scope = scopeOf(8208);
+  const kitchen = { opportunities: [{ id: 1 }] };
+  const bedroom = { opportunities: [{ id: 2 }] };
+  await loadPanelResource('/opportunities', scope, () => list(8208, kitchen), { variant: 'cozinha' });
+  await loadPanelResource('/opportunities', scope, () => list(8208, bedroom), { variant: 'quarto' });
+  expect(readPanelList('/opportunities', scope, 'cozinha')).toEqual(kitchen);
+  expect(readPanelList('/opportunities', scope, 'quarto')).toEqual(bedroom);
+  invalidatePanelListsForWrite(write('/opportunities/2/interest', 'post'));
+  expect(readPanelList('/opportunities', scope, 'cozinha')).toBeNull();
+  expect(readPanelList('/opportunities', scope, 'quarto')).toBeNull();
+});
+
+it('limita a memória de listas filtradas para não crescer a cada busca', async () => {
+  const scope = scopeOf(8209);
+  for (let i = 0; i < 40; i += 1) {
+    await loadPanelResource('/opportunities', scope, () => list(8209, { id: i }), { variant: String(i) });
+  }
+  expect(readPanelList('/opportunities', scope, '0')).toBeNull();
+  expect(readPanelList('/opportunities', scope, '39')).toEqual({ id: 39 });
 });
