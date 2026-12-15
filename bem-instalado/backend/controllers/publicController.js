@@ -647,7 +647,7 @@ exports.getInstallers = async (req, res) => {
 exports.getRecommendedStores = async (_req, res) => {
   try {
     const stores = await getRecommendedStores(20, true);
-    return res.json({ stores });
+    return res.set('Cache-Control', 'public, max-age=30, stale-while-revalidate=30').json({ stores });
   } catch (_error) {
     return res.status(500).json({ error: 'Erro ao carregar lojas recomendadas.' });
   }
@@ -656,7 +656,7 @@ exports.getRecommendedStores = async (_req, res) => {
 exports.getDashboardAds = async (_req, res) => {
   try {
     const ads = await getDashboardAds(20);
-    return res.json({ ads });
+    return res.set('Cache-Control', 'public, max-age=15, stale-while-revalidate=15').json({ ads });
   } catch (_error) {
     return res.status(500).json({ error: 'Erro ao carregar propagandas do dashboard.' });
   }

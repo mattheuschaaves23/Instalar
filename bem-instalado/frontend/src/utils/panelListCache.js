@@ -1,0 +1,119 @@
+import { getAuthSessionVersion } from './safeStorage';
+
+const FRESH_MS = 25_000;
+const MAX_AGE_MS = 5 * 60_000;
+const MAX_SNAPSHOTS = 32;
+const entries = new Map();
+let activeScope = null;
+
+export function panelListScope(user) {
+  return user?.id && user.email_verified !== false ? `${getAuthSessionVersion()}:${user.id}` : null;
+}
+
+const resourceKey = (path, variant) => variant ? `${path}?${variant}` : path;
+
+export function readPanelList(path, scope, variant) {
+  if (!scope || scope !== activeScope || !isCurrentVersion(scope)) return null;
+  const entry = entries.get(resourceKey(path, variant));
+  return entry?.data && Date.now() - entry.time < MAX_AGE_MS ? entry.data : null;
+}
+
+function isCurrentVersion(scope) {
+  return scope.startsWith(`${getAuthSessionVersion()}:`);
+}
+
+function scopeError() {
+  return Object.assign(new Error('Panel list session changed'), { code: 'PANEL_LIST_SESSION_CHANGED' });
+}
+
+function trimSnapshots(keepKey) {
+  while (entries.size > MAX_SNAPSHOTS) {
+    const oldest = [...entries].find(([key, entry]) => key !== keepKey && !entry.pending)?.[0];
+    if (!oldest) break;
+    entries.delete(oldest);
+  }
+}
+
+function validatedList({ data }) {
+  if (!Array.isArray(data)) throw new Error('Invalid panel list response');
+  return data;
+}
+
+export function isPanelAccessError(error) {
+  return error?.code === 'PANEL_LIST_SESSION_CHANGED' || [401, 402, 403].includes(error?.response?.status);
+}
+
+export function loadPanelList(path, scope, request, force = false) {
+  return loadPanelResource(path, scope, request, { force, normalize: validatedList });
+}
+
+export async function loadPanelResource(path, scope, request, {
+  force = false, normalize = ({ data }) => data, variant, freshMs = FRESH_MS,
+} = {}) {
+  if (!scope) return normalize(await request());
+  if (!isCurrentVersion(scope)) throw scopeError();
+  if (activeScope !== scope) {
+    entries.clear();
+    activeScope = scope;
+  }
+
+  const key = resourceKey(path, variant);
+  let entry = entries.get(key);
+  if (entry?.pending) return entry.pending;
+  if (!force && entry?.data && Date.now() - entry.time < freshMs) {
+    entries.delete(key);
+    entries.set(key, entry);
+    return entry.data;
+  }
+  if (!entry) {
+    entry = { data: null, time: 0, pending: null };
+    entries.set(key, entry);
+    trimSnapshots(key);
+  }
+
+  const currentEntry = entry;
+  currentEntry.pending = Promise.resolve().then(request).then((response) => {
+    if (activeScope !== scope || !isCurrentVersion(scope)) throw scopeError();
+    const owner = response.headers?.['x-panel-owner'];
+    if (owner !== undefined && String(owner) !== scope.split(':')[1]) throw scopeError();
+    if (entries.get(key) !== currentEntry) return loadPanelResource(path, scope, request, { normalize, variant, freshMs });
+    const data = normalize(response);
+    // Compatible with an older backend, but never keep an unbound response in memory.
+    if (owner !== undefined) {
+      currentEntry.data = data;
+      currentEntry.time = Date.now();
+    }
+    return data;
+  }).catch((error) => {
+    if (activeScope === scope && entries.get(key) === currentEntry && isPanelAccessError(error)) entries.delete(key);
+    throw error;
+  }).finally(() => {
+    currentEntry.pending = null;
+    // Requests in flight may briefly exceed the limit but are trimmed on settlement.
+    if (activeScope === scope) trimSnapshots(key);
+  });
+  return currentEntry.pending;
+}
+
+const writeImpact = {
+  '/clients': ['/clients', '/budgets', '/schedules'],
+  '/budgets': ['/budgets', '/schedules'],
+  '/schedules': ['/schedules', '/budgets'],
+  '/products': ['/products'],
+  '/opportunities': ['/opportunities', '/budgets', '/schedules', '/clients', '/notifications'],
+  '/notifications': ['/notifications'],
+  '/users': ['/users/pdf-branding', '/users/reviews-dashboard', '/opportunities'],
+  '/moderation': ['/opportunities', '/users/reviews-dashboard', '/notifications'],
+};
+
+export function invalidatePanelListsForWrite(config) {
+  if (!activeScope || !isCurrentVersion(activeScope)
+    || config?.authSessionVersion !== getAuthSessionVersion()
+    || !/^(post|put|patch|delete)$/i.test(config.method)) return;
+  const route = config.url?.match(/^\/[^/?#]+/)?.[0];
+  for (const path of writeImpact[route] || []) {
+    for (const key of entries.keys()) {
+      if (key === path || key.startsWith(`${path}?`)) entries.delete(key);
+    }
+  }
+}

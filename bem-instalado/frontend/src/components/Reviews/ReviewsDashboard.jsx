@@ -1,8 +1,8 @@
 import { EstadoCarregando, EstadoErro, EstadoVazio } from '../Layout/Estado';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import toast from 'react-hot-toast';
-import api from '../../services/api';
+import { PanelListNotice, usePanelResource } from '../../utils/usePanelList';
 import { formatShortDate } from '../../utils/formatters';
 import { formatStarRating, installerRating, starFillPercent } from '../../utils/installerRating';
 import Icone from '../Layout/Icone';
@@ -113,42 +113,14 @@ function ReviewsLoadingState() {
 
 export default function ReviewsDashboard() {
   const { isPro } = useSubscription();
-  const isReviewsMountedRef = useRef(false);
-  const [data, setData] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState('');
+  const { data, loading, error: loadError, refreshError, refresh: loadReviews } =
+    usePanelResource('/users/reviews-dashboard', 'Não foi possível carregar as avaliações.');
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [filterRating, setFilterRating] = useState('all');
 
-  const loadReviews = useCallback(async ({ silent = false } = {}) => {
-    if (!silent) {
-      setLoading(true);
-    }
-
-    try {
-      const response = await api.get('/users/reviews-dashboard');
-
-      if (isReviewsMountedRef.current) {
-        setData(response.data);
-        setLoadError('');
-      }
-    } catch (error) {
-      if (!silent && isReviewsMountedRef.current) {
-        setLoadError(error.response?.data?.error || 'Não foi possível carregar as avaliações.');
-      }
-    } finally {
-      if (!silent && isReviewsMountedRef.current) {
-        setLoading(false);
-      }
-    }
-  }, []);
-
   useEffect(() => {
     let lastAttentionRefreshAt = 0;
-    isReviewsMountedRef.current = true;
-    loadReviews();
-
-    const refreshSilently = () => loadReviews({ silent: true });
+    const refreshSilently = () => void loadReviews();
     const refreshAfterAttentionReturn = () => {
       const now = Date.now();
 
@@ -174,7 +146,6 @@ export default function ReviewsDashboard() {
     document.addEventListener('visibilitychange', refreshWhenVisible);
 
     return () => {
-      isReviewsMountedRef.current = false;
       clearInterval(interval);
       window.removeEventListener('focus', refreshAfterAttentionReturn);
       document.removeEventListener('visibilitychange', refreshWhenVisible);
@@ -223,6 +194,7 @@ export default function ReviewsDashboard() {
 
   return (
     <section className="tl-pagina av-pagina">
+      <PanelListNotice error={refreshError} onRetry={loadReviews} />
       <header className="tl-cabecalho">
         <div>
           <h1 className="tl-titulo">Avaliações</h1>
@@ -331,7 +303,7 @@ export default function ReviewsDashboard() {
                     </div>
                     <ReviewMenu nome={nome}>
                       <ModerationActions targetType="review" targetId={review.id} authenticated
-                        canBlock={Boolean(review.can_block_author)} onBlocked={() => { toast.success('Conta bloqueada.'); void loadReviews({ silent: true }); }} />
+                        canBlock={Boolean(review.can_block_author)} onBlocked={() => { toast.success('Conta bloqueada.'); void loadReviews(); }} />
                     </ReviewMenu>
                   </div>
                   <p className="av-item-nota">

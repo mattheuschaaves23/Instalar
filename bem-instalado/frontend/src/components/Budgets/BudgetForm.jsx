@@ -2,6 +2,9 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import toast from 'react-hot-toast';
 import api from '../../services/api';
+import { useAuth } from '../../contexts/AuthContext';
+import { loadPanelList, panelListScope, readPanelList } from '../../utils/panelListCache';
+import { usePanelList } from '../../utils/usePanelList';
 import { formatCurrency } from '../../utils/formatters';
 import { useSubscription } from '../../contexts/SubscriptionContext';
 import PlanUsage from '../Subscription/PlanUsage';
@@ -137,8 +140,9 @@ function requestAddressLabel(draft) {
 
 export default function BudgetForm() {
   const { draftId, budgetId } = useParams();
-  if (budgetId) return <ExistingBudgetLoader key={budgetId} budgetId={budgetId} />;
-  return draftId ? <BudgetDraftLoader key={draftId} draftId={draftId} /> : <BudgetEditor />;
+  const scope = panelListScope(useAuth()?.user);
+  if (budgetId) return <ExistingBudgetLoader key={`${scope}:${budgetId}`} budgetId={budgetId} />;
+  return draftId ? <BudgetDraftLoader key={`${scope}:${draftId}`} draftId={draftId} /> : <BudgetEditor key={scope} />;
 }
 
 function ExistingBudgetLoader({ budgetId }) {
@@ -209,9 +213,10 @@ function DraftRequestDetails({ draft }) {
 
 function BudgetEditor({ draft = null, draftId = null, original = null }) {
   const navigate = useNavigate();
+  const scope = panelListScope(useAuth()?.user);
   const { isPro, refreshSubscription } = useSubscription();
-  const [clients, setClients] = useState([]);
-  const [clientStatus, setClientStatus] = useState('loading');
+  const [clients, setClients] = useState(() => readPanelList('/clients', scope) ?? []);
+  const [clientStatus, setClientStatus] = useState(() => readPanelList('/clients', scope) ? 'ready' : 'loading');
   const [clientQuery, setClientQuery] = useState('');
   const [clientId, setClientId] = useState(() => String(original?.client_id || ''));
   const [clientFormMode, setClientFormMode] = useState(null);
@@ -269,26 +274,10 @@ function BudgetEditor({ draft = null, draftId = null, original = null }) {
       area_manual: Number(item.height) === 0 && Number(item.width) === 0 && Number(item.area) > 0 ? item.area : '',
       rolls_manual: item.rolls_manual ?? '',
     })) : requestEnvironments(draft));
-  const [catalog, setCatalog] = useState(null);
-  const [catalogError, setCatalogError] = useState('');
-  const [catalogRetry, setCatalogRetry] = useState(0);
+  const { data: products, loaded: catalogLoaded, error: catalogError, refresh: reloadCatalog } =
+    usePanelList(productLimits.catalogPath, 'Não foi possível abrir o catálogo.', { enabled: productMode });
+  const catalog = catalogLoaded ? products : null;
   const [productItems, setProductItems] = useState(() => original?.product_items || []);
-
-  useEffect(() => {
-    if (!productMode) return;
-    const controller = new AbortController();
-    api.get(productLimits.catalogPath, { signal: controller.signal }).then(({ data }) => {
-      if (!controller.signal.aborted) setCatalog(Array.isArray(data) ? data : []);
-    }).catch((error) => {
-      if (!controller.signal.aborted) setCatalogError(error.response?.data?.error || 'Não foi possível abrir o catálogo.');
-    });
-    return () => controller.abort();
-  }, [catalogRetry, productMode]);
-
-  function reloadCatalog() {
-    setCatalogError('');
-    setCatalogRetry((value) => value + 1);
-  }
 
   function addProduct(item) {
     setProductItems((current) => current.length >= productLimits.maximumItems ||
@@ -299,11 +288,10 @@ function BudgetEditor({ draft = null, draftId = null, original = null }) {
   useEffect(() => {
     if (draft) return;
     let cancelled = false;
-    api.get('/clients')
-      .then((response) => {
+    loadPanelList('/clients', scope, () => api.get('/clients'))
+      .then((fetched) => {
         if (cancelled) return;
         setClients((current) => {
-          const fetched = Array.isArray(response.data) ? response.data : [];
           return [...current, ...fetched.filter((client) => !current.some((item) => Number(item.id) === Number(client.id)))];
         });
         setClientStatus('ready');
@@ -321,7 +309,7 @@ function BudgetEditor({ draft = null, draftId = null, original = null }) {
       })
       .catch(() => null);
     return () => { cancelled = true; };
-  }, [draft, original]);
+  }, [draft, original, scope]);
 
   const updateEnvironment = (index, field, value) => {
     setEnvironments((current) =>

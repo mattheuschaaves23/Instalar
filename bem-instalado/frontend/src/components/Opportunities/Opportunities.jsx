@@ -5,6 +5,9 @@ import { Capacitor } from '@capacitor/core';
 import { Browser } from '@capacitor/browser';
 import toast from 'react-hot-toast';
 import api from '../../services/api';
+import { useAuth } from '../../contexts/AuthContext';
+import { isPanelAccessError, loadPanelResource, panelListScope, readPanelList } from '../../utils/panelListCache';
+import { PanelListNotice } from '../../utils/usePanelList';
 import { useSubscription } from '../../contexts/SubscriptionContext';
 import { notifyPanelBadgeCountsChanged } from '../Layout/panelBadgeCounts';
 import PlanUsage from '../Subscription/PlanUsage';
@@ -22,6 +25,13 @@ const TABS = [
 ];
 const initialFilters = { status: 'open', q: '', region: '', place: '', photos: false, sort: 'newest', offset: 0 };
 const initialResult = { items: [], stats: {}, regions: [], total: 0, hasMore: false, loading: true, error: null, eligibility: {} };
+
+function opportunityResult(data, key, filterKey, previousItems) {
+  const items = data.opportunities || [];
+  return { key, filterKey, items: previousItems ? mergeOpportunityPage(previousItems, items) : items,
+    stats: data.stats || {}, regions: data.regions || [], total: data.pagination?.total ?? items.length,
+    hasMore: Boolean(data.pagination?.has_more), eligibility: data.eligibility || {}, loading: false, error: null };
+}
 
 export function OpportunityIcon({ name, size = 18 }) {
   const paths = {
@@ -143,6 +153,7 @@ export default function Opportunities() {
   const rawId = params.get('pedido');
   const linkedId = /^[1-9]\d{0,9}$/.test(rawId || '') && Number(rawId) <= 2147483647 ? rawId : null;
   const { isPro, refreshSubscription } = useSubscription();
+  const scope = panelListScope(useAuth()?.user);
   const [filters, setFilters] = useState(initialFilters);
   const [search, setSearch] = useState('');
   const [showFilters, setShowFilters] = useState(false);
@@ -156,9 +167,16 @@ export default function Opportunities() {
   const detailTitle = useRef(null);
   const lastCard = useRef(null);
   const tabRefs = useRef([]);
-  const filterKey = JSON.stringify({ ...filters, linkedId, offset: 0 });
-  const loadKey = JSON.stringify([filters, linkedId, refresh]);
-  const result = resultState.key === loadKey ? resultState : { ...resultState, loading: true, items: resultState.filterKey === filterKey ? resultState.items : [] };
+  const lastRefresh = useRef(refresh);
+  const filterKey = JSON.stringify({ ...filters, linkedId, offset: 0, scope });
+  const loadKey = JSON.stringify([filters, linkedId, refresh, scope]);
+  // A specific request, a selected client, or a later page always reads live data.
+  const cacheBrowse = Boolean(scope) && !linkedId && !filters.offset && filters.status === 'open';
+  const cached = cacheBrowse ? readPanelList('/opportunities', scope, filterKey) : null;
+  const result = resultState.key === loadKey ? resultState
+    : cached ? opportunityResult(cached, loadKey, filterKey)
+    : resultState.filterKey === filterKey ? { ...resultState, loading: true, error: null }
+    : initialResult;
   const tab = TABS.find((item) => item.value === filters.status);
   const selected = linkedId ? result.items.find((item) => String(item.id) === linkedId) || null
     : selectedId === null ? null : result.items.find((item) => item.id === selectedId) || result.items[0] || null;
@@ -174,21 +192,31 @@ export default function Opportunities() {
   useEffect(() => {
     const controller = new AbortController();
     const [city, state] = filters.region.split('|');
-    setResult((current) => ({ ...current, loading: true, error: null, items: current.filterKey === filterKey ? current.items : [] }));
-    api.get('/opportunities', { signal: controller.signal, params: linkedId
+    const params = linkedId
       ? { status: 'all', request_id: linkedId, limit: 1 }
-      : { status: filters.status, q: filters.q, city, state, place: filters.place, photos: filters.photos ? 'true' : '', sort: filters.sort, offset: filters.offset, limit: 12 } })
-      .then(({ data }) => {
+      : { status: filters.status, q: filters.q, city, state, place: filters.place, photos: filters.photos ? 'true' : '', sort: filters.sort, offset: filters.offset, limit: 12 };
+    const force = lastRefresh.current !== refresh;
+    lastRefresh.current = refresh;
+    const previous = cacheBrowse ? readPanelList('/opportunities', scope, filterKey) : null;
+    const request = cacheBrowse
+      ? loadPanelResource('/opportunities', scope, () => api.get('/opportunities', { params }),
+        { variant: filterKey, freshMs: 10_000, force })
+      : api.get('/opportunities', { signal: controller.signal, params }).then(({ data }) => data);
+    request
+      .then((data) => {
         if (controller.signal.aborted) return;
-        setResult((current) => ({ key: loadKey, filterKey, items: !linkedId && filters.offset ? mergeOpportunityPage(current.items, data.opportunities || []) : data.opportunities || [], stats: data.stats || {}, regions: data.regions || [], total: data.pagination?.total ?? data.opportunities?.length ?? 0, hasMore: Boolean(data.pagination?.has_more), eligibility: data.eligibility || {}, loading: false, error: null }));
+        setResult((current) => opportunityResult(data, loadKey, filterKey, !linkedId && filters.offset ? current.items : null));
       })
       .catch((error) => {
         if (controller.signal.aborted) return;
         const code = error.response?.data?.code;
-        setResult((current) => ({ ...current, key: loadKey, loading: false, error: { code, message: error.response?.data?.error || 'Não foi possível carregar os pedidos. Tente novamente.' } }));
+        const message = error.response?.data?.error || 'Não foi possível carregar os pedidos. Tente novamente.';
+        setResult(previous && !isPanelAccessError(error)
+          ? { ...opportunityResult(previous, loadKey, filterKey), refreshError: message }
+          : { ...initialResult, key: loadKey, filterKey, loading: false, error: { code, message } });
       });
     return () => controller.abort();
-  }, [filters, linkedId, refresh, loadKey, filterKey]);
+  }, [filters, linkedId, refresh, loadKey, filterKey, cacheBrowse, scope]);
   useEffect(() => {
     if (showDetail) detailTitle.current?.focus();
     else lastCard.current?.focus();
@@ -268,6 +296,7 @@ export default function Opportunities() {
         : result.eligibility.message ? <div className="opp-readiness"><p>{result.eligibility.message}</p><Link to={result.eligibility.requirement_code === 'FREE_INTEREST_LIMIT' ? '/subscription' : '/profile'}>{result.eligibility.requirement_code === 'FREE_INTEREST_LIMIT' ? planLinkLabel('Conhecer o Pro') : 'Revisar perfil'}</Link></div> : null}
       </>}
       <section role={linkedId ? undefined : 'tabpanel'} id="opp-results" aria-label={linkedId ? 'Pedido da notificação' : undefined} aria-labelledby={linkedId ? undefined : 'opp-tab-' + filters.status} className="opp-results" aria-busy={result.loading}>
+        <PanelListNotice error={result.refreshError} onRetry={reload} />
         <div className="opp-browser-list">
           <div className="opp-list-heading"><h2>{linkedId ? 'Pedido da notificação' : tab.heading}{!result.loading && !linkedId ? <span> ({result.total})</span> : null}</h2>{!linkedId ? <select aria-label="Ordenar pedidos" value={filters.sort} onChange={(event) => changeFilter({ sort: event.target.value })}><option value="newest">Mais recentes</option><option value="nearest">Mais próximos</option><option value="oldest">Mais antigos</option></select> : null}</div>
           {result.error ? <EstadoErro

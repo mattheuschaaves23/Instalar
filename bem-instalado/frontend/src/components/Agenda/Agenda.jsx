@@ -6,6 +6,7 @@ import api from '../../services/api';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import { notifyPanelBadgeCountsChanged } from '../Layout/panelBadgeCounts';
 import { formatStatusLabel } from '../../utils/formatters';
+import { PanelListNotice, usePanelList } from '../../utils/usePanelList';
 import './Agenda.css';
 
 const weekLabels = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
@@ -209,40 +210,13 @@ function AppointmentDetails({ item, onClose, onUpdate, onDelete, onReschedule })
 
 export default function Agenda() {
   const confirm = useConfirm();
-  const [items, setItems] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState('');
-  const [reload, setReload] = useState(0);
+  const { data: items, setData: setItems, loading, error: loadError, refreshError, refresh: refreshAgenda } =
+    usePanelList('/schedules', 'Não foi possível carregar a agenda.');
   const [viewDate, setViewDate] = useState(() => startOfMonth(new Date()));
   const [selectedDate, setSelectedDate] = useState(() => cloneDate(new Date()));
   const [openItem, setOpenItem] = useState(null);
   const [saving, setSaving] = useState(false);
   const changeInProgress = useRef(false);
-
-  useEffect(() => {
-    const request = new AbortController();
-    const loadAgenda = async () => {
-      try {
-        const response = await api.get('/schedules', { signal: request.signal });
-        if (request.signal.aborted) return;
-        setItems(response.data);
-        setLoadError('');
-      } catch (error) {
-        if (request.signal.aborted) return;
-        setLoadError(error.response?.data?.error || 'Não foi possível carregar a agenda.');
-      } finally {
-        if (!request.signal.aborted) setLoading(false);
-      }
-    };
-    void loadAgenda();
-    return () => request.abort();
-  }, [reload]);
-
-  function refreshAgenda() {
-    setLoading(true);
-    setLoadError('');
-    setReload((current) => current + 1);
-  }
 
   async function reschedule(id, scheduleDate) {
     const { data } = await api.patch(`/schedules/${id}/date`, { schedule_date: scheduleDate });
@@ -362,6 +336,7 @@ export default function Agenda() {
             {!loading && !loadError && <p>{installationCount(installationTotal)}</p>}
           </div>
           {loading ? <EstadoCarregando embutido linhas={2}>Carregando compromissos…</EstadoCarregando> : null}
+          <PanelListNotice error={refreshError} onRetry={refreshAgenda} />
           {!loading && loadError && (
             <EstadoErro embutido onTentar={refreshAgenda}>{loadError}</EstadoErro>
           )}

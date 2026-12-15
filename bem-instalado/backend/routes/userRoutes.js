@@ -10,6 +10,7 @@ const { createRateLimiter } = require('../middleware/rateLimit');
 const profileUpload = require('../middleware/profileUpload');
 const pool = require('../config/database');
 const { getDashboardOverview } = require('../services/dashboardOverview');
+const markPanelListOwner = require('../middleware/markPanelListOwner');
 
 const router = express.Router();
 const requireInstaller = requireAccountType('installer');
@@ -32,7 +33,7 @@ const uploadSingleProfileAsset = (req, res, next) => {
 
 router.get('/profile', auth, controller.getProfile);
 router.get(linkContract.ownerPath.slice('/users'.length), auth, requireInstaller, getOwnClientLink);
-router.get('/pdf-branding', auth, requireInstaller, requireVerifiedEmail, controller.getPdfBranding);
+router.get('/pdf-branding', auth, requireInstaller, requireVerifiedEmail, markPanelListOwner, controller.getPdfBranding);
 router.post('/pdf-branding/preview', auth, requireInstaller, requireVerifiedEmail, pdfPreviewLimiter, controller.previewPdfBranding);
 router.get('/data-export', auth, controller.exportOwnData);
 router.delete('/account', auth, controller.deleteOwnAccount);
@@ -46,7 +47,7 @@ router.get('/dashboard-overview', auth, requireInstaller, requireVerifiedEmail, 
   }
 });
 router.get('/reviews/summary', auth, requireInstaller, requireVerifiedEmail, controller.getReviewsSummary);
-router.get('/reviews-dashboard', auth, requireInstaller, requireVerifiedEmail, controller.getReviewsDashboard);
+router.get('/reviews-dashboard', auth, requireInstaller, requireVerifiedEmail, markPanelListOwner, controller.getReviewsDashboard);
 router.put('/profile', auth, requireInstaller, requireVerifiedEmail, requireUgcTerms, controller.updateProfile);
 router.put('/pdf-branding', auth, requireInstaller, requireVerifiedEmail, controller.updatePdfBranding);
 router.get('/uploads/capabilities', auth, requireInstaller, requireVerifiedEmail, controller.getUploadCapabilities);

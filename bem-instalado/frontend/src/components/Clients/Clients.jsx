@@ -6,6 +6,7 @@ import api from '../../services/api';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import { useSubscription } from '../../contexts/SubscriptionContext';
 import { hidesPlans, planLinkLabel } from '../../utils/storePlanCopy';
+import { PanelListNotice, usePanelList } from '../../utils/usePanelList';
 import PaginationControls from '../Layout/PaginationControls';
 import ClientForm from './ClientForm';
 import './Clients.css';
@@ -154,8 +155,8 @@ export default function Clients() {
   const { pathname, search: routeSearch } = useLocation();
   const { isPro, planAccess, refreshSubscription } = useSubscription();
   const confirm = useConfirm();
-  const [response, setResponse] = useState({ clients: [], loading: true, error: '' });
-  const [reloadCount, setReloadCount] = useState(0);
+  const { data: clients, loading, error, refreshError, refresh: reload, setData: setClients } =
+    usePanelList('/clients', 'Não foi possível carregar os clientes.');
   const [currentPage, setCurrentPage] = useState(1);
   const [selectedFilter, setSelectedFilter] = useState('all');
   const [search, setSearch] = useState('');
@@ -168,24 +169,6 @@ export default function Clients() {
   const routeQuery = new URLSearchParams(routeSearch);
   const editFromRoute = routeQuery.get('editar');
 
-  useEffect(() => {
-    const request = new AbortController();
-    api.get('/clients', { signal: request.signal }).then(({ data }) => {
-      if (!request.signal.aborted) setResponse({ clients: data, loading: false, error: '' });
-    }).catch((error) => {
-      if (!request.signal.aborted) {
-        setResponse((current) => ({ ...current, loading: false, error: error.response?.data?.error || 'Não foi possível carregar os clientes.' }));
-      }
-    });
-    return () => request.abort();
-  }, [reloadCount]);
-
-  function reload() {
-    setResponse((current) => ({ ...current, loading: true, error: '' }));
-    setReloadCount((value) => value + 1);
-  }
-
-  const { clients, loading, error } = response;
   const linkedClient = /^[1-9]\d{0,9}$/.test(editFromRoute || '')
     ? clients.find((client) => String(client.id) === editFromRoute) : null;
   const { entries, cities, counts } = useMemo(() => {
@@ -244,7 +227,7 @@ export default function Clients() {
     setDeletingId(client.id);
     try {
       await api.delete(`/clients/${client.id}`);
-      setResponse((current) => ({ ...current, clients: current.clients.filter((other) => other.id !== client.id) }));
+      setClients((current) => current.filter((other) => other.id !== client.id));
       toast.success('Cliente removido.');
       void refreshSubscription().catch(() => null);
     } catch (failure) {
@@ -256,13 +239,9 @@ export default function Clients() {
 
   const handleClientSaved = (client) => {
     if (client?.id) {
-      setResponse((current) => {
-        const exists = current.clients.some((other) => Number(other.id) === Number(client.id));
-        const updated = exists
-          ? current.clients.map((other) => (Number(other.id) === Number(client.id) ? client : other))
-          : [client, ...current.clients];
-        return { ...current, clients: updated };
-      });
+      setClients((current) => current.some((other) => Number(other.id) === Number(client.id))
+        ? current.map((other) => (Number(other.id) === Number(client.id) ? client : other))
+        : [client, ...current]);
     } else reload();
     void refreshSubscription().catch(() => null);
   };
@@ -324,6 +303,7 @@ export default function Clients() {
           </div>
         </div>
 
+        <PanelListNotice error={refreshError} onRetry={reload} />
         <div className="clients-directory-list" aria-busy={loading}>
           <table className="clients-directory-table" aria-label="Clientes cadastrados" role="table">
             <thead role="rowgroup">

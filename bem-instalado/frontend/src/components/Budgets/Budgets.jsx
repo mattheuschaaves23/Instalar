@@ -17,6 +17,7 @@ import { hidesPlans, planLinkLabel } from '../../utils/storePlanCopy';
 import { exportErrorMessage, exportFile } from '../../utils/exportFile';
 import { openBudgetWhatsApp } from '../../utils/budgetWhatsApp';
 import { isNativeStoreApp } from '../../utils/nativePlatform';
+import { PanelListNotice, usePanelList } from '../../utils/usePanelList';
 import Icone from '../Layout/Icone';
 import './Budgets.css';
 import './Lista.css';
@@ -155,9 +156,8 @@ export default function Budgets() {
   const [params] = useSearchParams();
   const requestedBudget = params.get('orcamento');
   const initialQuery = /^[1-9]\d{0,9}$/.test(requestedBudget || '') ? '#' + requestedBudget : '';
-  const [budgets, setBudgets] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState('');
+  const { data: budgets, loading, error: loadError, refreshError, refresh: loadBudgets } =
+    usePanelList('/budgets', 'Não foi possível carregar orçamentos.');
   const [status, setStatus] = useState('all');
   const [query, setQuery] = useState(initialQuery);
   const [sort, setSort] = useState('newest');
@@ -170,22 +170,6 @@ export default function Budgets() {
   const [mutatingBudgetId, setMutatingBudgetId] = useState(null);
   const pdfExporting = useRef(false);
   const { isPro, planAccess } = useSubscription();
-
-  const loadBudgets = async () => {
-    try {
-      const response = await api.get('/budgets', { params: { include_drafts: true } });
-      setBudgets(response.data);
-      setLoadError('');
-    } catch (error) {
-      setLoadError(error.response?.data?.error || 'Não foi possível carregar orçamentos.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    loadBudgets();
-  }, []);
 
   useEffect(() => {
     if (initialQuery) {
@@ -436,6 +420,7 @@ export default function Budgets() {
           </div>
         ))}>Carregando orçamentos…</EstadoCarregando>
       ) : null}
+      <PanelListNotice error={refreshError} onRetry={loadBudgets} />
       {loadError ? (
         <EstadoErro onTentar={loadBudgets}>{loadError}</EstadoErro>
       ) : null}
