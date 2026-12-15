@@ -60,6 +60,19 @@ function buildRouteLinks(routeQuery) {
 exports.getSchedules = async (req, res) => {
   try {
     const params = [req.userId];
+    if (req.query.summary === '1') {
+      const { rows } = await pool.query(`
+        SELECT (
+          (SELECT COUNT(*) FROM schedules s JOIN clients c ON c.id = s.client_id
+           WHERE s.user_id = $1 AND COALESCE(LOWER(s.status), '') NOT IN ('completed', 'canceled', 'cancelled'))
+          +
+          (SELECT COUNT(*) FROM service_bookings sb JOIN service_requests sr ON sr.id = sb.service_request_id
+           WHERE sb.installer_id = $1 AND COALESCE(LOWER(sb.status), '') NOT IN ('completed', 'canceled', 'cancelled'))
+        )::int AS active_count
+      `, params);
+      return res.set('Cache-Control', 'private, no-store').json({ active_count: Number(rows[0]?.active_count ?? 0) });
+    }
+
     let query = `
       SELECT
         s.*,
@@ -87,7 +100,6 @@ exports.getSchedules = async (req, res) => {
 
     query += ' ORDER BY s.date ASC';
 
-    const { rows } = await pool.query(query, params);
     const bookingParams = [req.userId];
     let bookingQuery = `
       SELECT
@@ -115,7 +127,10 @@ exports.getSchedules = async (req, res) => {
     }
 
     bookingQuery += ' ORDER BY sb.scheduled_start ASC';
-    const bookingResult = await pool.query(bookingQuery, bookingParams);
+    const [{ rows }, bookingResult] = await Promise.all([
+      pool.query(query, params),
+      pool.query(bookingQuery, bookingParams),
+    ]);
 
     const legacySchedules = rows.map((row) => {
       const destination = buildDestination(row);

@@ -7,6 +7,12 @@ import { useSubscription } from '../../contexts/SubscriptionContext';
 import { PANEL_BADGE_REFRESH_EVENT } from '../Layout/panelBadgeCounts';
 import Dashboard from './Dashboard';
 
+const { session } = vi.hoisted(() => ({ session: { version: 0 } }));
+vi.mock('../../utils/safeStorage', async (original) => ({
+  ...await original(),
+  getAuthSessionVersion: () => session.version,
+}));
+
 vi.mock('../../services/api', () => ({ default: { get: vi.fn() } }));
 vi.mock('../../contexts/AuthContext', () => ({
   useAuth: () => ({ user: { id: 71, name: 'Instalador Teste', account_type: 'installer' } }),
@@ -23,6 +29,7 @@ let ads;
 
 beforeEach(() => {
   vi.resetAllMocks();
+  session.version += 1;
   vi.mocked(useSubscription).mockReturnValue({ isPro: true });
   response = { month: '2026-11', months: [october, november], upcoming };
   offline = false;
@@ -140,4 +147,31 @@ it('mantém os gráficos como recurso Pro', async () => {
   expect(await metrics().findByText('2 de 4')).toBeTruthy();
   expect(screen.queryByRole('img', { name: /Valores aprovados por mês/ })).toBeNull();
   expect(screen.getByRole('link', { name: 'Ver plano Pro' }).getAttribute('href')).toBe('/subscription');
+});
+
+it('mostra os indicadores da última visita na hora e atualiza sem esconder os valores', async () => {
+  response = { ...response, owner_id: 71 };
+  const first = open();
+  expect(await metrics().findByText('2 de 4')).toBeTruthy();
+  first.unmount();
+
+  let finish;
+  api.get.mockImplementation((path) => {
+    if (path === '/users/dashboard-overview') {
+      return new Promise((resolve) => { finish = resolve; });
+    }
+    return Promise.resolve({ data: {} });
+  });
+  open();
+  expect(metrics().getByText('2 de 4')).toBeTruthy();
+  expect(metrics().getByRole('status', { name: 'Atualizando os indicadores' })).toBeTruthy();
+  finish({ data: { ...response, months: [{ ...november, approved: 3, pending: 0 }] } });
+  expect(await metrics().findByText('3 de 4')).toBeTruthy();
+});
+
+it('não mostra indicadores recebidos para outra conta', async () => {
+  response = { ...response, owner_id: 19 };
+  open();
+  expect(await screen.findByText('Não foi possível carregar os indicadores e a agenda.')).toBeTruthy();
+  expect(metrics().queryByText('2 de 4')).toBeNull();
 });

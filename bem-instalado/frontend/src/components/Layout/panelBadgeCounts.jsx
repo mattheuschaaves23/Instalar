@@ -55,8 +55,8 @@ export function usePanelBadgeCounts() {
     }
 
     try {
-      const response = await api.get('/schedules');
-      setAgenda(countActiveSchedules(response.data));
+      const response = await api.get('/schedules', { params: { summary: '1' } });
+      setAgenda(Number.isInteger(response.data?.active_count) ? response.data.active_count : countActiveSchedules(response.data));
     } catch (_error) {
       setAgenda(0);
     }
@@ -83,7 +83,7 @@ export function usePanelBadgeCounts() {
     }
 
     try {
-      const response = await api.get('/opportunities', { params: { status: 'open', limit: 100 } });
+      const response = await api.get('/opportunities', { params: { status: 'open', limit: 1 } });
       setOpportunities(Number(response.data?.stats?.open || response.data?.opportunities?.length || 0));
     } catch (_error) {
       setOpportunities(0);

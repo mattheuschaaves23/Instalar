@@ -40,7 +40,7 @@ router.get('/dashboard', auth, requireInstaller, requireVerifiedEmail, controlle
 router.get('/dashboard-overview', auth, requireInstaller, requireVerifiedEmail, async (req, res) => {
   try {
     const overview = await getDashboardOverview(pool, req.userId);
-    return res.set('Cache-Control', 'private, no-store').json(overview);
+    return res.set('Cache-Control', 'private, no-store').json({ ...overview, owner_id: req.userId });
   } catch (_error) {
     return res.status(500).json({ error: 'Não foi possível atualizar o resumo do painel.' });
   }

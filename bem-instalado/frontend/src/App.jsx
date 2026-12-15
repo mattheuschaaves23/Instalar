@@ -105,7 +105,7 @@ export function InstallerAppGuard({ children }) {
 
 export default function App() {
   return (
-    <BrowserRouter>
+    <BrowserRouter useTransitions={false}>
       <RoutePrefetch />
       <NativeOAuthBridge />
       <InstallerAppGuard>
