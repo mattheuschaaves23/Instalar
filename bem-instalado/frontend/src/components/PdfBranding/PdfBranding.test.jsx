@@ -48,14 +48,27 @@ it('atualiza a prévia e salva apenas opções da aparência', async () => {
 it('deixa o plano gratuito testar a aparência sem poder aplicar aos orçamentos', async () => {
   subscription.isPro = false;
   await open();
-  expect(screen.getByRole('radio', { name: 'Gratuito' }).checked).toBe(true);
-  expect(screen.getByText('Gerado com InstalarPro')).toBeTruthy();
-  expect(screen.queryByLabelText('Nome da marca')).toBeNull();
+  expect(screen.getAllByRole('radio').map(radio => radio.value)).toEqual(['studio', 'classic', 'compact']);
+  expect(screen.getByRole('radio', { name: 'Estúdio' }).checked).toBe(true);
+  expect(screen.queryByRole('radio', { name: /gratuito|básico/i })).toBeNull();
   fireEvent.click(screen.getByRole('radio', { name: 'Técnico' }));
   expect(screen.getByRole('article').getAttribute('data-template')).toBe('compact');
   expect(screen.getByRole('button', { name: 'Salvar modelo' }).disabled).toBe(true);
   expect(screen.getByRole('button', { name: 'Baixar PDF de teste' }).disabled).toBe(false);
   expect(api.put).not.toHaveBeenCalled();
+});
+
+it('abre preferências do modelo antigo no Estúdio sem salvar automaticamente', async () => {
+  api.get.mockResolvedValue({ data: { branding: { template: 'basic', brand_name: 'Minha marca' } } });
+  await open();
+  expect(screen.getByRole('radio', { name: 'Estúdio' }).checked).toBe(true);
+  expect(screen.getByRole('article').getAttribute('data-template')).toBe('studio');
+  expect(screen.getByLabelText('Nome da marca').value).toBe('Minha marca');
+  expect(api.put).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button', { name: 'Salvar modelo' }));
+  await waitFor(() => expect(api.put).toHaveBeenCalledWith('/users/pdf-branding', expect.objectContaining({
+    template: 'studio', brand_name: 'Minha marca',
+  })));
 });
 
 it('usa estruturas distintas e permite ocultar valores individuais sem retirar o total', async () => {

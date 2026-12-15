@@ -84,7 +84,7 @@
 .quote-studio-editable section > p, .quote-studio-preview-top p {
   margin-top: 4px; font-size: .81rem; color: var(--studio-muted);
 }
-.quote-studio-templates { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; margin-top: 12px; }
+.quote-studio-templates { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; margin-top: 12px; }
 .quote-studio-templates label {
   position: relative;
   display: grid;

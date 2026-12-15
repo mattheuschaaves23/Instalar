@@ -41,13 +41,29 @@ describe('paleta da marca', () => {
   });
   it('mantém as cores da vitrine próprias e com contraste de leitura', () => {
     const css = read('src/components/Public/ClientLanding.css');
-    const block = css.match(/html:root body \.vt-pagina \{([^}]+)\}/)?.[1] || '';
-    const token = (name) => block.match(new RegExp(`--rd-${name}:\\s*#([0-9a-f]{6});`, 'i'))?.[1];
-    expect(token('bg')).toBe('080808');
-    expect(token('accent')).toBe('c9a254');
+    const block = css.match(/\.lp6-page \{([^}]+)\}/)?.[1] || '';
+    const token = (name) => block.match(new RegExp(`--lp6-${name}:\\s*#([0-9a-f]{6});`, 'i'))?.[1];
+    expect(token('black')).toBe('050505');
+    expect(token('gold')).toBe('cda349');
     const luminance = (name) => relativeLuminance(token(name).match(/../g).map((part) => parseInt(part, 16)));
-    expect((luminance('text') + .05) / (luminance('bg') + .05)).toBeGreaterThan(4.5);
-    expect((luminance('accent') + .05) / (luminance('on-accent') + .05)).toBeGreaterThan(4.5);
+    expect((luminance('text') + .05) / (luminance('black') + .05)).toBeGreaterThan(4.5);
+    expect((luminance('gold') + .05) / (luminance('black') + .05)).toBeGreaterThan(4.5);
+  });
+
+  it('desenha as quatro bordas do checkbox com contraste no claro e no escuro', () => {
+    const css = read('src/index.css');
+    const checkbox = css.match(/^input\[type='checkbox'\] \{([^}]+)\}/m)?.[1] ?? '';
+    const color = (value) => relativeLuminance(value.match(/../g).map((pair) => parseInt(pair, 16)));
+    const contrast = (a, b) => (Math.max(color(a), color(b)) + .05) / (Math.min(color(a), color(b)) + .05);
+    const lightBorder = checkbox.match(/border: 1px solid var\(--dark-ui-control, #([\da-f]{6})\);/i)?.[1];
+    const lightFill = checkbox.match(/background-color: var\(--dark-ui-surface, #([\da-f]{6})\);/i)?.[1];
+    const darkBorder = css.match(/--dark-ui-control: #([\da-f]{6});/i)?.[1];
+    const darkFill = css.match(/--dark-ui-surface: #([\da-f]{6});/i)?.[1];
+    expect(checkbox).toMatch(/appearance: none;/);
+    expect(checkbox).not.toMatch(/border-(?:top|right|bottom|left):/);
+    expect(contrast(lightBorder, lightFill)).toBeGreaterThanOrEqual(3);
+    expect(contrast(darkBorder, darkFill)).toBeGreaterThanOrEqual(3);
+    expect(css).toMatch(/@media \(forced-colors: active\) \{\s*input\[type='checkbox'\][^{]+\{\s*appearance: auto;/);
   });
 
   it('enxerga o trio RGB solto de variavel (--site-accent-rgb: 49, 151, 170;), que pintava menu e barra inferior de azul', () => {

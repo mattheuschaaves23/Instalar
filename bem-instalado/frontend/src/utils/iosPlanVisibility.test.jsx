@@ -186,11 +186,10 @@ describe('iPhone, conta Grátis: nenhuma tela fala de plano nem leva à tela de 
     expect(visible(markup)).not.toContain('Tenho interesse');
   });
 
-  it('PDF: só o modelo básico, sem os modelos do Pro para experimentar nem botão de salvar', () => {
+  it('PDF: aponta para os orçamentos, sem expor modelos ou botão de salvar', () => {
     const text = visible(staticMarkup(<PdfBranding />));
-    expect(text).toContain('Básico');
-    for (const model of ['Estúdio', 'Clássico', 'Técnico']) expect(text).not.toContain(model);
-    expect(text).not.toContain('quatro formas');
+    expect(text).toContain('Ver orçamentos');
+    for (const model of ['Básico', 'Gratuito', 'Estúdio', 'Clássico', 'Técnico']) expect(text).not.toContain(model);
     expect(text).not.toContain('Salvar modelo');
   });
 
@@ -293,9 +292,10 @@ describe('iPhone, conta Pro: os recursos continuam funcionando, sem a palavra Pr
     expectNoPlan(markup, 'link para clientes (Pro)');
   });
 
-  it('PDF com os quatro modelos e o botão de salvar, sem selo Pro', () => {
+  it('PDF com os três modelos e o botão de salvar, sem selo Pro', () => {
     const markup = staticMarkup(<PdfBranding />);
-    for (const model of ['Básico', 'Estúdio', 'Clássico', 'Técnico', 'Salvar modelo']) expect(visible(markup)).toContain(model);
+    for (const model of ['Estúdio', 'Clássico', 'Técnico', 'Salvar modelo']) expect(visible(markup)).toContain(model);
+    expect(visible(markup)).not.toContain('Básico');
     expectNoPlan(markup, 'PDF (Pro)');
   });
 
@@ -405,10 +405,10 @@ describe.each(['android', 'web'])('%s, conta Grátis: plano continua visível co
 
   it('PDF com os modelos Pro para experimentar e o selo Pro', () => {
     const text = visible(staticMarkup(<PdfBranding />));
-    expect(text).toContain('Gratuito');
+    expect(text).not.toContain('Gratuito');
     expect(text).toContain('Estúdio Pro');
-    expect(text).toContain('escolha um modelo Pro');
-    expect(text).toContain('Compare as quatro formas');
+    expect(text).toContain('Experimente os três modelos');
+    expect(text).toContain('Compare as três formas');
     expect(text).toContain('Salvar modelo');
   });
 

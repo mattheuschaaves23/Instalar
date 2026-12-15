@@ -32,7 +32,7 @@ const INVENTORY = {
   'components/Dashboard/Dashboard.jsx': ['iphone', 5],
   'components/Layout/InstallerPanelShell.jsx': ['iphone', 2],
   'components/Opportunities/Opportunities.jsx': ['iphone', 5],
-  'components/PdfBranding/PdfBranding.jsx': ['iphone', 8],
+  'components/PdfBranding/PdfBranding.jsx': ['iphone', 5],
   'components/Profile/ClientProfileLink.jsx': ['iphone', 3],
   'components/Profile/ProfileEditor.jsx': ['iphone', 4],
   'components/Profile/ProfileSocialMedia.jsx': ['iphone', 1],

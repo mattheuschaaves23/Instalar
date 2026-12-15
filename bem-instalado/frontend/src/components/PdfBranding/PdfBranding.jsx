@@ -12,6 +12,11 @@ import './PdfBranding.css';
 import { EstadoCarregando } from '../Layout/Estado';
 
 const { defaults, basic, templates, accentOptions, appearanceOptions, limits, validityOptions, defaultScope, defaultProductScope, sample, productsSample } = pdfDesign;
+// Keep the basic layout available to existing budget downloads, not as an editor option.
+const editorTemplates = templates.filter(item => item.id !== basic.template);
+const editableBranding = values => editorTemplates.some(item => item.id === values.template)
+  ? values
+  : { ...values, template: defaults.template };
 const CURRENCY = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 const NUMBER = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const DATE = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeZone: 'America/Sao_Paulo' });
@@ -54,8 +59,7 @@ function Preview({ form, owner, sample }) {
   const studio = template === 'studio';
   const classic = template === 'classic';
   const technical = template === 'compact';
-  const free = template === 'basic';
-  const brand = free ? 'InstalarPro' : brand_name.trim() || owner.business_name || owner.name || 'Sua marca';
+  const brand = brand_name.trim() || owner.business_name || owner.name || 'Sua marca';
   const accent = validHex(accent_color) ? accent_color : defaults.accent_color;
   const paper = paper_tone === 'tinted' ? tint(accent, 0.035) : classic && paper_tone === 'auto' ? '#FCF9F3' : '#FFFFFF';
   const validUntil = new Date(sample.budget.created_at);
@@ -72,7 +76,7 @@ function Preview({ form, owner, sample }) {
 
   return (
     <article className="quote-paper" data-template={template} data-pattern={show_pattern} data-density={density} data-font={heading_font} aria-label="Prévia ilustrativa do orçamento"
-      style={{ '--paper-accent': accent, '--paper-accent-ink': accentInk(accent), '--paper-tint': free ? '#F1F3F5' : tint(accent, 0.09), '--paper-background': paper }}>
+      style={{ '--paper-accent': accent, '--paper-accent-ink': accentInk(accent), '--paper-tint': tint(accent, 0.09), '--paper-background': paper }}>
       <header className="quote-paper-head">
         <div className="quote-paper-brand">
           <div>{logo && <img src={logo} alt="" />}<strong>{brand}</strong></div>
@@ -136,7 +140,7 @@ function Preview({ form, owner, sample }) {
         {closing_text.trim() && <PaperMessage title="Mensagem final">{closing_text}</PaperMessage>}
         {show_signature && <div className="quote-paper-signature"><span>Assinatura do cliente</span><span>Assinatura do instalador</span></div>}
       </div>
-      <footer className="quote-paper-footer"><span>{free ? 'Gerado com InstalarPro' : footer_text.trim() || `${brand} / ${number}`}</span>{show_contact && owner.phone && <span>{owner.phone}</span>}<span>1 / 1</span></footer>
+      <footer className="quote-paper-footer"><span>{footer_text.trim() || `${brand} / ${number}`}</span>{show_contact && owner.phone && <span>{owner.phone}</span>}<span>1 / 1</span></footer>
     </article>
   );
 }
@@ -160,6 +164,8 @@ function EditorField({ field, label, form, update, placeholder, multiline = fals
 
 export default function PdfBranding() {
   const { isPro, loading: planLoading } = useSubscription();
+  const ios = hidesPlans();
+  const studioAllowed = !ios || isPro;
   const [form, setForm] = useState(defaults);
   const [saved, setSaved] = useState(defaults);
   const [owner, setOwner] = useState({});
@@ -171,16 +177,17 @@ export default function PdfBranding() {
   const [exportError, setExportError] = useState('');
   const [saveError, setSaveError] = useState('');
   const [mobileView, setMobileView] = useState('edit');
-  const [freePreview, setFreePreview] = useState(null);
+  const [previewTemplate, setPreviewTemplate] = useState(defaults.template);
   const [sampleType, setSampleType] = useState('environments');
 
   useEffect(() => {
+    if (!studioAllowed) return undefined;
     let active = true;
     api.get('/users/pdf-branding')
       .then(({ data }) => {
         if (!active) return;
         const values = { ...defaults, ...data?.branding };
-        setForm(values);
+        setForm(editableBranding(values));
         setSaved(values);
         setOwner(data?.profile || {});
       })
@@ -189,20 +196,15 @@ export default function PdfBranding() {
       })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [retry]);
+  }, [retry, studioAllowed]);
 
-  const template = isPro ? form.template : freePreview || basic.template;
-  const free = template === basic.template;
-  // iPhone: quem e Gratis ve so o modelo basico; ninguem ve a marca "Pro" nem o nome "Gratuito".
-  const ios = hidesPlans();
-  const visibleTemplates = ios && !isPro ? templates.filter(item => item.id === basic.template) : templates;
-  const templateLabel = item => (ios && item.id === basic.template ? 'Básico' : item.label);
-  const preview = free ? { ...defaults, ...basic } : { ...form, template };
+  const template = isPro ? form.template : previewTemplate;
+  const preview = { ...form, template };
   const previewSample = sampleType === 'products'
     ? { ...sample, budget: { ...sample.budget, ...productsSample }, environments: [] }
     : sample;
   const color = validHex(form.accent_color) ? form.accent_color.toUpperCase() : null;
-  const ready = !loading && !planLoading && !loadError && (free || Boolean(color));
+  const ready = !loading && !planLoading && !loadError && Boolean(color);
   const dirty = Object.keys(defaults).some(field => form[field] !== saved[field]);
   function update(field, value) {
     setForm(current => ({ ...current, [field]: value }));
@@ -212,14 +214,9 @@ export default function PdfBranding() {
 
   function selectModel(id) {
     if (isPro) {
-      setFreePreview(null);
-      setForm(current => ({
-        ...current, template: id,
-        // Keep unfinished edits when changing layout, but never save an incomplete hex.
-        accent_color: id === basic.template && !validHex(current.accent_color) ? saved.accent_color : current.accent_color,
-      }));
+      setForm(current => ({ ...current, template: id }));
     } else {
-      setFreePreview(id);
+      setPreviewTemplate(id);
     }
     setSaveError('');
     setExportError('');
@@ -233,7 +230,7 @@ export default function PdfBranding() {
     try {
       const { data } = await api.put('/users/pdf-branding', form);
       const values = { ...defaults, ...data?.branding };
-      setForm(values);
+      setForm(editableBranding(values));
       setSaved(values);
       toast.success('Preferências do PDF salvas.');
     } catch (error) {
@@ -260,6 +257,17 @@ export default function PdfBranding() {
     }
   }
 
+  if (!studioAllowed) {
+    return (
+      <div className="quote-studio">
+        <header className="quote-studio-top">
+          <div><h1>PDF profissional</h1><p>Baixe os PDFs diretamente na lista de orçamentos.</p></div>
+          <Link to="/budgets" className="quote-studio-button"><Icon name="file" /> Ver orçamentos</Link>
+        </header>
+      </div>
+    );
+  }
+
   return (
     <div className="quote-studio" data-mobile-view={mobileView} data-pro={isPro ? 'sim' : 'nao'}>
       <header className="quote-studio-top">
@@ -270,9 +278,7 @@ export default function PdfBranding() {
         <button type="button" onClick={() => { setLoadError(''); setLoading(true); setRetry(current => current + 1); }}>Tentar novamente</button>
       </div>}
       {!isPro && !planLoading && !ios && <div className="quote-studio-notice">
-        <span>{isNativeStoreApp()
-          ? 'Seus orçamentos usam o modelo Gratuito. Os outros três modelos estão disponíveis para experimentar e baixar como exemplo.'
-          : 'Seus orçamentos usam o modelo Gratuito. Você pode experimentar os outros três e baixar exemplos antes de assinar.'}</span>
+        <span>Experimente os três modelos e baixe exemplos. Para aplicá-los aos seus orçamentos, é necessário ter o Pro.</span>
         <Link to="/subscription">{planLinkLabel('Conhecer o Pro')}</Link>
       </div>}
       <div className="quote-studio-mobile-views" aria-label="Área de trabalho">
@@ -284,24 +290,18 @@ export default function PdfBranding() {
           <fieldset className="quote-studio-editable" disabled={loading || planLoading || Boolean(loadError) || saving}>
             <section>
               <h2>Modelo</h2>
-              <p>{ios && !isPro ? 'O modelo usado nos seus orçamentos.' : 'Compare as quatro formas de apresentar sua proposta.'}</p>
+              <p>Compare as três formas de apresentar sua proposta.</p>
               <div className="quote-studio-templates" role="radiogroup" aria-label="Modelo do PDF">
-                {visibleTemplates.map(item => (
+                {editorTemplates.map(item => (
                   <label key={item.id} data-selected={template === item.id} title={item.description}>
-                    <input type="radio" aria-label={templateLabel(item)} name="template" value={item.id} checked={template === item.id} onChange={() => selectModel(item.id)} />
+                    <input type="radio" aria-label={item.label} name="template" value={item.id} checked={template === item.id} onChange={() => selectModel(item.id)} />
                     <span className="quote-template-icon" data-template={item.id} aria-hidden="true"><i /><i /><i /><i /></span>
-                    <span className="quote-template-label">{templateLabel(item)}{item.id !== 'basic' && !ios && <small>Pro</small>}</span>
+                    <span className="quote-template-label">{item.label}{!ios && <small>Pro</small>}</span>
                   </label>
                 ))}
               </div>
-              <p className="quote-studio-template-note">{templates.find(item => item.id === template)?.description}</p>
+              <p className="quote-studio-template-note">{editorTemplates.find(item => item.id === template)?.description}</p>
             </section>
-            {free ? <section className="quote-studio-basic-info">
-              <h2>Pronto para usar</h2>
-              <p>{ios
-                ? `O modelo Básico já vem com os dados do orçamento, do cliente e do instalador.${isPro ? ' Para mudar a identidade e o conteúdo visível, escolha outro modelo.' : ''}`
-                : 'O modelo Gratuito já vem com os dados do orçamento, do cliente e do instalador. Para mudar a identidade e o conteúdo visível, escolha um modelo Pro.'}</p>
-            </section> : <>
             <section>
               <h2>Identidade</h2>
               <div className="quote-studio-fields">
@@ -367,13 +367,12 @@ export default function PdfBranding() {
                 ))}
               </div>
             </details>
-            </>}
           </fieldset>
           <footer className="quote-studio-save">
-            <span aria-live="polite">{loading ? 'Carregando…' : loadError ? 'Preferências indisponíveis' : !isPro ? (free ? 'Modelo usado nos seus orçamentos' : ios ? 'Prévia do modelo' : 'Prévia de um modelo Pro') : dirty ? 'Alterações não salvas' : 'Aplica aos próximos downloads'}</span>
-            {ios && !isPro ? null : <button className="quote-studio-button quote-studio-primary" disabled={!ready || !isPro || !dirty || saving || planLoading} type="submit">
+            <span aria-live="polite">{loading ? 'Carregando…' : loadError ? 'Preferências indisponíveis' : !isPro ? 'Apenas prévia' : dirty ? 'Alterações não salvas' : 'Aplica aos próximos downloads'}</span>
+            <button className="quote-studio-button quote-studio-primary" disabled={!ready || !isPro || !dirty || saving || planLoading} type="submit">
               {saving ? 'Salvando…' : 'Salvar modelo'}
-            </button>}
+            </button>
             {saveError && <small className="quote-studio-error" role="alert">{saveError}</small>}
           </footer>
         </form>
