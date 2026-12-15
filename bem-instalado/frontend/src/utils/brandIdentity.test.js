@@ -50,6 +50,22 @@ describe('paleta da marca', () => {
     expect((luminance('gold') + .05) / (luminance('black') + .05)).toBeGreaterThan(4.5);
   });
 
+  it('desenha as quatro bordas do checkbox com contraste no claro e no escuro', () => {
+    const css = read('src/index.css');
+    const checkbox = css.match(/^input\[type='checkbox'\] \{([^}]+)\}/m)?.[1] ?? '';
+    const color = (value) => relativeLuminance(value.match(/../g).map((pair) => parseInt(pair, 16)));
+    const contrast = (a, b) => (Math.max(color(a), color(b)) + .05) / (Math.min(color(a), color(b)) + .05);
+    const lightBorder = checkbox.match(/border: 1px solid var\(--dark-ui-control, #([\da-f]{6})\);/i)?.[1];
+    const lightFill = checkbox.match(/background-color: var\(--dark-ui-surface, #([\da-f]{6})\);/i)?.[1];
+    const darkBorder = css.match(/--dark-ui-control: #([\da-f]{6});/i)?.[1];
+    const darkFill = css.match(/--dark-ui-surface: #([\da-f]{6});/i)?.[1];
+    expect(checkbox).toMatch(/appearance: none;/);
+    expect(checkbox).not.toMatch(/border-(?:top|right|bottom|left):/);
+    expect(contrast(lightBorder, lightFill)).toBeGreaterThanOrEqual(3);
+    expect(contrast(darkBorder, darkFill)).toBeGreaterThanOrEqual(3);
+    expect(css).toMatch(/@media \(forced-colors: active\) \{\s*input\[type='checkbox'\][^{]+\{\s*appearance: auto;/);
+  });
+
   it('enxerga o trio RGB solto de variavel (--site-accent-rgb: 49, 151, 170;), que pintava menu e barra inferior de azul', () => {
     const css = '.x {\n  --site-accent-rgb: 49, 151, 170;\n  --site-panel-rgb: 255, 255, 255;\n}';
     expect(findBluishColors(css).map((item) => item.color)).toEqual(['--site-accent-rgb: 49, 151, 170;']);

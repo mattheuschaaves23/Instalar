@@ -83,7 +83,7 @@
 .quote-client-cep-status { color: var(--quote-muted); font-size: 0.85rem; }
 .quote-client-cep-status[data-error='true'] { color: var(--quote-danger); }
 .quote-client-check { display: flex; gap: 0.7rem; align-items: center; min-height: 1.75rem; width: fit-content; color: var(--quote-muted); font-size: clamp(0.9rem, 1.28vw, 1.2rem); cursor: pointer; }
-.quote-client-check input { appearance: auto; accent-color: var(--quote-btn); width: 1.1rem; height: 1.1rem; flex: none; }
+.quote-client-check input { width: 1.1rem; height: 1.1rem; flex: none; }
 .quote-client-cep-row { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(max-content, 0.9fr); gap: 0.65rem; width: min(100%, 25rem); }
 .quote-client-address-row { display: grid; grid-template-columns: 3fr minmax(4.8rem, 1fr); gap: 0.8rem; }
 .quote-client-quick-body { padding-block: 1.3rem; }
