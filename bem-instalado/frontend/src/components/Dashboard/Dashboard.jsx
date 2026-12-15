@@ -7,6 +7,7 @@ import { formatCurrency } from '../../utils/formatters';
 import { resolveDashboardAdMedia } from '../../utils/dashboardAdMedia';
 import { PANEL_BADGE_REFRESH_EVENT } from '../Layout/panelBadgeCounts';
 import { hidesPlans, planLinkLabel, visibleDashboardAds } from '../../utils/storePlanCopy';
+import { readDashboardOverview, requestDashboardOverview } from './dashboardOverviewResource';
 import Icone from '../Layout/Icone';
 import './Dashboard.css';
 import './Inicio.css';
@@ -54,10 +55,12 @@ function appointmentLabel(value) {
   return `${label}, ${clockFormatter.format(date)}`;
 }
 
-function useLiveOverview() {
-  const [overview, setOverview] = useState(null);
+function useLiveOverview(user) {
+  const { id, email_verified: emailVerified } = user || {};
+  const [overview, setOverview] = useState(() => readDashboardOverview(user));
   const [opportunities, setOpportunities] = useState(null);
   const [overviewFailed, setOverviewFailed] = useState(false);
+  const [overviewRefreshing, setOverviewRefreshing] = useState(false);
   const [opportunitiesFailed, setOpportunitiesFailed] = useState(false);
 
   useEffect(() => {
@@ -74,15 +77,16 @@ function useLiveOverview() {
       }
       running = true;
       lastRefresh = Date.now();
-      const overviewRequest = api.get('/users/dashboard-overview', { signal })
-        .then(({ data }) => {
-          if (!data?.month || !Array.isArray(data.months) || !Array.isArray(data.upcoming)) throw new Error('Invalid dashboard data');
+      setOverviewRefreshing(true);
+      const overviewRequest = requestDashboardOverview({ id, email_verified: emailVerified })
+        .then((data) => {
           if (!signal.aborted) {
             setOverview(data);
             setOverviewFailed(false);
           }
         })
-        .catch(() => { if (!signal.aborted) setOverviewFailed(true); });
+        .catch(() => { if (!signal.aborted) setOverviewFailed(true); })
+        .finally(() => { if (!signal.aborted) setOverviewRefreshing(false); });
       const opportunitiesRequest = api.get('/opportunities', { params: { status: 'open', limit: 1 }, signal })
         .then(({ data }) => {
           if (!Number.isInteger(data?.stats?.open) || !Number.isInteger(data?.stats?.selected)) throw new Error('Invalid opportunity counts');
@@ -115,9 +119,9 @@ function useLiveOverview() {
       document.removeEventListener('visibilitychange', refreshOnReturn);
       window.removeEventListener(PANEL_BADGE_REFRESH_EVENT, refreshOnChange);
     };
-  }, []);
+  }, [id, emailVerified]);
 
-  return { overview, opportunities, overviewFailed, opportunitiesFailed };
+  return { overview, opportunities, overviewFailed, overviewRefreshing, opportunitiesFailed };
 }
 
 function DashboardAds() {
@@ -278,9 +282,9 @@ function ProposalChart({ data }) {
   );
 }
 
-function DashboardContent({ primeiroNome }) {
+function DashboardContent({ primeiroNome, user }) {
   const { isPro, planAccess } = useSubscription();
-  const { overview, opportunities, overviewFailed, opportunitiesFailed } = useLiveOverview();
+  const { overview, opportunities, overviewFailed, overviewRefreshing, opportunitiesFailed } = useLiveOverview(user);
   const [monthChoice, setMonthChoice] = useState('');
   const [chartLength, setChartLength] = useState(6);
   const months = overview?.months ?? [];
@@ -395,6 +399,9 @@ function DashboardContent({ primeiroNome }) {
             <span className="tl-apoio">{receita.label}</span>
             <strong>{receita.value ?? '—'}</strong>
             <span className="tl-apoio">Soma dos orçamentos aprovados no mês, não dos pagamentos recebidos.</span>
+            {overview && overviewRefreshing ? (
+              <span aria-label="Atualizando os indicadores" className="tl-so-leitor" role="status">Atualizando os indicadores…</span>
+            ) : null}
           </div>
           <dl className="ini-numeros">
             {outros.map(({ label, value, tip }) => (
@@ -459,5 +466,5 @@ function DataBloco({ data }) {
 export default function Dashboard() {
   const { user } = useAuth();
   const primeiroNome = String(user?.name || '').trim().split(/\s+/)[0] || '';
-  return <DashboardContent key={user?.id ?? 'account'} primeiroNome={primeiroNome} />;
+  return <DashboardContent key={user?.id ?? 'account'} primeiroNome={primeiroNome} user={user} />;
 }

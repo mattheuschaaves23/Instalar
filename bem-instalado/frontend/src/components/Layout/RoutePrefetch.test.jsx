@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, render } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import RoutePrefetch from './RoutePrefetch';
@@ -29,7 +29,7 @@ beforeEach(() => {
   vi.stubGlobal('cancelIdleCallback', (id) => tasks.delete(id));
 });
 
-afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
+afterEach(() => { cleanup(); vi.useRealTimers(); vi.unstubAllGlobals(); });
 
 const open = (path) => render(<MemoryRouter initialEntries={[path]}><RoutePrefetch /></MemoryRouter>);
 const runNextIdle = async () => {
@@ -64,4 +64,46 @@ it('não adianta dados do painel em rota pública ou sem conta autorizada', () =
   open('/dashboard');
   expect(tasks.size).toBe(0);
   expect(warmDashboardOverview).not.toHaveBeenCalled();
+});
+
+it('não inicia downloads nem consultas especulativas com economia de dados ativa', () => {
+  const previous = Object.getOwnPropertyDescriptor(navigator, 'connection');
+  Object.defineProperty(navigator, 'connection', { configurable: true, value: { saveData: true, effectiveType: '4g' } });
+  try {
+    open('/dashboard');
+    expect(tasks.size).toBe(0);
+    expect(preloadRoute).not.toHaveBeenCalled();
+    expect(warmDashboardOverview).not.toHaveBeenCalled();
+  } finally {
+    if (previous) Object.defineProperty(navigator, 'connection', previous);
+    else delete navigator.connection;
+  }
+});
+
+it('adianta o destino indicado antes do clique e ignora downloads e links externos', () => {
+  render(<MemoryRouter initialEntries={['/agenda']}>
+    <RoutePrefetch />
+    <a href="/dashboard">Ir para o início</a>
+    <a download href="/products">Baixar</a>
+    <a href="https://example.test/products">Site externo</a>
+  </MemoryRouter>);
+  fireEvent.focusIn(screen.getByRole('link', { name: 'Ir para o início' }));
+  fireEvent.pointerOver(screen.getByRole('link', { name: 'Baixar' }));
+  fireEvent.pointerOver(screen.getByRole('link', { name: 'Site externo' }));
+  expect(preloadRoute.mock.calls).toEqual([['/agenda'], ['/dashboard']]);
+  expect(warmDashboardOverview).toHaveBeenCalledWith(installer);
+});
+
+it('tem uma fila espaçada sem requestIdleCallback e a cancela ao sair', async () => {
+  vi.useFakeTimers();
+  vi.stubGlobal('requestIdleCallback', undefined);
+  vi.stubGlobal('cancelIdleCallback', undefined);
+  const panel = open('/agenda');
+  await act(async () => { await vi.advanceTimersByTimeAsync(349); });
+  expect(preloadRoute.mock.calls).toEqual([['/agenda']]);
+  await act(async () => { await vi.advanceTimersByTimeAsync(1); });
+  expect(preloadRoute.mock.calls).toEqual([['/agenda'], ['/dashboard']]);
+  panel.unmount();
+  await act(async () => { await vi.advanceTimersByTimeAsync(2000); });
+  expect(preloadRoute.mock.calls).toEqual([['/agenda'], ['/dashboard']]);
 });
