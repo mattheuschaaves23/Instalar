@@ -1,0 +1,51 @@
+name: Validação isolada de iOS — PR 52
+
+on:
+  push:
+    branches: [codex/pr52-ios-validacao-intel]
+
+permissions:
+  contents: read
+
+jobs:
+  validate-ios-arm64:
+    runs-on: macos-26-intel
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: bem-instalado/frontend
+    steps:
+      - name: Baixar exatamente o código revisado no PR
+        uses: actions/checkout@v6
+        with:
+          ref: 15527f195508b5ae5d479db33e6caaf417f8cafa
+          persist-credentials: false
+      - name: Confirmar a revisão e o Xcode
+        run: |
+          test "$(git rev-parse HEAD)" = 15527f195508b5ae5d479db33e6caaf417f8cafa
+          xcodebuild -version
+      - name: Configurar Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22.22
+          cache: npm
+          cache-dependency-path: bem-instalado/frontend/package-lock.json
+      - name: Instalar dependências
+        run: npm ci
+      - name: Gerar aplicativo web dos instaladores
+        env:
+          REACT_APP_TURNSTILE_SITE_KEY: ${{ vars.REACT_APP_TURNSTILE_SITE_KEY }}
+        run: npm run build:ios:web
+      - name: Sincronizar projeto iOS
+        run: npx cap sync ios
+      - name: Compilar para o simulador ARM64 sem assinatura
+        working-directory: bem-instalado/frontend/ios/App
+        run: |
+          xcodebuild \
+            -project App.xcodeproj \
+            -scheme App \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -destination "generic/platform=iOS Simulator" \
+            ARCHS=arm64 ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO \
+            build
