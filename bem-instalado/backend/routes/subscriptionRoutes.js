@@ -3,6 +3,7 @@ const controller = require('../controllers/subscriptionController');
 const auth = require('../middleware/authMiddleware');
 const requireAccountType = require('../middleware/accountTypeMiddleware');
 const { createRateLimiter } = require('../middleware/rateLimit');
+const markPanelListOwner = require('../middleware/markPanelListOwner');
 const requireVerifiedEmail = require('../middleware/verifiedEmailMiddleware');
 
 const router = express.Router();
@@ -18,7 +19,7 @@ router.post('/webhooks/asaas-managed-trial', controller.receiveManagedTrialEvent
 router.use(auth);
 router.use(requireAccountType('installer'));
 router.use(requireVerifiedEmail);
-router.get('/', controller.getSubscription);
+router.get('/', markPanelListOwner, controller.getSubscription);
 router.get('/launch-status', paymentCreationLimiter, controller.getLaunchBillingStatus);
 router.post('/trial-checkout', paymentCreationLimiter, controller.createTrialCheckout);
 router.post('/managed-trial/refresh', paymentCreationLimiter, controller.refreshManagedTrial);

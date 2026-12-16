@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import api from '../../services/api';
 import { formatCurrency } from '../../utils/formatters';
-import './SubscriptionOfferPreview.css';
+import Icone from '../Layout/Icone';
 
 const DESTINATION_STATUS = {
   approved: 'Cadastro aprovado no Asaas. A carteira de destino ainda não foi conferida.',
@@ -107,63 +107,68 @@ export default function SubscriptionOfferPreview({
     }
   }
 
+  const statusSection = managedTrial && (managedTrial.state !== 'eligible' || checkout) ? (
+    <section className="tl-cartao pl-adesao" aria-label="Status da assinatura de teste">
+      <h2 className="tl-bloco-titulo">Status da assinatura de teste</h2>
+      <p role="status">{isProduction && managedTrial.state === 'paid'
+        ? 'Cobrança confirmada pelo Asaas.'
+        : TRIAL_STATUS[managedTrial.state] || TRIAL_STATUS.pending}</p>
+      {managedTrial.first_due_on ? <p>Primeiro vencimento: {managedTrial.first_due_on.split('-').reverse().join('/')}.</p> : null}
+      {checkoutUrl ? <a href={checkoutUrl} className="tl-botao tl-botao--primario">Continuar no Asaas</a> : null}
+      <button type="button" className="tl-botao" disabled={checkingTrial} onClick={refreshTrial}>
+        {checkingTrial ? 'Conferindo...' : 'Conferir status no Asaas'}
+      </button>
+      {canCancel && !isPro ? (
+        <button type="button" className="tl-botao" disabled={isCanceling} onClick={onCancel}>
+          {isCanceling ? 'Cancelando...' : 'Cancelar assinatura'}
+        </button>
+      ) : null}
+      {error && !offer.checkout_available ? <p role="alert">{error}</p> : null}
+    </section>
+  ) : null;
+
   return (
     <>
-      <header className="subscription-offer-header">
+      {isPro ? null : <>
+      <section className="tl-cartao pl-oferta">
         <div>
-          <h1>Assinatura</h1>
-          <p>Os mesmos recursos Pro, com pagamento mensal ou anual.</p>
-        </div>
-        <div className="subscription-offer-current">
-          <span>Seu acesso agora</span>
-          <strong>{isPro ? 'Pro ativo' : 'Grátis · plano atual'}</strong>
-          {canCancel && (isPro || managedTrial?.can_cancel) ? (
-            <button className="subscription-v3-secondary" type="button" disabled={isCanceling} onClick={onCancel}>
-              {isCanceling ? 'Cancelando...' : 'Cancelar assinatura'}
-            </button>
-          ) : null}
-        </div>
-      </header>
-
-      <div className="subscription-offer-trial">
-        <div>
-          <h2>{offer.trial_days} dias grátis</h2>
-          <p>
+          <h2 className="tl-bloco-titulo">{offer.trial_days} dias grátis</h2>
+          <p className="pl-descricao">
             O teste começa depois de cadastrar e validar um cartão de crédito no Asaas.
             A primeira cobrança só acontece depois dos {offer.trial_days} dias se você não cancelar.
           </p>
         </div>
-        <p className="subscription-offer-notice">
+        <p className="tl-apoio">
           {isProduction
             ? <><strong>Piloto de produção.</strong> {offer.checkout_available ? 'Use um cartão real. A assinatura poderá ser cobrada após o teste.' : 'Novas adesões estão pausadas para sua conta.'}</>
             : offer.checkout_available || managedTrial
             ? <><strong>Modo de teste.</strong> Use somente o cartão fictício do Asaas. Não é feita cobrança real.</>
             : <><strong>Novos planos em preparação.</strong> A contratação ainda não está disponível.</>}
         </p>
-      </div>
+      </section>
 
-      <section className="subscription-offer-options" aria-label="Opções de assinatura Pro">
-        <article className="subscription-offer-card">
-          <h2>Pro mensal</h2>
-          <p className="subscription-offer-price">
+      <section className="pl-planos" aria-label="Opções de assinatura Pro">
+        <article className="tl-cartao pl-plano">
+          <h2 className="pl-plano-nome">Pro mensal</h2>
+          <p className="pl-preco">
             <strong>{formatCurrency(monthly.amount)}</strong> <span>por mês</span>
           </p>
-          <p>Uma cobrança por mês, depois do teste.</p>
+          <p className="pl-descricao">Uma cobrança por mês, depois do teste.</p>
         </article>
-        <article className="subscription-offer-card subscription-offer-card--yearly">
-          <div className="subscription-offer-card-title">
-            <h2>Pro anual</h2>
-            <span>{offer.annual_discount_percent}% de desconto</span>
+        <article className="tl-cartao pl-plano pl-plano--pro">
+          <div className="pl-plano-topo">
+            <h2 className="pl-plano-nome">Pro anual</h2>
+            <span className="pl-etiqueta pl-etiqueta--destaque">{offer.annual_discount_percent}% de desconto</span>
           </div>
-          <p className="subscription-offer-price">
+          <p className="pl-preco">
             <strong>{formatCurrency(yearly.amount)}</strong> <span>por ano</span>
           </p>
-          <p>Uma cobrança anual. Você economiza {formatCurrency(yearly.savings)} em relação a 12 mensalidades.</p>
+          <p className="pl-descricao">Uma cobrança anual. Você economiza {formatCurrency(yearly.savings)} em relação a 12 mensalidades.</p>
         </article>
       </section>
 
       {offer.checkout_available ? (
-        <form className="subscription-offer-card subscription-offer-checkout" onSubmit={prepareCheckout}>
+        <form className="tl-cartao pl-adesao" onSubmit={prepareCheckout}>
           <fieldset disabled={checkoutBusy || Boolean(checkout)}>
             <legend>{isProduction ? 'Escolha o plano do piloto' : 'Escolha um plano para testar'}</legend>
             <label>
@@ -184,51 +189,36 @@ export default function SubscriptionOfferPreview({
           {checkout ? (
             <>
               <p role="status">{isProduction ? 'Primeira cobrança prevista:' : 'Primeira cobrança de teste:'} {formatCurrency(checkout.amount)} em {checkout.firstCharge}.</p>
-              <a className="subscription-v3-primary" href={checkout.url}>{isProduction ? 'Continuar para o checkout do Asaas' : 'Abrir checkout de teste no Asaas'}</a>
+              <a className="tl-botao tl-botao--primario" href={checkout.url}>{isProduction ? 'Continuar para o checkout do Asaas' : 'Abrir checkout de teste no Asaas'}</a>
             </>
           ) : (
-            <button className="subscription-v3-primary" disabled={!accepted || checkoutBusy} type="submit">
+            <button className="tl-botao tl-botao--primario" disabled={!accepted || checkoutBusy} type="submit">
               {checkoutBusy ? 'Preparando...' : isProduction ? 'Preparar checkout no Asaas' : 'Preparar checkout de teste'}
             </button>
           )}
           {error ? <p role="alert">{error}</p> : null}
         </form>
       ) : null}
+      </>}
 
-      {managedTrial && (managedTrial.state !== 'eligible' || checkout) ? (
-        <section className="subscription-offer-card subscription-offer-checkout" aria-label="Status da assinatura de teste">
-          <h2>Status da assinatura de teste</h2>
-          <p role="status">{isProduction && managedTrial.state === 'paid'
-            ? 'Cobrança confirmada pelo Asaas.'
-            : TRIAL_STATUS[managedTrial.state] || TRIAL_STATUS.pending}</p>
-          {managedTrial.first_due_on ? <p>Primeiro vencimento: {managedTrial.first_due_on.split('-').reverse().join('/')}.</p> : null}
-          {checkoutUrl ? <a href={checkoutUrl} className="subscription-v3-primary">Continuar no Asaas</a> : null}
-          <button type="button" className="subscription-v3-secondary" disabled={checkingTrial} onClick={refreshTrial}>
-            {checkingTrial ? 'Conferindo...' : 'Conferir status no Asaas'}
-          </button>
-          {error && !offer.checkout_available ? <p role="alert">{error}</p> : null}
-        </section>
-      ) : null}
+      {statusSection}
 
-      <section className="subscription-offer-included">
-        <div>
-          <h2>O que está incluído no Pro</h2>
-          <ul>{features.map((feature) => <li key={feature}>{feature}</li>)}</ul>
-        </div>
-        <div>
-          <h2>Quem já usa o InstalarPro</h2>
-          <p>
-            {isPro
-              ? 'Sua assinatura continua como está. Ela não muda para outro plano automaticamente.'
-              : 'Quem já está no Grátis também pode iniciar os 7 dias quando a oferta estiver disponível. Sem aceitar as condições e cadastrar um cartão, não haverá cobrança.'}
-          </p>
-        </div>
-      </section>
+      {isPro ? null : <section className="tl-cartao pl-incluido">
+        <h2 className="tl-bloco-titulo">O que está incluído no Pro</h2>
+        <ul className="pl-itens">
+          {features.map((feature) => <li key={feature}><Icone nome="certo" tamanho={18} /><span>{feature}</span></li>)}
+        </ul>
+        <p className="tl-apoio">
+          Quem já está no Grátis também pode iniciar os {offer.trial_days} dias quando a oferta estiver disponível.
+          Sem aceitar as condições e cadastrar um cartão, não haverá cobrança.
+        </p>
+      </section>}
+
       {offer.destination_check_available ? (
-        <section className="subscription-offer-card subscription-offer-checkout">
-          <h2>Conta de recebimento</h2>
+        <section className="tl-cartao pl-adesao">
+          <h2 className="tl-bloco-titulo">Conta de recebimento</h2>
           <p>Verifique o cadastro no Asaas sem habilitar cobranças.</p>
-          <button className="subscription-v3-secondary" disabled={checkingDestination} onClick={verifyDestination} type="button">
+          <button className="tl-botao" disabled={checkingDestination} onClick={verifyDestination} type="button">
             {checkingDestination ? 'Verificando...' : 'Verificar conta Asaas'}
           </button>
           {destination ? <p role="status">{destination}</p> : null}
