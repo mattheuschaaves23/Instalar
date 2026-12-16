@@ -576,6 +576,10 @@ test('cadastro, pagamento, proposta, contratação e conclusão com SMTP simulad
     const schedule = await requestJson(baseUrl, '/api/schedules', { headers: authHeaders });
     assert.equal(schedule.response.status, 200, JSON.stringify(schedule.body));
     assert.ok(schedule.body.some((item) => item.source === 'marketplace' && item.service_request_id === serviceRequest.id && item.status === 'scheduled'));
+    const booked = schedule.body.find((item) => item.source === 'marketplace' && item.service_request_id === serviceRequest.id);
+    for (const field of ['rooms', 'measurement_detail', 'wall_size', 'roll_count', 'budget_summary']) {
+      assert.ok(field in booked, `a agenda precisa devolver ${field} do pedido`);
+    }
     const notificationCount = (await pool.query('SELECT COUNT(*)::int AS count FROM notifications WHERE user_id = $1', [installerId])).rows[0].count;
     const acceptedAgain = await respond('accept');
     assert.equal(acceptedAgain.response.status, 200, JSON.stringify(acceptedAgain.body));

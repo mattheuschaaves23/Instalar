@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
-import { formatStatusLabel } from '../../utils/formatters';
+import { formatCurrency, formatStatusLabel } from '../../utils/formatters';
 import Icone from '../Layout/Icone';
 import './Agenda.css';
 
@@ -12,6 +12,41 @@ export function addressLabel(destination) {
   if (!destination) return '';
   return destination.full_address || destination.route_query ||
     [[destination.street, destination.house_number].filter(Boolean).join(', '), locationLabel(destination)].filter(Boolean).join(' · ');
+}
+
+const measure = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 });
+const rollCount = (count) => `${count} ${count === 1 ? 'rolo' : 'rolos'}`;
+
+function environmentLabel({ name, width, height, area, rolls }) {
+  const details = [
+    Number(width) > 0 && Number(height) > 0 && `${measure.format(width)} m × ${measure.format(height)} m`,
+    Number(area) > 0 && `${measure.format(area)} m²`,
+    Number(rolls) > 0 && rollCount(Number(rolls)),
+  ].filter(Boolean).join(' · ');
+  return details ? `${name}: ${details}` : name;
+}
+
+// O que vai ser instalado. Com orcamento, vale o orcamento; sem ele, o que o cliente informou no pedido.
+// Linha sem dado nao aparece.
+function installationDetails(item) {
+  const budget = item.budget_summary;
+  if (budget) {
+    const rolls = Number(budget.total_rolls);
+    const area = Number(budget.total_area);
+    return [
+      // No preco por m² os rolos saem da area, ninguem os informou.
+      ['Rolos para instalar', rolls > 0 && `${rolls}${budget.pricing_mode === 'square_meter' ? ' (estimativa)' : ''}`],
+      ['Metros quadrados', area > 0 && `${measure.format(area)} m²`],
+      ['Ambientes', budget.environments?.map(environmentLabel)],
+      ['Itens do catálogo', budget.products?.map(({ name, quantity }) => `${measure.format(quantity)} × ${name}`)],
+      ['Valor do orçamento', Number(budget.total_amount) > 0 && formatCurrency(budget.total_amount)],
+    ];
+  }
+  return [
+    ['Rolos para instalar', item.roll_count],
+    ['Medidas', item.measurement_detail || item.wall_size],
+    ['Ambientes', item.rooms?.join(', ')],
+  ];
 }
 
 async function copyAddress(address) {
@@ -75,6 +110,9 @@ export default function AppointmentDialog({ item, when, initialView = 'summary',
           <>
             <dl>
               <div><dt>Serviço</dt><dd>{item.title || 'Instalação de papel de parede'}</dd></div>
+              {installationDetails(item).map(([label, value]) => (value?.length ? (
+                <div key={label}><dt>{label}</dt>{[value].flat().map((line, index) => <dd key={index}>{line}</dd>)}</div>
+              ) : null))}
               <div><dt>Situação</dt><dd>{item.status === 'in_progress' ? 'Em andamento' : formatStatusLabel(item.status)}</dd></div>
               <div><dt>Local</dt><dd>{locationLabel(item.destination) || (address ? 'Veja o endereço' : 'Endereço não informado')}</dd></div>
             </dl>

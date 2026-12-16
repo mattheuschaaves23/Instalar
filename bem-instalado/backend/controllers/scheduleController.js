@@ -57,6 +57,35 @@ function buildRouteLinks(routeQuery) {
   };
 }
 
+// O que foi orcado, para o resumo do compromisso: rolos, metros, ambientes, itens e valor.
+// Subconsulta (e nao JOIN) para nunca repetir a linha da agenda.
+function budgetSummarySql(condition) {
+  return `(
+    SELECT jsonb_build_object(
+      'pricing_mode', b.pricing_mode,
+      'total_rolls', b.total_rolls,
+      'total_area', b.total_area,
+      'total_amount', b.total_amount,
+      'environments', COALESCE((
+        SELECT jsonb_agg(jsonb_build_object(
+          'name', e.name, 'width', e.width, 'height', e.height, 'area', e.area,
+          'rolls', COALESCE(e.rolls_manual, e.rolls_auto)
+        ) ORDER BY e.id)
+        FROM environments e WHERE e.budget_id = b.id
+      ), '[]'::jsonb),
+      'products', COALESCE((
+        SELECT jsonb_agg(jsonb_build_object('name', p.item->'name', 'quantity', p.item->'quantity') ORDER BY p.position)
+        FROM jsonb_array_elements(CASE WHEN jsonb_typeof(b.product_items) = 'array' THEN b.product_items ELSE '[]'::jsonb END)
+          WITH ORDINALITY AS p(item, position)
+      ), '[]'::jsonb)
+    )
+    FROM budgets b
+    WHERE ${condition} AND b.status IS DISTINCT FROM 'draft'
+    ORDER BY b.id DESC
+    LIMIT 1
+  ) AS budget_summary`;
+}
+
 exports.getSchedules = async (req, res) => {
   try {
     const params = [req.userId];
@@ -84,7 +113,8 @@ exports.getSchedules = async (req, res) => {
         c.city AS client_city,
         c.state AS client_state,
         c.zip_code AS client_zip_code,
-        c.address_reference AS client_address_reference
+        c.address_reference AS client_address_reference,
+        ${budgetSummarySql('b.id = s.budget_id AND b.user_id = s.user_id')}
       FROM schedules s
       JOIN clients c ON c.id = s.client_id
       WHERE s.user_id = $1
@@ -115,7 +145,12 @@ exports.getSchedules = async (req, res) => {
         sr.neighborhood AS service_neighborhood,
         sr.city AS service_city,
         sr.state AS service_state,
-        sr.zip_code AS service_zip_code
+        sr.zip_code AS service_zip_code,
+        sr.rooms,
+        sr.measurement_detail,
+        sr.wall_size,
+        sr.roll_count,
+        ${budgetSummarySql('b.source_service_request_id = sr.id AND b.user_id = sb.installer_id')}
       FROM service_bookings sb
       JOIN service_requests sr ON sr.id = sb.service_request_id
       WHERE sb.installer_id = $1
