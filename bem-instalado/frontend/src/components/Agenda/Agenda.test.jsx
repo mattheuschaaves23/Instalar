@@ -146,3 +146,61 @@ it('sem compromisso, o dia e o próximo compromisso não viram botão', async ()
   await screen.findByText(/Nenhuma instalação neste dia/);
   expect(screen.queryByRole('button', { name: /Próximo compromisso|Ver resumo|Ver endereço/ })).toBeNull();
 });
+
+it('o resumo mostra rolos, metros quadrados, ambientes e valor do orçamento', async () => {
+  api.get.mockResolvedValue({ data: [makeItem(8, 'Carla Dias', new Date(2026, 10, 23, 9), {
+    budget_id: 12,
+    budget_summary: {
+      pricing_mode: 'roll', total_rolls: 5, total_area: 18.2, total_amount: 750, products: [],
+      environments: [
+        { name: 'Sala', width: 4, height: 2.6, area: 10.4, rolls: 4 },
+        { name: 'Quarto', width: 0, height: 0, area: 0, rolls: 1 },
+      ],
+    },
+  })] });
+  open();
+  fireEvent.click(await screen.findByRole('button', { name: 'Ver resumo de Carla Dias' }));
+  const text = screen.getByRole('dialog', { name: 'Carla Dias' }).textContent.replace(/\u00a0/g, ' ');
+  expect(text).toContain('Rolos para instalar5');
+  expect(text).toContain('Metros quadrados18,2 m²');
+  expect(text).toContain('Sala: 4 m × 2,6 m · 10,4 m² · 4 rolos');
+  expect(text).toContain('Quarto: 1 rolo');
+  expect(text).toContain('Valor do orçamentoR$ 750,00');
+});
+
+it('orçamento por m² avisa que os rolos são estimativa e orçamento do catálogo lista os itens', async () => {
+  api.get.mockResolvedValue({ data: [
+    makeItem(8, 'Carla Dias', new Date(2026, 10, 23, 9), {
+      budget_summary: { pricing_mode: 'square_meter', total_rolls: 5, total_area: 20, total_amount: 900, environments: [], products: [] },
+    }),
+    makeItem(9, 'Davi Lima', new Date(2026, 10, 23, 11), {
+      budget_summary: { pricing_mode: 'roll', total_rolls: 0, total_area: 0, total_amount: 180, environments: [], products: [{ name: 'Papel liso', quantity: 2 }] },
+    }),
+  ] });
+  open();
+  fireEvent.click(await screen.findByRole('button', { name: 'Ver resumo de Carla Dias' }));
+  expect(screen.getByRole('dialog', { name: 'Carla Dias' }).textContent).toContain('Rolos para instalar5 (estimativa)');
+  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Fechar' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Ver resumo de Davi Lima' }));
+  const catalog = screen.getByRole('dialog', { name: 'Davi Lima' }).textContent;
+  expect(catalog).toContain('2 × Papel liso');
+  expect(catalog).not.toMatch(/Rolos|Metros quadrados|Ambientes/);
+});
+
+it('pedido da plataforma mostra ambientes e medidas que o cliente informou; sem dado, nada aparece', async () => {
+  api.get.mockResolvedValue({ data: [
+    makeItem(8, 'Carla Dias', new Date(2026, 10, 23, 9), {
+      source: 'marketplace', service_request_id: 7, budget_summary: null, rooms: ['Sala', 'Quarto'], wall_size: '4 m x 2,6 m', roll_count: '5',
+    }),
+    makeItem(9, 'Davi Lima', new Date(2026, 10, 23, 11)),
+  ] });
+  open();
+  fireEvent.click(await screen.findByRole('button', { name: 'Ver resumo de Carla Dias' }));
+  const request = screen.getByRole('dialog', { name: 'Carla Dias' }).textContent;
+  expect(request).toContain('Rolos para instalar5');
+  expect(request).toContain('Medidas4 m x 2,6 m');
+  expect(request).toContain('Sala, Quarto');
+  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Fechar' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Ver resumo de Davi Lima' }));
+  expect(screen.getByRole('dialog', { name: 'Davi Lima' }).textContent).not.toMatch(/Rolos|Medidas|Ambientes|Valor/);
+});
