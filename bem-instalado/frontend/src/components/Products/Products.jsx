@@ -18,7 +18,7 @@ const emptyProduct = { id: null, name: '', price: '' };
 export default function Products() {
   const confirm = useConfirm();
   const { data: items, setData: setItems, loaded, error: loadError, refreshError, refresh } =
-    usePanelList(limits.catalogPath, 'Não foi possível carregar os produtos.');
+    usePanelList(limits.catalogPath, 'Não foi possível carregar o catálogo.');
   const [failure, setFailure] = useState('');
   const [editor, setEditor] = useState(null);
   const [saving, setSaving] = useState(false);
@@ -82,7 +82,7 @@ export default function Products() {
     event.preventDefault();
     if (!editor || lock.current || preparingPhoto) return;
     const name = editor.name.trim();
-    if (!name) { setFailure('Informe o nome do produto.'); return; }
+    if (!name) { setFailure('Informe o nome do item.'); return; }
     lock.current = true;
     setSaving(true);
     setFailure('');
@@ -105,8 +105,8 @@ export default function Products() {
     setFailure('');
     try {
       const approved = await confirm({
-        title: 'Arquivar produto?', message: `“${item.name}” sai do catálogo. Os orçamentos já feitos não mudam.`,
-        confirmText: 'Arquivar produto',
+        title: 'Arquivar item?', message: `“${item.name}” sai do catálogo. Os orçamentos já feitos não mudam.`,
+        confirmText: 'Arquivar item',
       });
       if (!approved) return;
       await api.delete(`${limits.catalogPath}/${item.id}`);
@@ -128,10 +128,10 @@ export default function Products() {
     return (
       <section className="tl-pagina pd-pagina product-board">
         <button className="tl-botao tl-botao--quieto tl-voltar" disabled={saving} onClick={close} type="button">
-          <Icone nome="seta" /> Produtos
+          <Icone nome="seta" /> Catálogo
         </button>
         <form className="tl-cartao pd-editor" onSubmit={save}>
-          <h1 className="tl-titulo">{editor.id ? 'Editar produto' : 'Novo produto'}</h1>
+          <h1 className="tl-titulo">{editor.id ? 'Editar item' : 'Novo item'}</h1>
           <div className="pd-foto">
             <ProductThumbnail photo={previewPhoto} preview />
             <div className="pd-foto-acoes">
@@ -139,7 +139,7 @@ export default function Products() {
                 <Icone nome="foto" /> {temFoto ? 'Trocar foto' : 'Adicionar foto'}
                 <input
                   accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" aria-describedby="product-photo-help"
-                  aria-invalid={photoError ? true : undefined} aria-label="Foto do produto (opcional)" className="tl-so-leitor" disabled={saving} type="file"
+                  aria-invalid={photoError ? true : undefined} aria-label="Foto do item (opcional)" className="tl-so-leitor" disabled={saving} type="file"
                   onChange={(event) => { void choosePhoto(event.target.files?.[0]); event.target.value = ''; }}
                 />
               </label>
@@ -150,7 +150,7 @@ export default function Products() {
             </div>
           </div>
           <div className="tl-campo">
-            <label htmlFor="pd-nome">Nome do produto</label>
+            <label htmlFor="pd-nome">Nome do item</label>
             <input id="pd-nome" maxLength={limits.maximumNameLength} placeholder="Ex.: Papel vinílico liso, rolo de 10 m" ref={nameInput} required value={editor.name} onChange={(event) => setEditor({ ...editor, name: event.target.value })} />
           </div>
           <div className="tl-campo pd-preco">
@@ -161,10 +161,10 @@ export default function Products() {
           {failure && <p className="pd-erro" role="alert">{failure}</p>}
           <div className="pd-acoes">
             <button className="tl-botao" disabled={saving} type="button" onClick={close}>Cancelar</button>
-            <button className="tl-botao tl-botao--primario" disabled={saving || preparingPhoto} type="submit">{saving ? 'Salvando…' : 'Salvar produto'}</button>
+            <button className="tl-botao tl-botao--primario" disabled={saving || preparingPhoto} type="submit">{saving ? 'Salvando…' : 'Salvar item'}</button>
           </div>
         </form>
-        {editor.id ? <button className="tl-link pd-arquivar" disabled={saving} type="button" onClick={() => archive(editor)}>Arquivar produto</button> : null}
+        {editor.id ? <button className="tl-link pd-arquivar" disabled={saving} type="button" onClick={() => archive(editor)}>Arquivar item</button> : null}
       </section>
     );
   }
@@ -172,31 +172,31 @@ export default function Products() {
   return (
     <section className="tl-pagina pd-pagina product-board">
       <header className="tl-cabecalho">
-        <div><h1 className="tl-titulo">Produtos</h1><p className="tl-sub">Itens e preços que entram nos seus orçamentos.</p></div>
+        <div><h1 className="tl-titulo">Catálogo</h1><p className="tl-sub">Itens e preços que entram nos seus orçamentos.</p></div>
         <div className="tl-acoes">
           <button className="tl-botao tl-botao--primario tl-botao--bloco" disabled={saving || !items} onClick={() => open()} ref={createTrigger} type="button">
-            <Icone nome="mais" /> Novo produto
+            <Icone nome="mais" /> Novo item
           </button>
         </div>
       </header>
       {items && (items.length > 5 || busca) ? (
         <label className="tl-busca">
           <Icone nome="busca" />
-          <input aria-label="Buscar produto" onChange={(event) => updateSearch(event.target.value)} placeholder="Buscar produto" type="search" value={busca} />
+          <input aria-label="Buscar no catálogo" onChange={(event) => updateSearch(event.target.value)} placeholder="Buscar no catálogo" type="search" value={busca} />
         </label>
       ) : null}
       <PanelListNotice error={refreshError} onRetry={refresh} />
       {!loaded ? (loadError
         ? <EstadoErro onTentar={refresh}>{loadError}</EstadoErro>
-        : <EstadoCarregando>Carregando produtos…</EstadoCarregando>
+        : <EstadoCarregando>Carregando catálogo…</EstadoCarregando>
       ) : !items.length ? (
-        <EstadoVazio icone="pedido" titulo="Nenhum produto ainda">Salve os itens que você mais usa. Eles entram no orçamento com o preço já preenchido.</EstadoVazio>
+        <EstadoVazio icone="pedido" titulo="Seu catálogo está vazio">Salve os itens que você mais usa. Eles entram no orçamento com o preço já preenchido.</EstadoVazio>
       ) : !visible.length ? (
-        <EstadoVazio acao={<button className="tl-botao" onClick={() => updateSearch('')} type="button">Limpar busca</button>} icone="busca" titulo="Nenhum produto encontrado">Nenhum item do catálogo combina com a busca.</EstadoVazio>
+        <EstadoVazio acao={<button className="tl-botao" onClick={() => updateSearch('')} type="button">Limpar busca</button>} icone="busca" titulo="Nenhum item encontrado">Nenhum item do catálogo combina com a busca.</EstadoVazio>
       ) : (
         <>
           {failure ? <p className="pd-erro" role="alert">{failure}</p> : null}
-          <ul aria-label="Catálogo de produtos" className="tl-cartao pd-lista">
+          <ul aria-label="Itens do catálogo" className="tl-cartao pd-lista">
             {visible.map((item) => (
               <li key={item.id}>
                 <button aria-label={`Editar ${item.name}`} className="pd-item" disabled={saving} onClick={() => open(item)} type="button">
@@ -210,7 +210,7 @@ export default function Products() {
           </ul>
           <PaginationControls currentPage={currentPage} onPageChange={setPage} totalPages={totalPages} />
           <footer className="tl-plano-linha pd-rodape">
-            <p aria-live="polite">{filtered.length} {filtered.length === 1 ? 'produto' : 'produtos'}</p>
+            <p aria-live="polite">{filtered.length} {filtered.length === 1 ? 'item' : 'itens'}</p>
             <p><Link to="/budgets/new">Criar orçamento</Link></p>
           </footer>
         </>

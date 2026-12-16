@@ -37,7 +37,7 @@ router.get('/', markPanelListOwner, async (req, res, next) => {
 router.get('/photos', async (req, res, next) => {
   const ids = typeof req.query.ids === 'string' ? req.query.ids.split(',') : [];
   if (!ids.length || ids.length > limits.catalogPageSize || ids.some((id) => !/^[1-9]\d{0,9}$/.test(id) || !productId(id))) {
-    return res.status(400).json({ error: 'Selecione produtos válidos para consultar as fotos.' });
+    return res.status(400).json({ error: 'Selecione itens válidos para consultar as fotos.' });
   }
   try {
     const { rows } = await db.query(`
@@ -56,7 +56,7 @@ async function saveProduct(req, res, next) {
   const editing = req.params.id !== undefined;
   const id = editing ? productId(req.params.id) : null;
   if (!data || (editing && !id)) {
-    return res.status(400).json({ error: 'Informe um nome e um preço válido para o produto.' });
+    return res.status(400).json({ error: 'Informe um nome e um preço válido para o item.' });
   }
   // Omission keeps the saved photo, so older apps may still edit name and price.
   const photoChanged = Object.hasOwn(body, 'photo');
@@ -74,7 +74,7 @@ async function saveProduct(req, res, next) {
       : await db.query(`
         INSERT INTO installer_products (user_id, name, price, photo_jpeg) VALUES ($1, $2, $3, $4) RETURNING ${productFields}
       `, [req.userId, ...data, photo]);
-    if (!rows[0]) return res.status(404).json({ error: 'Produto não encontrado.' });
+    if (!rows[0]) return res.status(404).json({ error: 'Item não encontrado.' });
     return res.status(editing ? 200 : 201).json(rows[0]);
   } catch (error) { return next(error); }
 }
@@ -82,12 +82,12 @@ router.post('/', saveProduct);
 router.put('/:id', saveProduct);
 router.delete('/:id', async (req, res, next) => {
   const id = productId(req.params.id);
-  if (!id) return res.status(400).json({ error: 'Produto inválido.' });
+  if (!id) return res.status(400).json({ error: 'Item inválido.' });
   try {
     const result = await db.query(
       'UPDATE installer_products SET archived_at = NOW(), updated_at = NOW() WHERE id = $1 AND user_id = $2 AND archived_at IS NULL', [id, req.userId]
     );
-    if (!result.rowCount) return res.status(404).json({ error: 'Produto não encontrado.' });
+    if (!result.rowCount) return res.status(404).json({ error: 'Item não encontrado.' });
     return res.status(204).end();
   } catch (error) { return next(error); }
 });

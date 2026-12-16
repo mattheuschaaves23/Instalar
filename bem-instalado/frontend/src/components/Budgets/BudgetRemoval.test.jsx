@@ -36,7 +36,7 @@ it('organiza os tipos de cobrança em ordem e mantém os controles de pagamento 
   fireEvent.click(await screen.findByRole('radio', { name: 'Cliente QA' }));
   click('Continuar para o cálculo');
   const choices = within(screen.getByRole('region', { name: 'Tipo de cobrança' })).getAllByRole('button');
-  expect(choices.map((choice) => choice.querySelector('strong').textContent)).toEqual(['Produtos', 'Por rolo', 'Por m²']);
+  expect(choices.map((choice) => choice.querySelector('strong').textContent)).toEqual(['Catálogo', 'Por rolo', 'Por m²']);
   selectMode();
   fireEvent.click(screen.getByRole('checkbox', { name: 'Aceitar parcelamento' }));
   change('Máximo de parcelas', '5');
@@ -254,7 +254,7 @@ it('usa produtos do catálogo e envia apenas os identificadores e as quantidades
   render(<MemoryRouter><BudgetForm /></MemoryRouter>);
   fireEvent.click(await screen.findByRole('radio', { name: 'Cliente QA' }));
   click('Continuar para o cálculo');
-  selectMode(/^Produtos/);
+  selectMode(/^Catálogo/);
   fireEvent.click(await screen.findByRole('button', { name: 'Adicionar Instalação premium' }));
   change('Quantidade de Instalação premium', '2');
   click('Revisar orçamento');

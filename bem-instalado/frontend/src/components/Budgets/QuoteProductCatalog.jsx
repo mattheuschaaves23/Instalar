@@ -31,9 +31,9 @@ export default function QuoteProductCatalog({ products, selected, onAdd, onReloa
 
   if (!products.length) return (
     <div className="quote-catalog-empty">
-      <p>Seu catálogo está vazio. Cadastre um produto para usar o preço dele neste orçamento.</p>
+      <p>Seu catálogo está vazio. Cadastre um item para usar o preço dele neste orçamento.</p>
       <div className="quote-catalog-actions">
-        <Link className="quote-action-link" to="/products" target="_blank" rel="noopener noreferrer">Cadastrar produto</Link>
+        <Link className="quote-action-link" to="/products" target="_blank" rel="noopener noreferrer">Cadastrar item</Link>
         <button className="quote-action-link" onClick={onReload} type="button">Atualizar lista</button>
       </div>
     </div>
@@ -64,12 +64,12 @@ export default function QuoteProductCatalog({ products, selected, onAdd, onReloa
         </label>
       </div>
       <div className="quote-catalog-meta">
-        <p role="status">{matches.length === 1 ? '1 produto' : `${matches.length} produtos`} · A–Z</p>
+        <p role="status">{matches.length === 1 ? '1 item' : `${matches.length} itens`} · A–Z</p>
         {(query || filter !== 'all' || photoFilter !== 'all') && <button className="quote-action-link" type="button" onClick={clear}>Limpar filtros</button>}
       </div>
-      {atLimit && <p className="quote-help">Limite de {limits.maximumItems} produtos por orçamento. Remova um item para adicionar outro.</p>}
+      {atLimit && <p className="quote-help">Limite de {limits.maximumItems} itens por orçamento. Remova um item para adicionar outro.</p>}
       {visible.length ? (
-        <ul className="quote-catalog-list" aria-label="Produtos do catálogo">
+        <ul className="quote-catalog-list" aria-label="Itens do catálogo">
           {visible.map((item) => {
             const added = selectedIds.has(item.id);
             return <li className="quote-catalog-row" key={item.id} data-added={added}>
@@ -83,7 +83,7 @@ export default function QuoteProductCatalog({ products, selected, onAdd, onReloa
             </li>;
           })}
         </ul>
-      ) : <p className="quote-catalog-empty">Nenhum produto com esses filtros.</p>}
+      ) : <p className="quote-catalog-empty">Nenhum item com esses filtros.</p>}
       <PaginationControls className="quote-catalog-pagination" currentPage={currentPage} onPageChange={setPage} totalPages={totalPages} />
     </div>
   );

@@ -308,7 +308,7 @@ async function writeBudget(req, res, editing = false) {
     const manualMode = !fixed && req.body.manual_price !== undefined;
     const manualPrice = manualMode ? req.body.manual_price : null;
     if (productMode && (!fixed || !productSelections)) {
-      return res.status(400).json({ error: 'Escolha produtos do seu catálogo e confira as quantidades.' });
+      return res.status(400).json({ error: 'Escolha itens do seu catálogo e confira as quantidades.' });
     }
     if (manualMode && !money(manualPrice)) {
       return res.status(400).json({ error: 'Informe o total do serviço, maior que zero e com até duas casas decimais.' });
@@ -483,7 +483,7 @@ async function writeBudget(req, res, editing = false) {
       ) : { rows: [] };
       const catalog = new Map(rows.map((row) => [row.id, { name: row.name, unit_price: Number(row.price) }]));
       if (catalog.size !== newIds.length) {
-        return res.status(409).json({ error: 'Um produto não está mais disponível. Atualize a seleção.' });
+        return res.status(409).json({ error: 'Um item do catálogo não está mais disponível. Atualize a seleção.' });
       }
       productItems = productSelections.map((item) => {
         const product = previous.get(item.product_id) || catalog.get(item.product_id);

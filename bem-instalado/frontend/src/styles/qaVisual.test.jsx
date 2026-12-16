@@ -140,9 +140,9 @@ describe('Painel', () => {
     expect(css).toMatch(/:is\(\.ref-panel-bell, \.ref-panel-mobile-header nav a, \.ref-panel-nav-link\) em \{[^}]*font-size: 12px !important/);
   });
 
-  it('Produtos: o botao Novo produto fica dentro do cabecalho (tl-acoes), nao solto em bloco', () => {
+  it('Catalogo: o botao Novo item fica dentro do cabecalho (tl-acoes), nao solto em bloco', () => {
     const jsx = ler('components/Products/Products.jsx');
-    expect(jsx).toMatch(/<header className="tl-cabecalho">[\s\S]*?<div className="tl-acoes">\s*<button className="tl-botao tl-botao--primario tl-botao--bloco"[\s\S]*?Novo produto[\s\S]*?<\/div>\s*<\/header>/);
+    expect(jsx).toMatch(/<header className="tl-cabecalho">[\s\S]*?<div className="tl-acoes">\s*<button className="tl-botao tl-botao--primario tl-botao--bloco"[\s\S]*?Novo item[\s\S]*?<\/div>\s*<\/header>/);
     const css = ler('styles/telas.css');
     expect(css).toMatch(/\.tl-cabecalho \.tl-acoes \.tl-botao--bloco \{\s*width: auto;/);
   });

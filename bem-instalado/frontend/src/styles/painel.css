@@ -1006,8 +1006,13 @@ html:root body .quote-wizard .quote-heading {
   margin-bottom: var(--espaco-4) !important;
 }
 
+/* Mesma altura da barra do painel em todas as etapas: a etapa 1 tinha medidas proprias e a barra
+   mudava de tamanho ao andar pelo orcamento (call de 15/12). */
 html:root body .quote-wizard .quote-topbar {
-  min-height: 56px !important;
+  flex: none;
+  height: 70px;
+  min-height: 70px !important;
+  padding-block: 0 !important;
 }
 
 html:root body .quote-wizard .quote-wordmark {

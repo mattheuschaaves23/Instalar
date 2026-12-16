@@ -428,8 +428,8 @@ html[data-site-theme] .client-request-redesign .request-choice:hover { border-co
 .client-request-redesign .request-choice.is-selected strong { font-weight: 650; }
 .client-request-redesign .request-choice-icon { display: flex; flex: 0 0 36px; width: 36px; height: 36px; color: var(--text); }
 .client-request-redesign .request-choice-icon svg { width: 100%; height: 100%; stroke-width: 1.35; }
-.client-request-redesign .request-choice-grid--rooms .request-choice { gap: 12px; padding: 14px 22px 14px 14px; min-height: 70px; }
-.client-request-redesign .request-choice-grid--rooms .request-choice strong { font-size: 13px; }
+html[data-site-theme] .client-request-redesign .request-choice-grid--rooms .request-choice { gap: 12px; padding: 14px 22px 14px 14px; min-height: 70px; }
+.client-request-redesign .request-choice-grid--rooms .request-choice strong { font-size: 13px; overflow-wrap: normal; }
 .client-request-redesign .request-choice-grid--rooms .request-choice-icon { width: 30px; height: 30px; flex-basis: 30px; }
 html[data-site-theme] .client-request-redesign .request-choice .request-choice-check { top: 8px; right: 8px; width: 22px; height: 22px; }
 .client-request-redesign .request-choice-check :is(svg, .request-image-icon) { width: 20px; height: 20px; stroke-width: 2; }
@@ -543,11 +543,16 @@ html[data-site-theme] .client-request-redesign :is(.request-summary-item, .reque
 .client-request-redesign .request-review-extras { display: grid; justify-items: start; padding-top: 12px; border-top: 1px solid var(--request-line); }
 html[data-site-theme] .client-request-redesign .request-review-extras p { margin: 4px 0; font-size: 14px; color: var(--muted) !important; overflow-wrap: anywhere; }
 
+/* Sete ambientes em uma linha so cabem em tela larga. Abaixo disso o nome quebrava no meio
+   ("Comer-cial"), e mais ainda ao clicar, porque a opcao escolhida fica em negrito (call de 15/12). */
+@media (max-width: 1500px) {
+  .client-request-redesign .request-choice-grid--rooms { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
 @media (max-width: 1180px) {
   .client-request-redesign .request-manual-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .client-request-redesign .request-manual-grid .request-manual-street { grid-column: span 3; }
   .client-request-redesign .request-manual-grid :is(.request-manual-number, .request-manual-neighborhood, .request-manual-complement) { grid-column: span 2; }
-  .client-request-redesign .request-choice-grid--rooms { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .client-request-redesign .request-choice { gap: 12px; padding-left: 14px; }
   .client-request-redesign .request-choice-grid--urgency { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .client-request-redesign .request-summary-item { gap: 14px; }
@@ -559,6 +564,11 @@ html[data-site-theme] .client-request-redesign .request-review-extras p { margin
   .client-request-redesign .client-app-request-progress button:not(:last-child)::after { left: calc(50% + 76px); right: calc(-50% + 76px); }
 }
 
+@media (max-width: 900px) {
+  .client-request-redesign .request-choice-grid--rooms { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .client-request-redesign .request-choice-grid--rooms .request-choice:last-child { grid-column: 1 / -1; }
+}
+
 @media (max-width: 760px) {
   .client-request-redesign .request-manual-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 12px; }
   .client-request-redesign .request-manual-grid label,
@@ -568,11 +578,9 @@ html[data-site-theme] .client-request-redesign .request-review-extras p { margin
   .client-request-redesign .request-form-section h4 { font-size: 18px; }
   .client-request-redesign .request-choice-grid { grid-template-columns: 1fr; gap: 10px; }
   .client-request-redesign :is(.request-choice-grid--rooms, .request-choice-grid--urgency) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .client-request-redesign .request-choice-grid--rooms .request-choice:last-child { grid-column: 1 / -1; }
   html[data-site-theme] .client-request-redesign .request-choice { min-height: 68px; gap: 14px; padding: 14px 32px 14px 14px; }
   html[data-site-theme] .client-request-redesign .request-choice-grid--rooms .request-choice { flex-direction: column; align-items: flex-start; min-height: 86px; gap: 8px; padding: 12px; }
   .client-request-redesign .request-choice-grid--rooms .request-choice-icon { width: 26px; height: 26px; flex-basis: 26px; }
-  .client-request-redesign .request-choice-grid--rooms .request-choice strong { overflow-wrap: normal; }
   .client-request-redesign .request-choice strong { font-size: 14px; }
   .client-request-redesign .request-choice-grid--urgency .request-choice { flex-direction: column; align-items: flex-start; gap: 10px; }
   .client-request-redesign .request-measure-fields { grid-template-columns: 1fr; gap: 12px; }

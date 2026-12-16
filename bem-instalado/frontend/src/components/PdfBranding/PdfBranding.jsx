@@ -164,7 +164,7 @@ function EditorField({ field, label, form, update, placeholder, multiline = fals
 }
 
 export default function PdfBranding() {
-  const { isPro, loading: planLoading } = useSubscription();
+  const { isPro, planUnknown: planLoading } = useSubscription();
   const ios = hidesPlans();
   const studioAllowed = !ios || isPro;
   const { key, data, loading, error: loadError, refreshError, refresh, setData } =
@@ -370,7 +370,7 @@ export default function PdfBranding() {
             <span>Tipo de orçamento na prévia</span>
             <select value={sampleType} disabled={loading || exporting} onChange={event => { setSampleType(event.target.value); setExportError(''); }}>
               <option value="environments">Com ambientes</option>
-              <option value="products">Com produtos</option>
+              <option value="products">Com itens do catálogo</option>
             </select>
           </label>
           {exportError && <p className="quote-studio-error" role="alert">{exportError}</p>}
