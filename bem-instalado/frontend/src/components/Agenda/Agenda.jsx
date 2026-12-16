@@ -1,5 +1,5 @@
 import { EstadoCarregando, EstadoErro, EstadoVazio } from '../Layout/Estado';
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import toast from 'react-hot-toast';
 import api from '../../services/api';
@@ -7,6 +7,7 @@ import { useConfirm } from '../../contexts/ConfirmContext';
 import { notifyPanelBadgeCountsChanged } from '../Layout/panelBadgeCounts';
 import { formatStatusLabel } from '../../utils/formatters';
 import { PanelListNotice, usePanelList } from '../../utils/usePanelList';
+import AppointmentDialog, { addressLabel, locationLabel } from './AppointmentDialog';
 import './Agenda.css';
 
 const weekLabels = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
@@ -23,7 +24,6 @@ function AgendaIcon({ type }) {
     previous: <path d="m14.5 6.5-5 5.5 5 5.5" />,
     next: <path d="m9.5 6.5 5 5.5-5 5.5" />,
     pin: <><path d="M12 21s6-5 6-11a6 6 0 1 0-12 0c0 6 6 11 6 11Z" /><circle cx="12" cy="10" r="2" /></>,
-    close: <path d="m6 6 12 12M18 6 6 18" />,
   };
 
   return (
@@ -101,78 +101,30 @@ function buildCalendarDays(viewDate) {
   return days;
 }
 
-function locationLabel(destination) {
-  return [destination?.city, destination?.state].filter(Boolean).join(', ') || destination?.neighborhood || '';
-}
-
-function addressLabel(destination) {
-  if (!destination) return '';
-  return destination.full_address || destination.route_query ||
-    [[destination.street, destination.house_number].filter(Boolean).join(', '), locationLabel(destination)].filter(Boolean).join(' · ');
-}
-
 function nextDateLabel(date) {
   const { weekday, day, month } = Object.fromEntries(shortDayFormatter.formatToParts(date)
     .filter(({ type }) => type !== 'literal').map(({ type, value }) => [type, value]));
   return `${capitalize(weekday.replace(/\.$/, ''))}, ${day} ${month.replace(/\.$/, '')}. às ${timeFormatter.format(date)}`;
 }
 
-async function copyAddress(address) {
-  try {
-    await navigator.clipboard.writeText(address);
-    toast.success('Endereço copiado.');
-  } catch {
-    toast.error('Não foi possível copiar o endereço.');
-  }
-}
-
 const saoPauloInput = new Intl.DateTimeFormat('sv-SE', {
   year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo',
 });
 
-function AppointmentDetails({ item, onClose, onUpdate, onDelete, onReschedule }) {
-  const dialog = useRef(null);
-  const titleId = useId();
+// Acoes do compromisso, so na Agenda: o resumo do Inicio e de leitura.
+function ManageAppointment({ item, close, onUpdate, onDelete, onReschedule }) {
   const [editing, setEditing] = useState(false);
   const [newDate, setNewDate] = useState(() => saoPauloInput.format(item.parsedDate).replace(' ', 'T'));
   const [dateError, setDateError] = useState('');
   const [changingDate, setChangingDate] = useState(false);
-  const address = addressLabel(item.destination);
-  const { google_maps: googleMaps, waze } = item.route_links || {};
-
-  useEffect(() => {
-    if (dialog.current && !dialog.current.open) dialog.current.showModal();
-  }, []);
 
   function runAction(action) {
-    dialog.current.close();
+    close();
     action();
   }
 
   return (
-    <dialog ref={dialog} onClose={onClose} aria-labelledby={titleId} className="agenda-board-dialog">
-      <header>
-        <div>
-          <h2 id={titleId}>{item.client_name || item.title || 'Detalhes da instalação'}</h2>
-          <p>{capitalize(dayFormatter.format(item.parsedDate))} às {timeFormatter.format(item.parsedDate)}</p>
-        </div>
-        <button className="agenda-board-control" aria-label="Fechar detalhes" type="button" onClick={() => dialog.current.close()}>
-          <AgendaIcon type="close" />
-        </button>
-      </header>
-      <dl>
-        <div><dt>Serviço</dt><dd>{item.title || 'Instalação de papel de parede'}</dd></div>
-        <div><dt>Situação</dt><dd>{item.status === 'in_progress' ? 'Em andamento' : formatStatusLabel(item.status)}</dd></div>
-        <div><dt>Endereço</dt><dd>{address || 'Endereço não informado'}</dd></div>
-        {item.destination?.reference && <div><dt>Referência do local</dt><dd>{item.destination.reference}</dd></div>}
-      </dl>
-      {(address || googleMaps || waze) && (
-        <div className="agenda-board-dialog-actions" aria-label="Ações de endereço" role="group">
-          {googleMaps && <a href={googleMaps} rel="noopener noreferrer" target="_blank">Abrir no Google Maps</a>}
-          {waze && <a href={waze} rel="noopener noreferrer" target="_blank">Abrir no Waze</a>}
-          {address && <button type="button" onClick={() => copyAddress(address)}>Copiar endereço</button>}
-        </div>
-      )}
+    <>
       {editing && (
         <form className="agenda-board-dialog-actions" aria-label="Alterar data do compromisso" onSubmit={async (event) => {
           event.preventDefault();
@@ -181,7 +133,7 @@ function AppointmentDetails({ item, onClose, onUpdate, onDelete, onReschedule })
           setDateError('');
           try {
             await onReschedule(item.id, newDate);
-            dialog.current?.close();
+            close();
           } catch (error) {
             setDateError(error.response?.data?.error || 'Não foi possível alterar a data.');
           } finally {
@@ -204,7 +156,7 @@ function AppointmentDetails({ item, onClose, onUpdate, onDelete, onReschedule })
           </>
         )}
       </footer>}
-    </dialog>
+    </>
   );
 }
 
@@ -214,7 +166,7 @@ export default function Agenda() {
     usePanelList('/schedules', 'Não foi possível carregar a agenda.');
   const [viewDate, setViewDate] = useState(() => startOfMonth(new Date()));
   const [selectedDate, setSelectedDate] = useState(() => cloneDate(new Date()));
-  const [openItem, setOpenItem] = useState(null);
+  const [opened, setOpened] = useState(null);
   const [saving, setSaving] = useState(false);
   const changeInProgress = useRef(false);
 
@@ -347,7 +299,6 @@ export default function Agenda() {
                   const name = item.client_name || 'Cliente não informado';
                   const hasAddress = addressLabel(item.destination);
                   const location = locationLabel(item.destination);
-                  const actionLabel = hasAddress ? 'Ver endereço' : 'Ver detalhes';
                   return (
                     <li className="agenda-board-appointment" key={item.id}>
                       <time dateTime={item.parsedDate.toISOString()}>{timeFormatter.format(item.parsedDate)}</time>
@@ -359,10 +310,18 @@ export default function Agenda() {
                           <p className="agenda-board-location">{item.status === 'in_progress' ? 'Em andamento' : formatStatusLabel(item.status)}</p>
                         )}
                       </div>
-                      <button aria-label={`${actionLabel} de ${name}`} className="agenda-board-address" disabled={saving}
-                        type="button" onClick={() => setOpenItem(item)}>
-                        <AgendaIcon type="pin" />{actionLabel}
-                      </button>
+                      <div className="agenda-board-links">
+                        <button aria-haspopup="dialog" aria-label={`Ver resumo de ${name}`} className="agenda-board-address agenda-board-summary" disabled={saving}
+                          type="button" onClick={() => setOpened({ item, view: 'summary' })}>
+                          Ver resumo
+                        </button>
+                        {hasAddress ? (
+                          <button aria-haspopup="dialog" aria-label={`Ver endereço de ${name}`} className="agenda-board-address" disabled={saving}
+                            type="button" onClick={() => setOpened({ item, view: 'address' })}>
+                            <AgendaIcon type="pin" />Ver endereço
+                          </button>
+                        ) : null}
+                      </div>
                     </li>
                   );
                 })}
@@ -370,7 +329,10 @@ export default function Agenda() {
             ) : <EstadoVazio embutido icone="agenda" titulo="Nenhuma instalação neste dia">Escolha outra data no calendário.</EstadoVazio>
           )}
           {!loading && !loadError && nextAppointment && (
-            <button className="agenda-board-next" type="button" onClick={() => selectDay(nextAppointment.parsedDate)}>
+            <button aria-haspopup="dialog" className="agenda-board-next" disabled={saving} type="button" onClick={() => {
+              selectDay(nextAppointment.parsedDate);
+              setOpened({ item: nextAppointment, view: 'summary' });
+            }}>
               <span>
                 <strong>Próximo compromisso</strong>
                 <span>{nextDateLabel(nextAppointment.parsedDate)}</span>
@@ -380,8 +342,12 @@ export default function Agenda() {
           )}
         </section>
       </div>
-      {openItem && (
-        <AppointmentDetails item={openItem} onClose={() => setOpenItem(null)} onUpdate={changeSchedule} onDelete={(id) => changeSchedule(id, 'delete')} onReschedule={reschedule} />
+      {opened && (
+        <AppointmentDialog key={opened.item.id} initialView={opened.view} item={opened.item} onClose={() => setOpened(null)}
+          when={`${capitalize(dayFormatter.format(opened.item.parsedDate))} às ${timeFormatter.format(opened.item.parsedDate)}`}>
+          {(close) => <ManageAppointment close={close} item={opened.item} onUpdate={changeSchedule}
+            onDelete={(id) => changeSchedule(id, 'delete')} onReschedule={reschedule} />}
+        </AppointmentDialog>
       )}
     </section>
   );

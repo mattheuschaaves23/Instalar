@@ -61,11 +61,9 @@ it('abre o próximo compromisso no mês correto e permite voltar a hoje', async 
   open();
   fireEvent.click(await screen.findByRole('button', { name: /Próximo compromisso.*10:00/ }));
   expect(screen.getByRole('heading', { name: 'Dezembro de 2026' })).toBeTruthy();
-  expect(screen.getByRole('heading', { name: 'João de Teste' })).toBeTruthy();
-  fireEvent.click(day('Ver detalhes de João de Teste'));
   const detail = within(screen.getByRole('dialog', { name: 'João de Teste' }));
   expect(detail.getByRole('link', { name: 'Abrir pedido' }).getAttribute('href')).toBe('/opportunities?pedido=42');
-  fireEvent.click(detail.getByRole('button', { name: 'Fechar detalhes' }));
+  fireEvent.click(detail.getByRole('button', { name: 'Fechar' }));
   fireEvent.click(day('Hoje'));
   fireEvent.click(day('Mês anterior'));
   expect(screen.getByRole('heading', { name: 'Outubro de 2026' })).toBeTruthy();
@@ -75,12 +73,16 @@ it('abre o próximo compromisso no mês correto e permite voltar a hoje', async 
   expect(screen.getByText(/Nenhuma instalação neste dia/)).toBeTruthy();
 });
 
-it('mantém endereço, rotas e conclusão no detalhe do agendamento', async () => {
+it('mantém endereço, rotas e conclusão no resumo do agendamento', async () => {
   open();
-  fireEvent.click(await screen.findByRole('button', { name: 'Ver endereço de Ana Ribeiro' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Ver resumo de Ana Ribeiro' }));
   const dialog = screen.getByRole('dialog', { name: 'Ana Ribeiro' });
-  expect(within(dialog).getByText('Portão azul')).toBeTruthy();
+  expect(dialog.textContent).toContain('Instalação de papel de parede');
+  expect(dialog.textContent).toContain('às 09:00');
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Ver endereço' }));
+  expect(within(dialog).getByText('Referência: Portão azul')).toBeTruthy();
   expect(within(dialog).getByRole('link', { name: 'Abrir no Waze' }).getAttribute('href')).toContain('waze.com');
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Voltar ao resumo' }));
   fireEvent.click(within(dialog).getByRole('button', { name: 'Concluir' }));
   await waitFor(() => expect(api.put).toHaveBeenCalledWith('/schedules/2/status', { status: 'completed' }));
   expect(await screen.findByText('Concluído')).toBeTruthy();
@@ -90,7 +92,7 @@ it('mantém o diálogo aberto em caso de conflito e permite salvar outra data', 
   api.patch.mockRejectedValueOnce({ response: { data: { error: 'Esse horário já está ocupado.' } } })
     .mockResolvedValueOnce({ data: { id: 2, date: new Date(2026, 10, 25, 10).toISOString() } });
   open();
-  fireEvent.click(await screen.findByRole('button', { name: 'Ver endereço de Ana Ribeiro' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Ver resumo de Ana Ribeiro' }));
   const detail = within(screen.getByRole('dialog', { name: 'Ana Ribeiro' }));
   fireEvent.click(detail.getByRole('button', { name: 'Alterar data e horário' }));
   fireEvent.change(detail.getByLabelText(/Nova data e horário/), { target: { value: '2026-11-25T10:00' } });
@@ -104,7 +106,7 @@ it('mantém o diálogo aberto em caso de conflito e permite salvar outra data', 
 it('pede confirmação antes de excluir um agendamento', async () => {
   open();
   const confirm = vi.mocked(useConfirm).getMockImplementation()();
-  const action = await screen.findByRole('button', { name: 'Ver detalhes de Rafael Costa' });
+  const action = await screen.findByRole('button', { name: 'Ver resumo de Rafael Costa' });
   const remove = () => {
     fireEvent.click(action);
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Excluir' }));
@@ -125,4 +127,22 @@ it('distingue falha ao carregar de um dia sem compromissos e permite tentar nova
   expect(screen.queryByText(/Nenhuma instalação neste dia/)).toBeNull();
   fireEvent.click(day('Tentar novamente'));
   expect(await screen.findByRole('heading', { name: 'Ana Ribeiro' })).toBeTruthy();
+});
+
+it('"Ver endereço" mostra só o endereço, sem o resumo nem as ações do agendamento', async () => {
+  open();
+  fireEvent.click(await screen.findByRole('button', { name: 'Ver endereço de Ana Ribeiro' }));
+  const dialog = screen.getByRole('dialog', { name: 'Endereço da instalação' });
+  expect(within(dialog).getByText('Rua de Teste, 15')).toBeTruthy();
+  expect(dialog.textContent).not.toMatch(/Situação|Instalação de papel de parede/);
+  expect(within(dialog).queryByRole('button', { name: /Concluir|Excluir|Cancelar|Alterar|Voltar/ })).toBeNull();
+  // Sem endereço cadastrado não há o que abrir.
+  expect(screen.queryByRole('button', { name: 'Ver endereço de Rafael Costa' })).toBeNull();
+});
+
+it('sem compromisso, o dia e o próximo compromisso não viram botão', async () => {
+  api.get.mockResolvedValue({ data: [] });
+  open();
+  await screen.findByText(/Nenhuma instalação neste dia/);
+  expect(screen.queryByRole('button', { name: /Próximo compromisso|Ver resumo|Ver endereço/ })).toBeNull();
 });

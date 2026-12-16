@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import api from '../../services/api';
 import { useAuth } from '../../contexts/AuthContext';
@@ -8,6 +8,9 @@ import { resolveDashboardAdMedia } from '../../utils/dashboardAdMedia';
 import { PANEL_BADGE_REFRESH_EVENT } from '../Layout/panelBadgeCounts';
 import { hidesPlans, planLinkLabel, visibleDashboardAds } from '../../utils/storePlanCopy';
 import { readDashboardOverview, requestDashboardOverview } from './dashboardOverviewResource';
+import { normalizePanelList, panelListScope } from '../../utils/panelListCache';
+import { loadPanelRead } from '../../utils/panelReads';
+import AppointmentDialog from '../Agenda/AppointmentDialog';
 import Icone from '../Layout/Icone';
 import './Dashboard.css';
 import './Inicio.css';
@@ -283,7 +286,7 @@ function ProposalChart({ data }) {
 }
 
 function DashboardContent({ primeiroNome, user }) {
-  const { isPro, planAccess } = useSubscription();
+  const { isPro, planAccess, planUnknown } = useSubscription();
   const { overview, opportunities, overviewFailed, overviewRefreshing, opportunitiesFailed } = useLiveOverview(user);
   const [monthChoice, setMonthChoice] = useState('');
   const [chartLength, setChartLength] = useState(6);
@@ -360,17 +363,10 @@ function DashboardContent({ primeiroNome, user }) {
         <section aria-labelledby="ini-agenda" className="tl-cartao ini-bloco">
           <div className="ini-bloco-topo">
             <h2 className="tl-bloco-titulo" id="ini-agenda">Próximas instalações</h2>
-            <Link className="ini-link" to="/agenda">Ver agenda</Link>
+            {overview?.upcoming.length ? <Link className="ini-link" to="/agenda">Ver agenda</Link> : null}
           </div>
           {overview?.upcoming.length ? (
-            <ul className="ini-agenda">
-              {overview.upcoming.map((item) => (
-                <li key={item.id}>
-                  <DataBloco data={item.date} />
-                  <span><time dateTime={item.date}>{appointmentLabel(item.date)}</time><span className="tl-apoio">{item.client_name || 'Cliente não informado'}</span></span>
-                </li>
-              ))}
-            </ul>
+            <UpcomingAppointments items={overview.upcoming} user={user} />
           ) : overview ? <p className="ini-vazio">Nenhuma instalação agendada.</p>
             : overviewFailed ? <p className="ini-vazio">Agenda indisponível.</p> : (
               <div aria-busy="true" className="ini-linhas">
@@ -433,7 +429,7 @@ function DashboardContent({ primeiroNome, user }) {
             {current ? <ProposalChart data={current} /> : <p className="do-note do-chart-placeholder">{overviewFailed ? 'Propostas indisponíveis.' : 'Carregando propostas…'}</p>}
           </section>
         </div></div>
-      ) : hidesPlans() ? null : (
+      ) : planUnknown || hidesPlans() ? null : (
         // iPhone: sem cota nem convite ao Pro (diretrizes 3.1.1 e 3.1.3 da App Store).
         <aside aria-label="Seu plano" className="ini-plano">
           <div className="ini-plano-texto">
@@ -447,6 +443,64 @@ function DashboardContent({ primeiroNome, user }) {
       )}
 
     </section>
+  );
+}
+
+// Cada instalacao abre o resumo. O servico, a situacao e o endereco vem da mesma lista da Agenda
+// (cache do painel), entao normalmente ja estao na memoria quando a pessoa clica.
+function UpcomingAppointments({ items, user }) {
+  const [opened, setOpened] = useState(null);
+  const [details, setDetails] = useState({ item: null, error: '' });
+  const request = useRef(0);
+  const scope = panelListScope(user);
+
+  const loadDetails = useCallback(async (id) => {
+    const attempt = ++request.current;
+    const scheduleId = String(id).replace(/^manual-/, '');
+    const find = async (force) => (await loadPanelRead('/schedules', scope, { force, normalize: normalizePanelList }))
+      .find((schedule) => String(schedule.id) === scheduleId);
+    setDetails({ item: null, error: '' });
+    try {
+      const item = await find(false) || await find(true);
+      if (attempt !== request.current) return;
+      setDetails(item ? { item, error: '' } : { item: null, error: 'Esta instalação não está mais na agenda.' });
+    } catch {
+      if (attempt === request.current) setDetails({ item: null, error: 'Não foi possível carregar o resumo.' });
+    }
+  }, [scope]);
+
+  function open(item) {
+    setOpened(item);
+    void loadDetails(item.id);
+  }
+
+  return (
+    <>
+      <ul className="ini-agenda">
+        {items.map((item) => (
+          <li key={item.id}>
+            <button aria-haspopup="dialog" className="ini-compromisso" onClick={() => open(item)} type="button">
+              <DataBloco data={item.date} />
+              <span className="ini-compromisso-texto"><time dateTime={item.date}>{appointmentLabel(item.date)}</time><span className="tl-apoio">{item.client_name || 'Cliente não informado'}</span></span>
+              <Icone className="tl-seta" nome="seta" tamanho={18} />
+            </button>
+          </li>
+        ))}
+      </ul>
+      {opened ? (
+        <div className="agenda-board agenda-board--avulsa">
+          <AppointmentDialog
+            error={details.error}
+            item={{ ...opened, ...details.item }}
+            key={opened.id}
+            loading={!details.item && !details.error}
+            onClose={() => { request.current += 1; setOpened(null); }}
+            onRetry={() => loadDetails(opened.id)}
+            when={`${capitalize(todayFormatter.format(new Date(opened.date)))} às ${clockFormatter.format(new Date(opened.date))}`}
+          />
+        </div>
+      ) : null}
+    </>
   );
 }
 

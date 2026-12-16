@@ -104,19 +104,35 @@ html:root body .ini-pagina .ini-agenda {
 }
 
 html:root body .ini-pagina .ini-agenda li {
+  border-top: 1px solid var(--rd-border);
+}
+
+html:root body .ini-pagina .ini-compromisso {
   display: flex;
   align-items: center;
   gap: 12px;
+  width: 100%;
   min-height: 56px;
   padding: 8px 0;
-  border-top: 1px solid var(--rd-border);
+  text-align: left;
+  cursor: pointer;
+}
+
+html:root body .ini-pagina .ini-compromisso:hover time {
+  text-decoration: underline;
+}
+
+html:root body .ini-pagina .ini-compromisso .tl-seta {
+  flex: none;
+  color: var(--rd-muted);
 }
 
 html:root body .ini-pagina .ini-agenda li:first-child {
   border-top: 0;
 }
 
-html:root body .ini-pagina .ini-agenda li > span {
+html:root body .ini-pagina .ini-compromisso-texto {
+  flex: 1;
   display: grid;
   gap: 2px;
   min-width: 0;
@@ -291,10 +307,6 @@ html:root body .ini-pagina .ini-data small {
   line-height: 14px;
   font-weight: 600;
   text-transform: lowercase;
-}
-
-html:root body .ini-pagina .ini-agenda li {
-  align-items: center;
 }
 
 html:root body .ini-pagina .ini-plano {

@@ -269,6 +269,7 @@ html[data-site-theme] .agenda-board button.agenda-board-today,
 }
 
 .agenda-board-appointment {
+  position: relative;
   display: grid;
   grid-template-columns: 3.6rem minmax(0, 1fr) auto;
   align-items: center;
@@ -311,6 +312,28 @@ html[data-site-theme] .agenda-board button.agenda-board-address,
   font-size: 0.875rem;
   font-weight: 650;
   white-space: nowrap;
+}
+
+.agenda-board-links {
+  display: grid;
+  justify-items: start;
+}
+
+/* A linha inteira abre o resumo; "Ver endereco" fica por cima e abre so o endereco. */
+.agenda-board-summary::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 0.55rem;
+}
+
+.agenda-board-appointment:has(.agenda-board-summary:not(:disabled):hover) {
+  background: var(--ab-hover);
+}
+
+.agenda-board-address:not(.agenda-board-summary) {
+  position: relative;
+  z-index: 1;
 }
 
 .agenda-board-address:hover,
@@ -407,6 +430,24 @@ html[data-site-theme] .agenda-board .agenda-board-next strong,
   margin: 0;
 }
 
+.agenda-board-dialog h2:focus {
+  outline: none;
+}
+
+.agenda-board-dialog-address {
+  display: grid;
+  gap: 0.35rem;
+  margin-top: 0.85rem;
+  padding-block: 0.85rem;
+  border-top: 1px solid var(--ab-divider);
+  overflow-wrap: anywhere;
+}
+
+/* Dialogo usado fora da tela Agenda: empresta as cores sem ocupar lugar no layout. */
+.agenda-board.agenda-board--avulsa {
+  display: contents;
+}
+
 .agenda-board-dialog-actions {
   display: flex;
   flex-wrap: wrap;
@@ -435,8 +476,11 @@ html[data-site-theme] .agenda-board .agenda-board-dialog-actions button.agenda-b
     gap: 0.25rem 0.45rem;
   }
 
-  .agenda-board-address {
+  .agenda-board-links {
     grid-column: 2;
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 1.25rem;
     margin-inline-start: 0.7rem;
   }
 }
@@ -466,8 +510,11 @@ html[data-site-theme] .agenda-board .agenda-board-dialog-actions button.agenda-b
     padding-block: 0.75rem 0.3rem;
   }
 
-  .agenda-board-address {
+  .agenda-board-links {
     grid-column: 2;
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 1.25rem;
     margin-inline-start: 0.7rem;
   }
 }
@@ -535,4 +582,15 @@ html:root body .dashboard-reference-layout.aqua-panel-theme .agenda-board a.agen
   html:root body .agenda-board .agenda-board-empty.painel-estado::after {
     display: none !important;
   }
+}
+
+/* Aberto a partir do Inicio, o reset de margens e titulos do painel vencia as medidas do dialogo. */
+html:root body .agenda-board--avulsa .agenda-board-dialog h2 {
+  font-size: 1rem;
+  line-height: 1.22;
+}
+
+html:root body .agenda-board--avulsa .agenda-board-dialog dl {
+  margin-block: 0.85rem 0;
+  padding-block: 0.85rem;
 }
