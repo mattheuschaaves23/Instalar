@@ -57,7 +57,7 @@ describe('rótulo do plano no menu', () => {
     expect(markup).toContain(`<small>${label}</small>`);
   });
   it('não anuncia um plano antes da consulta inicial', () => {
-    fixtures.subscription.loading = true; fixtures.subscription.subscription = null;
+    fixtures.subscription.loading = true; fixtures.subscription.planUnknown = true; fixtures.subscription.subscription = null;
     expect(render(<SidebarContent initials="CF" userName="Conta fictícia" />)).toContain('<small>Consultando plano</small>');
   });
   it('nome acessível indica se o menu está recolhido', () => {

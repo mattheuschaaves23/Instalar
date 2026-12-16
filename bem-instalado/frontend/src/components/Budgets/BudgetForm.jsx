@@ -214,7 +214,7 @@ function DraftRequestDetails({ draft }) {
 function BudgetEditor({ draft = null, draftId = null, original = null }) {
   const navigate = useNavigate();
   const scope = panelListScope(useAuth()?.user);
-  const { isPro, refreshSubscription } = useSubscription();
+  const { isPro, planUnknown, refreshSubscription } = useSubscription();
   const [clients, setClients] = useState(() => readPanelList('/clients', scope) ?? []);
   const [clientStatus, setClientStatus] = useState(() => readPanelList('/clients', scope) ? 'ready' : 'loading');
   const [clientQuery, setClientQuery] = useState('');
@@ -318,6 +318,10 @@ function BudgetEditor({ draft = null, draftId = null, original = null }) {
   };
 
   const addEnvironment = () => {
+    if (planUnknown) {
+      toast('Ainda estamos consultando o seu plano. Tente de novo em instantes.');
+      return;
+    }
     if (!isPro) {
       toast('Vários ambientes no mesmo orçamento estão disponíveis no plano Pro.');
       return;
@@ -329,10 +333,10 @@ function BudgetEditor({ draft = null, draftId = null, original = null }) {
   };
 
   useEffect(() => {
-    if (!isPro) {
+    if (!isPro && !planUnknown) {
       setEnvironments((current) => current.slice(0, 1));
     }
-  }, [isPro]);
+  }, [isPro, planUnknown]);
 
   const removeEnvironment = (index) => {
     setEnvironments((current) => current.filter((_, currentIndex) => currentIndex !== index));
@@ -509,7 +513,7 @@ function BudgetEditor({ draft = null, draftId = null, original = null }) {
       return;
     }
     if (!canCalculate || grandTotal <= 0) {
-      failStep('measures', productMode ? 'Adicione produtos e confira as quantidades.'
+      failStep('measures', productMode ? 'Adicione itens do catálogo e confira as quantidades.'
         : noMeasures ? 'Informe um valor positivo com até duas casas decimais.'
           : pricingMode === 'roll' ? 'Preencha largura e altura ou informe a quantidade de rolos.'
             : 'Preencha largura e altura ou informe uma área total válida.');
@@ -724,7 +728,7 @@ function BudgetEditor({ draft = null, draftId = null, original = null }) {
       <section aria-labelledby="quote-financial-heading" className="quote-card quote-financial">
         <h2 id="quote-financial-heading">{name}</h2>
         <dl>
-          <div><dt>{productMode ? 'Produtos' : live || noMeasures ? 'Instalação' : pricingMode === 'roll' ? `Instalação (${totals.rolls} ${totals.rolls === 1 ? 'rolo' : 'rolos'})` : `Instalação (${MEASURE.format(totals.area)} m²)`}</dt><dd>{formatCurrency(totals.subtotal)}</dd></div>
+          <div><dt>{productMode ? 'Itens do catálogo' : live || noMeasures ? 'Instalação' : pricingMode === 'roll' ? `Instalação (${totals.rolls} ${totals.rolls === 1 ? 'rolo' : 'rolos'})` : `Instalação (${MEASURE.format(totals.area)} m²)`}</dt><dd>{formatCurrency(totals.subtotal)}</dd></div>
           {!noMeasures && <div><dt>{live ? 'Remoção' : `Remoção (${totals.removalRolls} ${totals.removalRolls === 1 ? 'rolo' : 'rolos'})`}</dt><dd>{formatCurrency(totals.removal)}</dd></div>}
         </dl>
         <div className="quote-total">
@@ -810,7 +814,7 @@ function BudgetEditor({ draft = null, draftId = null, original = null }) {
           {activeStep === 2 && choosePricing && (
             <section className="quote-card quote-client-picker quote-pricing-picker" aria-label="Tipo de cobrança">
               {[
-                ['products', 'Produtos', 'Use produtos e preços do seu catálogo.'],
+                ['products', 'Catálogo', 'Use itens e preços do seu catálogo.'],
                 ['roll', 'Por rolo', 'Use as medidas ou informe quantos rolos são.'],
                 ['square_meter', 'Por m²', 'Use largura e altura ou informe a área total.'],
                 ...(original?.pricing_mode === 'fixed' && !original.product_items?.length
@@ -834,7 +838,7 @@ function BudgetEditor({ draft = null, draftId = null, original = null }) {
                 <div className="quote-card quote-sheet">
                   <section className="quote-group">
                     <div className="quote-group-head">
-                      <h2>{productMode ? 'Produtos' : pricingMode === 'roll' ? 'Por rolo' : pricingMode === 'square_meter' ? 'Por m²' : 'Valor original'}</h2>
+                      <h2>{productMode ? 'Itens do catálogo' : pricingMode === 'roll' ? 'Por rolo' : pricingMode === 'square_meter' ? 'Por m²' : 'Valor original'}</h2>
                       <button className="quote-action-link" type="button" onClick={() => {
                         nextFocus.current = 'heading';
                         setChoosePricing(true);
@@ -844,7 +848,7 @@ function BudgetEditor({ draft = null, draftId = null, original = null }) {
                       {pricingMode === 'roll' ? 'Usar preço por rolo' : 'Usar preço por m²'}
                     </button>}
                     {productMode ? <div className="quote-product-lines">
-                      {catalogError ? <><p role="alert">{catalogError}</p><button className="quote-action-link" type="button" onClick={reloadCatalog}>Tentar novamente</button></> : catalog == null ? <p role="status">Carregando produtos…</p> : (
+                      {catalogError ? <><p role="alert">{catalogError}</p><button className="quote-action-link" type="button" onClick={reloadCatalog}>Tentar novamente</button></> : catalog == null ? <p role="status">Carregando catálogo…</p> : (
                         <QuoteProductCatalog products={catalog} selected={productItems} onAdd={addProduct} onReload={reloadCatalog} />
                       )}
                       {productItems.length > 0 && <section className="quote-catalog-selection" aria-label="Itens adicionados ao orçamento">
@@ -885,7 +889,7 @@ function BudgetEditor({ draft = null, draftId = null, original = null }) {
                   {!noMeasures && <section className="quote-group">
                     <div className="quote-group-head">
                       <h2>Ambientes</h2>
-                      <AddEnvironmentButton isPro={isPro} onClick={addEnvironment} />
+                      <AddEnvironmentButton isPro={isPro || planUnknown} onClick={addEnvironment} />
                     </div>
                     {pricingMode === 'roll' && <p className="quote-help" id="quote-rolls-help">Preencha largura e altura para calcular os rolos. Se deixar as duas medidas em branco, informe a quantidade de rolos.</p>}
                     {pricingMode === 'square_meter' && <p className="quote-help" id="quote-area-help">Preencha largura e altura para calcular a área. Se deixar as duas medidas em branco, informe a área total em m².</p>}
@@ -904,7 +908,7 @@ function BudgetEditor({ draft = null, draftId = null, original = null }) {
                               ? <label className="quote-field"><span>Área total (m²)</span>
                                 <input aria-describedby="quote-area-help" inputMode="decimal" max="99999999.99" min="0.01"
                                   onChange={(event) => updateEnvironment(index, 'area_manual', event.target.value)}
-                                  placeholder="Ex.: 12,50" required step="0.01" type="number" value={environment.area_manual} />
+                                  placeholder="12,50" required step="0.01" type="number" value={environment.area_manual} />
                               </label>
                               : <div className="quote-field quote-room-area"><span>Área</span><span>{details.hasDimensions ? `${MEASURE.format(details.area)} m²` : '—'}</span></div>}
                             {pricingMode === 'roll' && <label className="quote-field">
@@ -975,7 +979,7 @@ function BudgetEditor({ draft = null, draftId = null, original = null }) {
                   </div>
                 </section>
                 <section className="quote-group">
-                  <div className="quote-group-head"><h2>{productMode ? 'Produtos' : noMeasures ? 'Valor do serviço' : 'Ambientes'}</h2><button className="quote-action-link" onClick={() => goToStep(2)} type="button">Editar cálculo</button></div>
+                  <div className="quote-group-head"><h2>{productMode ? 'Itens do catálogo' : noMeasures ? 'Valor do serviço' : 'Ambientes'}</h2><button className="quote-action-link" onClick={() => goToStep(2)} type="button">Editar cálculo</button></div>
                   {productMode ? <ul className="quote-product-review">{productItems.map((item) => <li key={item.product_id}>{item.quantity} × {item.name}: {formatCurrency(Number(item.quantity) * Number(item.unit_price))}</li>)}</ul>
                     : noMeasures ? <p>Medidas não informadas.</p> : (
                   <div className="quote-review-rooms">

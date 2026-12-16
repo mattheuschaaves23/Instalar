@@ -207,13 +207,8 @@ describe('Avaliações', () => {
 });
 
 describe('Assinatura', () => {
-  beforeEach(() => {
-    api.get.mockResolvedValue({ data: { pricing: { amount: 49.9, period: 'mês' }, access_mode: 'free' } });
-  });
-
   it('sem enfeite atrás do conteúdo: nada de órbita, brilho ou camada decorativa', async () => {
     const { container } = abrir(<Subscription />);
-    await waitFor(() => expect(api.get).toHaveBeenCalledWith('/subscriptions'));
     expect(container.querySelector('[class*="orbit"], [class*="shine"], .subscription-v3-hero')).toBeNull();
     expect(container.querySelector('.page-shell')).toBeNull();
     expect(container.querySelectorAll('i[aria-hidden="true"]')).toHaveLength(0);
@@ -221,7 +216,6 @@ describe('Assinatura', () => {
 
   it('dois planos lado a lado no código: um único botão dourado, e o preço em destaque', async () => {
     const { container } = abrir(<Subscription />);
-    await waitFor(() => expect(api.get).toHaveBeenCalledWith('/subscriptions'));
     const planos = within(screen.getByRole('region', { name: 'Comparação de planos' }));
     expect(planos.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Pro', 'Grátis']);
     expect(container.querySelectorAll('.tl-botao--primario')).toHaveLength(1);
@@ -232,7 +226,6 @@ describe('Assinatura', () => {
 
   it('o uso do plano avisa em texto quando o limite foi atingido (não só pela cor da barra)', async () => {
     abrir(<Subscription />);
-    await waitFor(() => expect(api.get).toHaveBeenCalledWith('/subscriptions'));
     const uso = within(screen.getByRole('region', { name: 'Seu uso no plano Grátis' }));
     const linhas = uso.getAllByRole('listitem');
     expect(linhas).toHaveLength(5);
@@ -244,7 +237,6 @@ describe('Assinatura', () => {
 
   it('no Pro, "Cancelar assinatura" fica visível no próprio cartão do plano', async () => {
     plano(true);
-    api.get.mockResolvedValue({ data: { pricing: { amount: 49.9, period: 'mês' }, access_mode: 'pro' } });
     abrir(<Subscription />);
     expect(await screen.findByRole('button', { name: 'Cancelar assinatura' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Ativar o Pro' })).toBeNull();

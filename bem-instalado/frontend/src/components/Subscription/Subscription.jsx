@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import { Link } from 'react-router';
 import api from '../../services/api';
@@ -6,9 +6,10 @@ import { useConfirm } from '../../contexts/ConfirmContext';
 import { useSubscription } from '../../contexts/SubscriptionContext';
 import { formatCurrency, formatDateTime, formatStatusLabel } from '../../utils/formatters';
 import { isNativeStoreApp } from '../../utils/nativePlatform';
+import { PanelListNotice } from '../../utils/usePanelList';
+import { EstadoCarregando, EstadoErro } from '../Layout/Estado';
 import Icone from '../Layout/Icone';
 import SubscriptionOfferPreview from './SubscriptionOfferPreview';
-import './Subscription.css';
 import './Planos.css';
 
 const FREE_ITEMS = [
@@ -95,75 +96,27 @@ function UsageMeter({ label, limit, used }) {
   );
 }
 
-// Medidor da tela de oferta de teste (marcacao antiga, usada so nela).
-function LegacyUsageMeter({ label, limit, used }) {
-  const normalizedUsed = Number(used || 0);
-  const normalizedLimit = limit === null ? null : Math.max(1, Number(limit || 1));
-  const percent = normalizedLimit === null
-    ? 18
-    : Math.min(100, Math.round((normalizedUsed / normalizedLimit) * 100));
-
-  return (
-    <article className="subscription-v3-usage-item">
-      <div>
-        <span>{label}</span>
-        <strong>
-          {normalizedUsed}
-          <small> / {normalizedLimit === null ? 'sem limite' : normalizedLimit}</small>
-        </strong>
-      </div>
-      <div
-        aria-label={`${label}: ${percent}% utilizado`}
-        className="subscription-v3-usage-track"
-        role="progressbar"
-        aria-valuemax={normalizedLimit || 100}
-        aria-valuemin="0"
-        aria-valuenow={normalizedUsed}
-      >
-        <i style={{ '--subscription-progress': `${percent}%` }} />
-      </div>
-    </article>
-  );
-}
-
 export default function Subscription() {
   const confirm = useConfirm();
   const isStoreApp = isNativeStoreApp();
-  const {
-    subscription: contextSubscription,
-    planAccess,
-    isPro,
-    refreshSubscription,
-  } = useSubscription();
-  const [subscription, setSubscription] = useState(contextSubscription);
-  const [payment, setPayment] = useState(safePaymentView(contextSubscription?.pending_payment));
+  const { subscription, planAccess, isPro, planUnknown, loading, error, refreshSubscription } = useSubscription();
+  const [payment, setPayment] = useState(() => safePaymentView(subscription?.pending_payment));
   const [isPaying, setIsPaying] = useState(false);
   const [isChecking, setIsChecking] = useState(false);
   const [isCanceling, setIsCanceling] = useState(false);
   const [paymentNeedsProfile, setPaymentNeedsProfile] = useState(false);
   const [showPaymentDetails, setShowPaymentDetails] = useState(false);
   const offerPreview = isStoreApp ? null : subscription?.offer_preview;
+  const managedTrial = offerPreview?.managed_trial;
 
-  const loadSubscription = useCallback(async () => {
-    const response = await api.get('/subscriptions');
-    setSubscription(response.data);
-    setPayment(safePaymentView(response.data.pending_payment));
-    await refreshSubscription();
-    return response.data;
-  }, [refreshSubscription]);
-
+  // O estado guardado da ultima visita nao traz pagamento: so a resposta do servidor troca o que esta na tela.
   useEffect(() => {
-    if (contextSubscription) {
-      setSubscription(contextSubscription);
-      setPayment((current) => current || safePaymentView(contextSubscription.pending_payment));
-    }
-  }, [contextSubscription]);
+    if (subscription && 'pending_payment' in subscription) setPayment(safePaymentView(subscription.pending_payment));
+  }, [subscription]);
 
-  useEffect(() => {
-    loadSubscription().catch((error) => {
-      toast.error(error.response?.data?.error || 'Não foi possível carregar os planos.');
-    });
-  }, [loadSubscription]);
+  // Abrir a tela confere o plano de novo. Sem plano ainda, a consulta inicial ja esta em andamento no contexto.
+  const openedWithPlan = useRef(!planUnknown);
+  useEffect(() => { if (openedWithPlan.current) void refreshSubscription(); }, [refreshSubscription]);
 
   const syncPaymentStatus = useCallback(async (externalId, silent = false) => {
     if (!externalId) return;
@@ -176,7 +129,7 @@ export default function Subscription() {
         toast.success('Pagamento confirmado. O plano Pro foi ativado.');
         setPayment(null);
         setShowPaymentDetails(false);
-        await loadSubscription();
+        await refreshSubscription();
       } else if (!silent) {
         toast('Pagamento ainda está sendo processado.');
       }
@@ -185,7 +138,7 @@ export default function Subscription() {
         toast.error(error.response?.data?.error || 'Não foi possível consultar o pagamento.');
       }
     }
-  }, [loadSubscription]);
+  }, [refreshSubscription]);
 
   useEffect(() => {
     if (
@@ -244,7 +197,6 @@ export default function Subscription() {
   };
 
   const handleCancel = async () => {
-    const managedTrial = offerPreview?.managed_trial;
     const accepted = await confirm({
       title: managedTrial ? 'Cancelar assinatura?' : 'Voltar para o plano Grátis?',
       message: managedTrial
@@ -261,7 +213,7 @@ export default function Subscription() {
       toast.success(response.data?.message || 'Plano Grátis ativado.');
       setPayment(null);
       setShowPaymentDetails(false);
-      await loadSubscription();
+      await refreshSubscription();
     } catch (error) {
       toast.error(error.response?.data?.error || 'Não foi possível cancelar agora.');
     } finally {
@@ -287,47 +239,41 @@ export default function Subscription() {
   ];
   const pricing = subscription?.pricing || { amount: 49.9, period: 'mês' };
   const currentPaymentIsPending = payment?.payment?.status === 'pending';
+  const canCancel = managedTrial ? managedTrial.can_cancel : subscription?.access_mode === 'pro';
+  const trialPrice = isPro ? offerPreview?.options?.[managedTrial?.plan]?.amount : undefined;
+  const price = trialPrice ?? pricing.amount;
+  const period = trialPrice !== undefined && managedTrial.plan === 'yearly' ? 'ano' : pricing.period || 'mês';
 
   const pendingSection = !isStoreApp && currentPaymentIsPending ? (
-    <section className="subscription-v3-pending">
+    <section className="tl-cartao pl-pendente">
       <button
         aria-expanded={showPaymentDetails}
-        className="subscription-v3-pending-toggle"
+        className="pl-pendente-abrir"
         onClick={() => setShowPaymentDetails((current) => !current)}
         type="button"
       >
-        <span>
-          <i aria-hidden="true" />
-          {offerPreview ? 'Pagamento anterior em andamento' : 'Existe um pagamento em andamento'}
-        </span>
+        <span>{offerPreview ? 'Pagamento anterior em andamento' : 'Existe um pagamento em andamento'}</span>
         <strong>{showPaymentDetails ? 'Ocultar' : 'Ver detalhes'}</strong>
       </button>
 
       {showPaymentDetails ? (
-        <div className="subscription-v3-pending-body">
-          <div>
-            <span>Valor</span>
-            <strong>{formatCurrency(payment?.payment?.amount)}</strong>
-          </div>
-          <div>
-            <span>Status</span>
-            <strong>{formatStatusLabel(payment?.payment?.status)}</strong>
-          </div>
-          <div>
-            <span>Validade</span>
-            <strong>{payment.expirationDate ? formatDateTime(payment.expirationDate) : 'No ambiente de pagamento'}</strong>
-          </div>
-          <div className="subscription-v3-pending-actions">
+        <>
+          <dl className="pl-pendente-dados">
+            <div><dt>Valor</dt><dd>{formatCurrency(payment?.payment?.amount)}</dd></div>
+            <div><dt>Status</dt><dd>{formatStatusLabel(payment?.payment?.status)}</dd></div>
+            <div><dt>Validade</dt><dd>{payment.expirationDate ? formatDateTime(payment.expirationDate) : 'No ambiente de pagamento'}</dd></div>
+          </dl>
+          <div className="pl-botoes">
             {payment.ticketUrl && !offerPreview ? (
-              <a href={payment.ticketUrl} rel="noreferrer" target="_blank">
+              <a className="tl-botao" href={payment.ticketUrl} rel="noreferrer" target="_blank">
                 Continuar pagamento
               </a>
             ) : null}
-            <button disabled={isChecking} onClick={handleCheck} type="button">
+            <button className="tl-botao" disabled={isChecking} onClick={handleCheck} type="button">
               {isChecking ? 'Verificando...' : 'Verificar status'}
             </button>
           </div>
-        </div>
+        </>
       ) : null}
     </section>
   ) : null;
@@ -354,45 +300,29 @@ export default function Subscription() {
     </section>
   );
 
-  // Oferta de teste (pre-visualizacao): tela propria, mantida como estava.
-  if (offerPreview) {
+  // Sem resposta do servidor e sem estado guardado nao se afirma plano nenhum.
+  if (planUnknown) {
     return (
-      <section className="page-shell subscription-v3 subscription-v3--preview">
-        <SubscriptionOfferPreview
-          offer={offerPreview}
-          isPro={isPro}
-          features={PRO_ITEMS}
-          canCancel={offerPreview.managed_trial ? offerPreview.managed_trial.can_cancel : subscription?.access_mode === 'pro'}
-          isCanceling={isCanceling}
-          onCancel={handleCancel}
-          onRefresh={loadSubscription}
-        />
-        {!isPro ? (
-          <section className="subscription-v3-usage">
-            <div className="subscription-v3-section-copy">
-              <span>Seu uso no plano Grátis</span>
-              <h2>Você ainda tem espaço para trabalhar</h2>
-              <p>Interesses e orçamentos são renovados automaticamente no primeiro dia de cada mês.</p>
-            </div>
-            <div className="subscription-v3-usage-list">
-              {usageRows.map(([label, used, limit]) => (
-                <LegacyUsageMeter key={label} label={label} limit={limit} used={used} />
-              ))}
-            </div>
-          </section>
-        ) : (
-          <section className="subscription-v3-pro-active">
-            <span aria-hidden="true">✓</span>
-            <div>
-              <strong>Seu Pro está ativo</strong>
-              <p>Uso ilimitado e recursos avançados liberados em todos os seus dispositivos.</p>
-            </div>
-          </section>
-        )}
-        {pendingSection}
+      <section className="tl-pagina pl-pagina">
+        <header className="tl-cabecalho pl-cabecalho"><h1 className="tl-titulo">Assinatura</h1></header>
+        {loading
+          ? <EstadoCarregando>Consultando o seu plano…</EstadoCarregando>
+          : <EstadoErro onTentar={refreshSubscription} titulo="Não deu para consultar o seu plano">{error}</EstadoErro>}
       </section>
     );
   }
+
+  const offer = offerPreview ? (
+    <SubscriptionOfferPreview
+      offer={offerPreview}
+      isPro={isPro}
+      features={PRO_ITEMS}
+      canCancel={canCancel}
+      isCanceling={isCanceling}
+      onCancel={handleCancel}
+      onRefresh={refreshSubscription}
+    />
+  ) : null;
 
   return (
     <section className="tl-pagina pl-pagina">
@@ -403,6 +333,8 @@ export default function Subscription() {
             <p className="tl-sub">Você está no plano Pro. O plano e o cancelamento ficam aqui.</p>
           ) : isStoreApp ? (
             <p className="tl-sub">Veja o seu plano e quanto você já usou neste mês.</p>
+          ) : offer ? (
+            <p className="tl-sub">Os mesmos recursos Pro, com pagamento mensal ou anual.</p>
           ) : (
             <p className="tl-sub">
               Organize seu trabalho sem pagar nada e ative o Pro quando precisar de mais volume,
@@ -419,11 +351,15 @@ export default function Subscription() {
         </div>
       </header>
 
+      <PanelListNotice error={error} onRetry={refreshSubscription} />
+
       {pendingSection}
 
       {usageSection}
 
-      <section aria-label="Comparação de planos" className="pl-planos">
+      {offer}
+
+      {offer && !isPro ? null : <section aria-label="Comparação de planos" className="pl-planos">
         <article className={`tl-cartao pl-plano pl-plano--pro ${isPro ? 'is-current' : ''}`}>
           <header className="pl-plano-topo">
             <div>
@@ -437,8 +373,8 @@ export default function Subscription() {
 
           {isStoreApp ? null : (
             <p className="pl-preco">
-              <strong>{formatCurrency(pricing.amount)}</strong>
-              <span>por {pricing.period || 'mês'}</span>
+              <strong>{formatCurrency(price)}</strong>
+              <span>por {period}</span>
             </p>
           )}
           <p className="pl-descricao">
@@ -475,7 +411,7 @@ export default function Subscription() {
 
           <FeatureList items={PRO_ITEMS} />
 
-          {isPro && !isStoreApp && subscription?.access_mode === 'pro' ? (
+          {isPro && !isStoreApp && canCancel ? (
             <div className="pl-acao">
               <button
                 className="tl-botao tl-botao--bloco"
@@ -509,8 +445,7 @@ export default function Subscription() {
             <FeatureList items={FREE_ITEMS} />
           </details>
         </article>
-      </section>
-
+      </section>}
 
       {!isStoreApp && subscription?.provider_error ? (
         <div className="tl-estado pl-erro" data-estado="erro" role="alert">
@@ -519,7 +454,7 @@ export default function Subscription() {
         </div>
       ) : null}
 
-      {isStoreApp ? null : (
+      {isStoreApp || (offer && !isPro) ? null : (
         <footer className="pl-garantias">
           <span><Icone nome="certo" tamanho={16} />Sem fidelidade</span>
           <span><Icone nome="certo" tamanho={16} />Cancele quando quiser</span>

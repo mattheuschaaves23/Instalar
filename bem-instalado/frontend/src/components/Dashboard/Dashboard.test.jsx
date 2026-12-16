@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import api from '../../services/api';
 import { useSubscription } from '../../contexts/SubscriptionContext';
 import { PANEL_BADGE_REFRESH_EVENT } from '../Layout/panelBadgeCounts';
@@ -174,4 +174,35 @@ it('não mostra indicadores recebidos para outra conta', async () => {
   open();
   expect(await screen.findByText('Não foi possível carregar os indicadores e a agenda.')).toBeTruthy();
   expect(metrics().queryByText('2 de 4')).toBeNull();
+});
+
+describe('bloco da agenda no Início (call de 15/12)', () => {
+  const agendado = { id: 2, client_name: 'Cliente fictício', date: '2026-11-26T14:00:00Z', title: 'Papel vinílico', status: 'scheduled', source: 'manual',
+    destination: { city: 'São José', state: 'SC', full_address: 'Rua de Teste, 15' }, route_links: {} };
+  HTMLDialogElement.prototype.showModal ??= function showModal() { this.setAttribute('open', ''); };
+  HTMLDialogElement.prototype.close ??= function close() { this.removeAttribute('open'); this.dispatchEvent(new Event('close')); };
+
+  it('clicar no compromisso abre o resumo e dele se chega só ao endereço', async () => {
+    const base = api.get.getMockImplementation();
+    api.get.mockImplementation((path, ...rest) => path === '/schedules' ? Promise.resolve({ data: [agendado] }) : base(path, ...rest));
+    open();
+    fireEvent.click(await screen.findByRole('button', { name: /Cliente fictício/ }));
+    const dialog = screen.getByRole('dialog', { name: 'Cliente fictício' });
+    expect(await within(dialog).findByText('Papel vinílico')).toBeTruthy();
+    expect(dialog.textContent).toContain('11:00');
+    expect(within(dialog).getByText('Agendado')).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Ver endereço' }));
+    expect(within(dialog).getByText('Rua de Teste, 15')).toBeTruthy();
+    expect(dialog.textContent).not.toContain('Papel vinílico');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Fechar' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('sem compromisso, o bloco não tem botão nem link', async () => {
+    response = { ...response, upcoming: [] };
+    open();
+    const vazio = await screen.findByText(/Nenhum(a)? (compromisso|instalação)/i);
+    const bloco = vazio.closest('section');
+    expect(bloco.querySelectorAll('a, button')).toHaveLength(0);
+  });
 });

@@ -127,11 +127,11 @@ function normalizeProfilePayload(payload) {
 }
 
 // iPhone: quem e Gratis nao ve o campo bloqueado com a marca "Pro"; quem e Pro edita a meta.
-export function MonthlyGoalField({ isPro, value, onChange }) {
+export function MonthlyGoalField({ isPro, planUnknown = false, value, onChange }) {
   if (!isPro && hidesPlans()) return null;
   return (
     <label className="block">
-      <span className="field-label">Meta mensal {isPro ? '' : '• Pro'}</span>
+      <span className="field-label">Meta mensal {isPro || planUnknown ? '' : '• Pro'}</span>
       <input
         className="field-input"
         disabled={!isPro}
@@ -150,7 +150,7 @@ export default function ProfileEditor({ active, initialProfile, initialSection, 
   const confirm = useConfirm();
   const navigate = useNavigate();
   const { setUser, user } = useAuth();
-  const { isPro, planAccess, refreshSubscription } = useSubscription();
+  const { isPro, planAccess, planUnknown, refreshSubscription } = useSubscription();
   const [restoredDraft] = useState(() => readProfileDraft(initialProfile.id));
   const [form, setForm] = useState(() => normalizeProfilePayload({ ...initialProfile, ...restoredDraft?.changes }));
   const [savedProfile, setSavedProfile] = useState(() => normalizeProfilePayload(initialProfile));
@@ -807,7 +807,7 @@ export default function ProfileEditor({ active, initialProfile, initialSection, 
               <button
                 className="gold-button mt-4"
                 disabled={!emailVerified || slotSaving || (
-                  planAccess.limits?.availability_slots !== null
+                  planAccess.limits?.availability_slots != null
                   && Number(planAccess.usage?.availability_slots || 0) >= Number(planAccess.limits?.availability_slots || 0)
                 )}
                 onClick={createAvailabilitySlot}
@@ -898,7 +898,7 @@ export default function ProfileEditor({ active, initialProfile, initialSection, 
               />
             </label>
 
-            <MonthlyGoalField isPro={isPro} onChange={handleChange} value={form.monthly_goal || 0} />
+            <MonthlyGoalField isPro={isPro} planUnknown={planUnknown} onChange={handleChange} value={form.monthly_goal || 0} />
 
             <label className="block"><span className="field-label">Tipo de documento · opcional</span><select className="field-select" name="document_type" onChange={handleChange} value={form.document_type || 'cpf'}><option value="cpf">CPF</option><option value="cnpj">CNPJ</option><option value="rg">RG</option></select></label>
             <label className="block"><span className="field-label">Número do documento · privado e opcional</span><input className="field-input" name="document_id" onChange={handleChange} value={form.document_id || ''} /></label>

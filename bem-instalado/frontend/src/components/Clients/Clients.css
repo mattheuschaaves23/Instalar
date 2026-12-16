@@ -694,3 +694,107 @@ html[data-site-theme] .clients-directory .clients-directory-tabs button[aria-pre
     gap: 4px;
   }
 }
+
+/* Computador: tabela, uma linha por cliente (pedido do Leo na call de 15/12). No celular nada muda. */
+@media (min-width: 900px) {
+  html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .clients-directory .clients-directory-content {
+    max-width: 1120px;
+  }
+
+  html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .clients-directory .clients-directory-list {
+    border-radius: var(--rd-raio);
+    background: var(--rd-surface) !important;
+    box-shadow: var(--rd-shadow) !important;
+  }
+
+  html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .clients-directory .clients-directory-table {
+    display: table !important;
+    table-layout: fixed;
+    border-spacing: 0;
+  }
+
+  html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .clients-directory .clients-directory-table thead {
+    position: static !important;
+    display: table-header-group;
+    width: auto;
+    height: auto;
+    margin: 0;
+    overflow: visible;
+    clip-path: none;
+  }
+
+  html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .clients-directory .clients-directory-table tbody {
+    display: table-row-group !important;
+  }
+
+  html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .clients-directory .clients-directory-table :is(thead, tbody) tr {
+    display: table-row !important;
+    padding: 0 !important;
+    border-radius: 0 !important;
+    background: none !important;
+    box-shadow: none !important;
+  }
+
+  html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .clients-directory .clients-directory-table tbody tr:is(:hover, :focus-within) {
+    background: var(--rd-bg) !important;
+  }
+
+  html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .clients-directory .clients-directory-table :is(thead, tbody) :is(th, td) {
+    display: table-cell !important;
+    height: 56px !important;
+    padding: 6px 12px !important;
+    border: 0 !important;
+    border-bottom: 1px solid var(--rd-border) !important;
+    vertical-align: middle;
+    text-align: start;
+  }
+
+  html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .clients-directory .clients-directory-table thead th {
+    height: 44px !important;
+    background: none !important;
+    color: var(--rd-muted) !important;
+    font-size: 13px !important;
+    font-weight: 600 !important;
+  }
+
+  html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .clients-directory .clients-directory-table :is(thead, tbody) :is(th, td):first-child {
+    padding-inline-start: 20px !important;
+  }
+
+  html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .clients-directory .clients-directory-table :is(thead, tbody) :is(th, td):last-child {
+    padding-inline-end: 12px !important;
+  }
+
+  html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .clients-directory .clients-directory-table thead th:first-child { width: 28%; }
+  html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .clients-directory .clients-directory-table thead th:nth-child(2) { width: 26%; }
+  html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .clients-directory .clients-directory-table thead th:nth-child(3) { width: 18%; }
+  html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .clients-directory .clients-directory-table thead th:nth-child(4) { width: auto; }
+  html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .clients-directory .clients-directory-table thead th:last-child { width: 144px; }
+
+  html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .clients-directory .clients-directory-person {
+    font-size: 15px !important;
+    line-height: 20px !important;
+  }
+
+  html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .clients-directory .clients-directory-table td.clients-directory-row-actions {
+    width: auto !important;
+  }
+
+  html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .clients-directory .clients-directory-table .clients-directory-status {
+    font-size: 13px !important;
+    line-height: 18px !important;
+  }
+
+  html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .clients-directory .clients-directory-row-buttons {
+    justify-content: flex-start !important;
+    gap: 4px;
+  }
+
+  html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .clients-directory .clients-directory-view {
+    white-space: nowrap;
+  }
+
+  html[data-site-theme]:root body .dashboard-reference-layout.aqua-panel-theme .clients-directory .clients-directory-list-footer {
+    padding: 12px 20px;
+  }
+}

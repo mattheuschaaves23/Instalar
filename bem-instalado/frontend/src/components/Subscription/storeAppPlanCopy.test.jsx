@@ -136,8 +136,8 @@ describe('prévia da nova assinatura', () => {
     fixtures.subscription.isPro = true;
     fixtures.subscription.subscription.access_mode = 'pro';
     const text = visibleText(render(() => <Subscription />));
-    expect(text).toContain('Pro ativo');
-    expect(text).toContain('Sua assinatura continua como está');
+    expect(text).toContain('Seu Pro está ativo');
+    expect(text).not.toMatch(/7 dias grátis|538,92|Novos planos em preparação/);
     expect(text).toContain('Cancelar assinatura');
   });
 

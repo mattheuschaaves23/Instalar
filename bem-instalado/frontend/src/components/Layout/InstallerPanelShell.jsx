@@ -27,7 +27,7 @@ const PANEL_NAV_ITEMS = [
   { to: '/agenda', label: 'Agenda', icon: 'agenda', section: 'OPERAÇÃO', badgeKey: 'agenda' },
   { to: '/budgets', label: 'Orçamentos', icon: 'file' },
   { to: '/clients', label: 'Clientes', icon: 'clients' },
-  { to: '/products', label: 'Produtos', icon: 'products' },
+  { to: '/products', label: 'Catálogo', icon: 'products' },
   { to: '/profile', label: 'Perfil', icon: 'profile', section: 'CONTA' },
   { to: '/pdf-profissional', label: 'PDF profissional', icon: 'file' },
   { to: '/subscription', label: 'Assinatura', icon: 'card', plan: true },
@@ -114,7 +114,7 @@ export function SidebarContent({ allowCollapse = false, badgeCounts, collapsed =
   const location = useLocation();
   const navigate = useNavigate();
   const { logout, user } = useAuth();
-  const { isPro, loading, subscription } = useSubscription();
+  const { isPro, loading, planUnknown } = useSubscription();
   const canSeeAdmin = !IS_INSTALLER_APP && hasAdminAccess(user);
   const navItems = useMemo(() => {
     const visibleItems = PANEL_NAV_ITEMS.filter((item) => (!item.webOnly || !IS_INSTALLER_APP) && (!item.plan || !hidesPlans()));
@@ -141,7 +141,7 @@ export function SidebarContent({ allowCollapse = false, badgeCounts, collapsed =
         <span className="ref-panel-avatar">{initials}</span>
         <div>
           <strong>{userName}</strong>
-          <small>{hidesPlans() ? 'Instalador' : loading && !subscription ? 'Consultando plano' : isPro ? 'Instalador Pro' : 'Instalador Grátis'}</small>
+          <small>{hidesPlans() || (planUnknown && !loading) ? 'Instalador' : planUnknown ? 'Consultando plano' : isPro ? 'Instalador Pro' : 'Instalador Grátis'}</small>
         </div>
       </div>
 

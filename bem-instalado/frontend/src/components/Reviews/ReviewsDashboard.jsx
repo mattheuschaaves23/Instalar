@@ -112,7 +112,7 @@ function ReviewsLoadingState() {
 }
 
 export default function ReviewsDashboard() {
-  const { isPro } = useSubscription();
+  const { isPro, planUnknown } = useSubscription();
   const { data, loading, error: loadError, refreshError, refresh: loadReviews } =
     usePanelResource('/users/reviews-dashboard', 'Não foi possível carregar as avaliações.');
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -323,7 +323,7 @@ export default function ReviewsDashboard() {
       </section>
 
       {/* iPhone: sem convite ao Pro (diretrizes 3.1.1 e 3.1.3 da App Store). */}
-      {!isPro && !hidesPlans() ? (
+      {!isPro && !planUnknown && !hidesPlans() ? (
         <p className="tl-plano-linha">
           <span>O plano Pro libera evolução dos últimos 6 meses, comparação mensal, distribuição de notas e estatísticas de comentários.</span>
           <Link to="/subscription">{planLinkLabel('Ver plano Pro')}</Link>

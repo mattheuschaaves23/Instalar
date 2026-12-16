@@ -156,6 +156,10 @@
   font: inherit;
   font-weight: 450;
 }
+/* As setas do campo numerico aparecem no clique e tomam o lugar do valor digitado. */
+.quote-wizard input[type='number'] { appearance: textfield; -moz-appearance: textfield; }
+.quote-wizard input[type='number']::-webkit-inner-spin-button,
+.quote-wizard input[type='number']::-webkit-outer-spin-button { appearance: none; -webkit-appearance: none; margin: 0; }
 .quote-wizard input::placeholder { color: var(--quote-muted); opacity: 1; }
 .quote-wizard input[aria-invalid='true'] { border-color: var(--quote-danger); }
 .quote-wizard :is(input[type='radio'], input[type='checkbox']) { accent-color: var(--quote-btn); width: 1.15rem; height: 1.15rem; flex: none; margin: 0; }
@@ -236,7 +240,7 @@
 .quote-pay-options { margin-block: .65rem .25rem; }
 .quote-pay-head, .quote-pay-method {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(5.6rem, 24%);
+  grid-template-columns: minmax(0, 1fr) minmax(8rem, 24%);
   align-items: center;
   gap: .55rem .8rem;
   padding-block: .38rem;
@@ -318,13 +322,6 @@
 .quote-wizard .quote-button:disabled { opacity: 0.65; cursor: not-allowed; }
 
 /* Keep the selection and its action together; a long client list scrolls on its own. */
-.quote-wizard-form[data-client-picker] .quote-topbar {
-  min-height: 3.35rem;
-  gap: 0.85rem;
-  padding-block: 0.45rem;
-}
-.quote-wizard-form[data-client-picker] .quote-wordmark { flex-basis: clamp(7.8rem, 13vw, 10.5rem); }
-.quote-wizard-form[data-client-picker] .quote-topbar-title { padding-inline-start: 0.85rem; font-size: 1rem; }
 .quote-wizard-form[data-client-picker] .quote-workspace {
   width: min(100%, 65rem);
   padding: clamp(0.75rem, 2vh, 1.25rem) clamp(0.85rem, 3vw, 2rem);

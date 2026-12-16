@@ -3,6 +3,7 @@ import { Preferences } from '@capacitor/preferences';
 
 const storageCache = new Map();
 const AUTH_TOKEN_KEY = 'token';
+export const LAST_KNOWN_KEY = 'instalar-painel-ultimo-estado';
 const NATIVE_STORAGE_TIMEOUT_MS = 2500;
 let memoryAuthToken = '';
 let authSessionVersion = 0;
@@ -131,6 +132,7 @@ export async function hydrateAuthToken() {
 export async function setAuthToken(token, remember = true) {
   const version = ++authSessionVersion;
   memoryAuthToken = String(token || '').trim();
+  safeLocalStorage.removeItem(LAST_KNOWN_KEY);
   await updateNativeToken(remember ? memoryAuthToken : '');
   return version === authSessionVersion && Boolean(memoryAuthToken);
 }
@@ -140,5 +142,6 @@ export async function clearAuthToken() {
   memoryAuthToken = '';
   safeLocalStorage.removeItem(AUTH_TOKEN_KEY);
   safeSessionStorage.removeItem(AUTH_TOKEN_KEY);
+  safeLocalStorage.removeItem(LAST_KNOWN_KEY);
   await updateNativeToken('');
 }

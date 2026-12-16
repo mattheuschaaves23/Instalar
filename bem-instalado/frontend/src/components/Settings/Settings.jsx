@@ -213,7 +213,7 @@ function DeletionSettings({ isAdmin, phrase, setPhrase, deleting, onDelete, expo
 
 export default function Settings() {
   const { user, logout } = useAuth();
-  const { isPro, loading: planLoading, subscription } = useSubscription();
+  const { isPro, planUnknown: planLoading, subscription } = useSubscription();
   const confirm = useConfirm();
   const [searchParams] = useSearchParams();
   const tab = sections.find(([id]) => id === searchParams.get('aba'))?.[0] || 'geral';

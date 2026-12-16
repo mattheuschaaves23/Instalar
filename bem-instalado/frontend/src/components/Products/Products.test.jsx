@@ -25,7 +25,7 @@ beforeEach(() => {
 afterEach(cleanup);
 
 const open = () => render(<MemoryRouter><Products /></MemoryRouter>);
-const search = () => screen.getByRole('searchbox', { name: 'Buscar produto' });
+const search = () => screen.getByRole('searchbox', { name: 'Buscar no catálogo' });
 
 it('busca no catálogo inteiro e carrega a foto do resultado de outra página', async () => {
   catalog = [...Array.from({ length: limits.catalogPageSize }, (_, index) => product(index + 1, `Adesivo ${index + 1}`)), product(50, 'Vinílico azul')];
@@ -35,7 +35,7 @@ it('busca no catálogo inteiro e carrega a foto do resultado de outra página', 
   fireEvent.change(search(), { target: { value: 'vinílico' } });
   const row = await screen.findByRole('button', { name: 'Editar Vinílico azul' });
   await waitFor(() => expect(row.querySelector('img')?.getAttribute('src')).toBe(jpeg));
-  expect(within(screen.getByRole('list', { name: 'Catálogo de produtos' })).getAllByRole('listitem')).toHaveLength(1);
+  expect(within(screen.getByRole('list', { name: 'Itens do catálogo' })).getAllByRole('listitem')).toHaveLength(1);
 });
 
 it('mantém a busca acessível depois de arquivar um item com filtro ativo', async () => {
@@ -44,7 +44,7 @@ it('mantém a busca acessível depois de arquivar um item com filtro ativo', asy
   await screen.findByRole('button', { name: 'Editar Papel azul' });
   fireEvent.change(search(), { target: { value: 'Papel' } });
   fireEvent.click(screen.getByRole('button', { name: 'Editar Papel azul' }));
-  fireEvent.click(screen.getByRole('button', { name: 'Arquivar produto' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Arquivar item' }));
   expect(await screen.findByRole('button', { name: 'Editar Papel branco' })).toBeTruthy();
   fireEvent.change(search(), { target: { value: '' } });
   expect(screen.getByRole('button', { name: 'Editar Damasco' })).toBeTruthy();
@@ -59,7 +59,7 @@ it('ordena e pagina os resultados sem perder a busca; uma nova busca volta à pr
   open();
   await screen.findByRole('button', { name: 'Editar Adesivo' });
   fireEvent.change(search(), { target: { value: 'papel' } });
-  const list = screen.getByRole('list', { name: 'Catálogo de produtos' });
+  const list = screen.getByRole('list', { name: 'Itens do catálogo' });
   expect(within(list).getAllByRole('button').map((row) => row.getAttribute('aria-label'))).toEqual(
     Array.from({ length: 8 }, (_, index) => `Editar Papel ${index + 1}`),
   );
@@ -75,7 +75,7 @@ it('tenta carregar novamente quando a primeira consulta falha', async () => {
   catalog = [product(1, 'Papel azul')];
   api.get.mockRejectedValueOnce(new Error('offline'));
   open();
-  expect(await screen.findByText('Não foi possível carregar os produtos.')).toBeTruthy();
+  expect(await screen.findByText('Não foi possível carregar o catálogo.')).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: 'Tentar novamente' }));
   expect(await screen.findByRole('button', { name: 'Editar Papel azul' })).toBeTruthy();
 });

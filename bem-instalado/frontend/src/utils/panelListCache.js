@@ -1,4 +1,4 @@
-import { getAuthSessionVersion } from './safeStorage';
+import { LAST_KNOWN_KEY, getAuthSessionVersion, safeLocalStorage } from './safeStorage';
 
 const FRESH_MS = 25_000;
 const MAX_AGE_MS = 5 * 60_000;
@@ -16,6 +16,21 @@ export function readPanelList(path, scope, variant) {
   if (!scope || scope !== activeScope || !isCurrentVersion(scope)) return null;
   const entry = entries.get(resourceKey(path, variant));
   return entry?.data && Date.now() - entry.time < MAX_AGE_MS ? entry.data : null;
+}
+
+const ownerOf = (scope) => scope.split(':')[1];
+
+// Ultimo estado confirmado pelo servidor, guardado no aparelho para a tela nao abrir sem resposta
+// depois de recarregar. Serve so para exibir: permissao e cota continuam decididas na API.
+// Um registro por aparelho, com o dono; sair ou entrar em outra conta apaga (safeStorage.jsx).
+export function readLastKnown(path, scope) {
+  if (!scope || !isCurrentVersion(scope)) return null;
+  try {
+    const saved = JSON.parse(safeLocalStorage.getItem(LAST_KNOWN_KEY));
+    return saved?.path === path && saved.owner === ownerOf(scope) && saved.data ? saved.data : null;
+  } catch (_error) {
+    return null;
+  }
 }
 
 function isCurrentVersion(scope) {
@@ -48,7 +63,7 @@ export function loadPanelList(path, scope, request, force = false) {
 }
 
 export async function loadPanelResource(path, scope, request, {
-  force = false, normalize = ({ data }) => data, variant, freshMs = FRESH_MS, background = false,
+  force = false, normalize = ({ data }) => data, variant, freshMs = FRESH_MS, background = false, remember,
 } = {}) {
   if (!scope) return normalize(await request());
   if (!isCurrentVersion(scope)) throw scopeError();
@@ -66,7 +81,7 @@ export async function loadPanelResource(path, scope, request, {
       try { return await entry.pending; }
       catch (error) {
         if (activeScope !== scope || !isCurrentVersion(scope) || error?.code === 'PANEL_LIST_SESSION_CHANGED') throw error;
-        return loadPanelResource(path, scope, request, { force, normalize, variant, freshMs });
+        return loadPanelResource(path, scope, request, { force, normalize, variant, freshMs, remember });
       }
     }
     return entry.pending;
@@ -90,20 +105,24 @@ export async function loadPanelResource(path, scope, request, {
   }).then((response) => {
     if (activeScope !== scope || !isCurrentVersion(scope)) throw scopeError();
     const owner = response.headers?.['x-panel-owner'];
-    if (owner !== undefined && String(owner) !== scope.split(':')[1]) throw scopeError();
+    if (owner !== undefined && String(owner) !== ownerOf(scope)) throw scopeError();
     if (entries.get(key) !== currentEntry) {
       if (background) throw new Error('Panel prefetch invalidated by a write');
-      return loadPanelResource(path, scope, request, { normalize, variant, freshMs });
+      return loadPanelResource(path, scope, request, { normalize, variant, freshMs, remember });
     }
     const data = normalize(response);
     // Compatible with an older backend, but never keep an unbound response in memory.
     if (owner !== undefined) {
       currentEntry.data = data;
       currentEntry.time = Date.now();
+      if (remember) safeLocalStorage.setItem(LAST_KNOWN_KEY, JSON.stringify({ path, owner: ownerOf(scope), data: remember(data) }));
     }
     return data;
   }).catch((error) => {
-    if (activeScope === scope && entries.get(key) === currentEntry && isPanelAccessError(error)) entries.delete(key);
+    if (activeScope === scope && entries.get(key) === currentEntry && isPanelAccessError(error)) {
+      entries.delete(key);
+      if (remember) safeLocalStorage.removeItem(LAST_KNOWN_KEY);
+    }
     throw error;
   }).finally(() => {
     currentEntry.pending = null;
@@ -114,13 +133,14 @@ export async function loadPanelResource(path, scope, request, {
 }
 
 const writeImpact = {
-  '/clients': ['/clients', '/budgets', '/schedules'],
-  '/budgets': ['/budgets', '/schedules'],
+  '/subscriptions': ['/subscriptions'],
+  '/clients': ['/clients', '/budgets', '/schedules', '/subscriptions'],
+  '/budgets': ['/budgets', '/schedules', '/subscriptions'],
   '/schedules': ['/schedules', '/budgets'],
   '/products': ['/products'],
-  '/opportunities': ['/opportunities', '/budgets', '/schedules', '/clients', '/notifications'],
+  '/opportunities': ['/opportunities', '/budgets', '/schedules', '/clients', '/notifications', '/subscriptions'],
   '/notifications': ['/notifications'],
-  '/users': ['/users/pdf-branding', '/users/reviews-dashboard', '/opportunities'],
+  '/users': ['/users/pdf-branding', '/users/reviews-dashboard', '/opportunities', '/subscriptions'],
   '/moderation': ['/opportunities', '/users/reviews-dashboard', '/notifications'],
 };
 

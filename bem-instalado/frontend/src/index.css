@@ -26919,6 +26919,21 @@ html[data-site-theme='dark'] .panel-v3 .settings-panel--danger {
   padding-left: 76px;
 }
 
+/* O menu lateral some ate 1023px; sem isto a margem dele continuava de 861px a 1023px
+   (1366 com zoom de 150%) e o conteudo saia pela direita da tela. */
+@media (max-width: 1023px) {
+  .dashboard-reference-layout .ref-panel-main,
+  .dashboard-reference-layout .ref-panel-shell.is-collapsed .ref-panel-main {
+    padding-left: 0;
+  }
+
+  /* A largura antiga (100vw - 2rem) supunha margem de 16px; de 861px a 1023px ela e de 24px. */
+  .dashboard-reference-layout .ref-panel-route-content > section {
+    width: 100%;
+    max-width: 100%;
+  }
+}
+
 .dashboard-reference-layout .ref-panel-topbar {
   height: 70px;
   padding-inline: 2rem;

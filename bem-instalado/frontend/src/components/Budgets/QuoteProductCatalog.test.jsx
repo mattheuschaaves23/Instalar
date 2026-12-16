@@ -17,7 +17,7 @@ function Catalog({ products }) {
 
 it('ordena os produtos em português e combina busca sem acento, seleção e foto', async () => {
   const view = render(<MemoryRouter><Catalog products={[product(1, 'Zebra'), product(2, 'Ágata', true), product(3, 'Linho 10'), product(4, 'Linho 2')]} /></MemoryRouter>);
-  const list = () => screen.getByRole('list', { name: 'Produtos do catálogo' });
+  const list = () => screen.getByRole('list', { name: 'Itens do catálogo' });
   expect(within(list()).getAllByRole('listitem').map((row) => row.querySelector('strong').textContent))
     .toEqual(['Ágata', 'Linho 2', 'Linho 10', 'Zebra']);
   fireEvent.change(screen.getByRole('searchbox', { name: 'Buscar por nome' }), { target: { value: 'agata' } });
@@ -27,7 +27,7 @@ it('ordena os produtos em português e combina busca sem acento, seleção e fot
   fireEvent.change(screen.getByLabelText('Seleção'), { target: { value: 'added' } });
   expect(within(list()).getByText('Adicionado')).toBeTruthy();
   fireEvent.change(screen.getByLabelText('Seleção'), { target: { value: 'available' } });
-  expect(screen.getByText('Nenhum produto com esses filtros.')).toBeTruthy();
+  expect(screen.getByText('Nenhum item com esses filtros.')).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: 'Limpar filtros' }));
   expect(within(list()).getAllByRole('listitem')).toHaveLength(4);
   await waitFor(() => expect(api.get).toHaveBeenCalledWith('/products/photos', expect.objectContaining({ params: { ids: '2' } })));

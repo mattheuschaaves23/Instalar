@@ -491,9 +491,12 @@ html:root body .ol-pagina .ol-rodape p {
   }
 
   html:root body .ol-pagina .ol-cabecalho { grid-area: cab; }
-  html:root body .ol-pagina .ol-ferramentas { grid-area: ferr; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+  /* A busca reserva o espaco do texto inteiro (em "em", acompanha a fonte e o zoom). Sem lugar na
+     linha, os botoes descem; antes era a busca que encolhia e cortava o texto (call de 15/12). */
+  html:root body .ol-pagina .ol-ferramentas { grid-area: ferr; display: flex; flex-wrap: wrap; align-items: center; }
+  html:root body .ol-pagina .ol-busca { flex: 1 1 20em; min-width: min(100%, 20em); }
   html:root body .ol-pagina .ol-filtros,
-  html:root body .ol-pagina .ol-ativos { grid-column: 1 / -1; }
+  html:root body .ol-pagina .ol-ativos { flex: 1 1 100%; }
   html:root body .ol-pagina .ol-corpo { grid-area: corpo; }
 
   html:root body .ol-pagina .ol-resumo {
@@ -549,4 +552,9 @@ html:root body .ol-pagina .ol-cabecalho .tl-acoes {
     align-content: start;
     padding-inline: 8px;
   }
+}
+
+/* Ate 1023px a area de conteudo e quem rola; o "top" do resumo fixo so empurrava o botao para baixo. */
+@media (min-width: 900px) and (max-width: 1023px) {
+  html:root body .ol-pagina .ol-resumo { position: static; }
 }
