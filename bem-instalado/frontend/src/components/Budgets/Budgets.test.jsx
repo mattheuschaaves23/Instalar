@@ -27,9 +27,20 @@ beforeEach(() => {
   api.put.mockReset().mockResolvedValue({ data: {} });
 });
 
-afterEach(cleanup);
+afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
 describe('lista de orçamentos', () => {
+  it('abre o orçamento escolhido no WhatsApp sem precisar usar o menu', async () => {
+    const popup = { location: { replace: vi.fn() }, close: vi.fn() };
+    vi.spyOn(window, 'open').mockReturnValue(popup);
+    await open();
+    const link = 'https://wa.me/5548999999999?text=Orcamento';
+    api.get.mockResolvedValueOnce({ data: { link } });
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar orçamento #1041 no WhatsApp' }));
+    await waitFor(() => expect(popup.location.replace).toHaveBeenCalledWith(link));
+    expect(api.get.mock.calls.at(-1)[0]).toBe('/budgets/1041/whatsapp');
+    expect(popup.opener).toBeNull();
+  });
   it('abre com o orçamento indicado no link do aviso', async () => {
     api.get.mockResolvedValueOnce({ data: [...records, { ...records[1], id: 10410, client_name: 'Outro orçamento' }] });
     render(<MemoryRouter initialEntries={['/budgets?orcamento=1041']}><Budgets /></MemoryRouter>);
@@ -140,7 +151,7 @@ describe('lista de orçamentos', () => {
     await open();
     const trigger = screen.getByRole('button', { name: 'Mais ações do orçamento #1041' });
     fireEvent.click(trigger);
-    expect(screen.getByRole('button', { name: 'Enviar no WhatsApp' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Enviar orçamento #1041 no WhatsApp' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Rejeitar' })).toBeTruthy();
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(screen.queryByRole('button', { name: 'Rejeitar' })).toBeNull();

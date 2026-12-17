@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { EMPTY_MANUAL_ADDRESS, addressSearchKey, isPostalQuery, postalDigits, buildManualLocation, manualAddressFromLocation, manualAddressFromQuery, validateManualAddress } from './requestAddress';
 
 describe('endereço de instalação', () => {
-  const address = { ...EMPTY_MANUAL_ADDRESS, street: 'Rua Turquesa', city: 'Palhoça', state: 'SC' };
+  const address = { ...EMPTY_MANUAL_ADDRESS, street: 'Rua Turquesa', number: 'S/N', neighborhood: 'Centro', zipCode: '88137620', city: 'Palhoça', state: 'SC' };
   it('separa o cache por cidade e estado e conserva texto livre para preenchimento manual', () => {
     expect(addressSearchKey(' Rua Turquesa ')).toBe('rua turquesa||');
     expect(addressSearchKey('Rua Turquesa', { city: 'Palhoça', state: 'SC' })).toBe('rua turquesa|Palhoça|SC');
@@ -16,9 +16,9 @@ describe('endereço de instalação', () => {
     expect(isPostalQuery('Rua 88137620')).toBe(false);
     expect(postalDigits('88137-620')).toBe('88137620');
   });
-  it('permite ruas fora do mapa sem inventar coordenadas e sem exigir CEP ou número', () => {
-    expect(buildManualLocation(address)).toMatchObject({ latitude: null, longitude: null, source: 'manual', zipCode: '', houseNumber: '', city: 'Palhoça', state: 'SC' });
-    expect(buildManualLocation({ street: 'Estrada sem cadastro', city: 'Palhoça', state: 'SC' }).label).toBe('Estrada sem cadastro');
+  it('permite endereço completo fora do mapa sem inventar coordenadas', () => {
+    expect(buildManualLocation(address)).toMatchObject({ latitude: null, longitude: null, source: 'manual', zipCode: '88137-620', houseNumber: 'S/N', city: 'Palhoça', state: 'SC' });
+    expect(buildManualLocation({ ...address, street: 'Estrada sem cadastro' }).label).toBe('Estrada sem cadastro, S/N');
   });
   it('preserva rua, número e complemento ao voltar para editar', () => {
     const complete = { ...address, number: '120', complement: 'Bloco A', neighborhood: 'Bela Vista', zipCode: '88137620' };
@@ -27,8 +27,11 @@ describe('endereço de instalação', () => {
     expect(location.zipCode).toBe('88137-620');
     expect(manualAddressFromLocation(location)).toEqual({ ...complete, zipCode: '88137-620' });
   });
-  it('exige rua, cidade e UF e verifica CEP opcional', () => {
+  it('exige endereço completo, inclusive número, bairro e CEP', () => {
     expect(validateManualAddress(address)).toBe('');
+    expect(() => buildManualLocation({ ...address, number: ' ' })).toThrow(/número/);
+    expect(() => buildManualLocation({ ...address, neighborhood: '' })).toThrow(/bairro/);
+    expect(() => buildManualLocation({ ...address, zipCode: '' })).toThrow(/CEP/);
     expect(() => buildManualLocation({ ...address, street: '' })).toThrow(/rua/);
     expect(() => buildManualLocation({ ...address, city: '' })).toThrow(/cidade/);
     expect(() => buildManualLocation({ ...address, state: 'XX' })).toThrow(/estado/);

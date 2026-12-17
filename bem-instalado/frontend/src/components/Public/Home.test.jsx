@@ -24,6 +24,8 @@ describe('novo visual do pedido do cliente', () => {
     expect(markup).toContain('Encontre um instalador');
     expect(markup).toContain('aria-current="step"');
     expect(markup.match(/aria-pressed="false"/g)).toHaveLength(7);
+    expect(markup).toContain('>Personalizado<');
+    expect(markup).not.toContain('>Texturizado<');
     for (const label of ['Serviço', 'Detalhes', 'Localização', 'Confirmar']) {
       expect(markup).toContain(label);
     }

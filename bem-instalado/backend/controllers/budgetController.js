@@ -2,6 +2,8 @@
 const pool = require('../config/database');
 const generateBudgetPDF = require('../utils/generatePDF');
 const generateWhatsAppLink = require('../utils/whatsapp');
+const { buildInterestWhatsAppLink } = require('../utils/interestContact');
+const { blockPairAllowedSql, activeModerationProfileSql } = require('../services/moderationAccess');
 const { normalizeBrazilianWhatsApp } = require('../utils/installerEligibility');
 const { parseLocalDateTime } = require('../utils/appTimeZone');
 const productLimits = require('../../shared/quoteProducts.json');
@@ -185,7 +187,9 @@ async function findDraftRequest(db, budgetId, installerId, lock = false) {
     `SELECT sr.id, sr.status, sr.client_name, sr.client_phone, sr.client_email, sr.city, sr.state,
             sr.neighborhood, sr.zip_code, sr.address_reference, sr.service_label, sr.place_label,
             sr.rooms, sr.measurement_detail, sr.wall_size, sr.roll_count, sr.material_label, sr.details,
-            sr.direct_quote_details, (sr.direct_installer_id IS NOT NULL) AS is_direct
+            sr.direct_quote_details, (sr.direct_installer_id IS NOT NULL) AS is_direct,
+            (SELECT i.quote_preview FROM service_request_interests i
+              WHERE i.request_id = sr.id AND i.installer_id = b.user_id AND i.status = 'selected') AS quote_preview
        FROM service_requests sr
        JOIN budgets b ON b.source_service_request_id = sr.id
       WHERE b.id = $1 AND b.user_id = $2 AND b.status = 'draft'
@@ -198,12 +202,13 @@ async function findDraftRequest(db, budgetId, installerId, lock = false) {
 
 async function attachDraftClient(db, installerId, request, planAccess) {
   const name = request.client_name.trim().slice(0, 100);
-  const reference = request.address_reference || null;
+  const reference = request.direct_quote_details?.complement !== undefined
+    ? request.direct_quote_details.complement || null : request.address_reference || null;
   const email = request.client_email || null;
   const street = request.direct_quote_details?.street || null;
   const number = request.direct_quote_details?.house_number || null;
   const address = street
-    ? buildServiceLocation({ ...request, street, house_number: number }).fullAddress
+    ? buildServiceLocation({ ...request, street, house_number: number, address_reference: reference }).fullAddress
     : reference;
   const values = [
     installerId, name, request.client_phone, email, request.city, request.state,
@@ -274,7 +279,77 @@ function requestedProducts(value) {
   return items;
 }
 
-async function writeBudget(req, res, editing = false) {
+// No contact details or access credentials are returned to the quote editor.
+// Lock the request first, just like the selection flow, then the interest.
+async function findOpportunityQuote(db, req, lock = false) {
+  const requestId = Number(req.params.requestId);
+  if (!Number.isInteger(requestId) || requestId < 1 || requestId > 2147483647) return null;
+  const result = await db.query(
+    `SELECT sr.id, sr.service_label, sr.place_label, sr.neighborhood, sr.city, sr.state, sr.rooms,
+            sr.material_label, sr.measurement_detail, sr.wall_size, sr.roll_count, sr.details,
+            sr.status, sr.expires_at, sr.client_phone, sr.whatsapp_contact_consent_at,
+            i.id AS interest_id, i.quote_preview, u.name, u.business_name,
+            u.city AS installer_city, u.state AS installer_state
+       FROM service_requests sr
+       JOIN service_request_interests i ON i.request_id = sr.id AND i.installer_id = $2
+       JOIN users u ON u.id = i.installer_id
+      WHERE sr.id = $1 AND sr.status = 'open' AND i.status = 'interested'
+        AND sr.selected_installer_id IS NULL AND sr.direct_installer_id IS NULL
+        AND (sr.expires_at IS NULL OR sr.expires_at > NOW()) AND sr.whatsapp_contact_consent_at IS NOT NULL
+        AND sr.moderation_hidden_at IS NULL AND u.deleted_at IS NULL AND u.moderation_hidden_at IS NULL
+        AND ${activeModerationProfileSql('sr.client_user_id')} AND ${blockPairAllowedSql('sr.client_user_id', '$2')}
+      ${lock ? 'FOR UPDATE OF sr, i' : ''}`,
+    [requestId, req.userId]
+  );
+  return result.rows[0];
+}
+
+const real = (value) => Number(value).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }).replace(/\u00a0/g, ' ');
+
+async function quoteMessage(budget) {
+  const { installmentInfo, installmentAmountLabel, installmentConditionsLabel } = await import('../../shared/installmentTerms.mjs');
+  const installment = installmentInfo(budget);
+  const upfront = formatUpfrontPaymentTerms(budget.payment_terms);
+  const items = budget.product_items?.length
+    ? budget.product_items.map((product) => `${product.quantity} × ${product.name} — ${real(product.unit_price * product.quantity)}`)
+    : (budget.environments || []).map((room) => `${room.name} — ${real(room.total)}`);
+  const measure = budget.pricing_mode === 'square_meter' && Number(budget.total_area) > 0
+    ? `${Number(budget.total_area).toLocaleString('pt-BR')} m²`
+    : Number(budget.total_rolls) > 0 ? `${budget.total_rolls} rolo(s)` : '';
+  return [
+    `*Orçamento${budget.id ? ' #' + budget.id : ''}*`,
+    ...items, measure && `Instalação: ${measure}`,
+    Number(budget.removal_cost) > 0 && `Remoção incluída: ${real(budget.removal_cost)}`,
+    `*Total: ${real(budget.total_amount)}*`,
+    upfront && `À vista: ${upfront}.`,
+    installment.enabled && `Parcelamento disponível: até ${installmentAmountLabel(installment)}. ${installmentConditionsLabel(installment)}`,
+  ].filter(Boolean).join('\n');
+}
+
+async function opportunityQuoteLink(req, row, quote) {
+  return buildInterestWhatsAppLink(req, {
+    id: req.userId, name: row.name, business_name: row.business_name, city: row.installer_city, state: row.installer_state,
+  }, row, await quoteMessage(quote));
+}
+
+exports.getOpportunityQuote = async (req, res) => {
+  try {
+    const row = await findOpportunityQuote(pool, req);
+    if (!row || !normalizeBrazilianWhatsApp(row.client_phone)) {
+      return res.status(404).json({ error: 'Pedido indisponível para orçamento pelo WhatsApp.' });
+    }
+    const { id, service_label, place_label, neighborhood, city, state, rooms, material_label,
+      measurement_detail, wall_size, roll_count, details, quote_preview } = row;
+    return res.set('Cache-Control', 'private, no-store').json({ request: {
+      id, client_name: `Cliente do pedido #${id}`, service_label, place_label, neighborhood, city, state, rooms,
+      material_label, measurement_detail, wall_size, roll_count, details, quote_preview,
+    } });
+  } catch {
+    return res.status(500).json({ error: 'Não foi possível abrir o orçamento deste pedido.' });
+  }
+};
+
+async function writeBudget(req, res, editing = false, preview = false) {
   let db;
   let transactionStarted = false;
 
@@ -359,7 +434,7 @@ async function writeBudget(req, res, editing = false) {
       return res.status(400).json({ error: 'Rascunho inválido.' });
     }
 
-    if (draftId === null && (!Number.isInteger(cleanClientId) || cleanClientId <= 0)) {
+    if (!preview && draftId === null && (!Number.isInteger(cleanClientId) || cleanClientId <= 0)) {
       return res.status(400).json({ error: 'Cliente inválido.' });
     }
 
@@ -374,6 +449,8 @@ async function writeBudget(req, res, editing = false) {
     transactionStarted = true;
     await db.query('SELECT pg_advisory_xact_lock($1)', [req.userId]);
 
+    const opportunity = preview ? await findOpportunityQuote(db, req, true) : null;
+    if (preview && !opportunity) return res.status(404).json({ error: 'Pedido indisponível para orçamento pelo WhatsApp.' });
     let original;
     if (editing) {
       const found = await db.query('SELECT * FROM budgets WHERE id = $1 AND user_id = $2 FOR UPDATE', [editId, req.userId]);
@@ -468,14 +545,15 @@ async function writeBudget(req, res, editing = false) {
       }
     }
 
-    if (!draftRequest) {
+    if (!draftRequest && !preview) {
       const clientCheck = await db.query('SELECT id FROM clients WHERE id = $1 AND user_id = $2 FOR KEY SHARE', [cleanClientId, req.userId]);
       if (!clientCheck.rowCount) return res.status(404).json({ error: 'Cliente não encontrado.' });
     }
 
     let productItems = null;
     if (productMode) {
-      const previous = new Map((original?.product_items || []).map((item) => [item.product_id, item]));
+      const snapshot = original || draftRequest?.quote_preview || opportunity?.quote_preview;
+      const previous = new Map((snapshot?.product_items || []).map((item) => [item.product_id, item]));
       const newIds = productSelections.map((item) => item.product_id).filter((id) => !previous.has(id));
       const { rows } = newIds.length ? await db.query(
         `SELECT id, name, price FROM installer_products WHERE user_id = $1 AND archived_at IS NULL AND id = ANY($2::int[])`,
@@ -629,6 +707,31 @@ async function writeBudget(req, res, editing = false) {
     const totalAmount = subtotal + removalCost;
     if (!Number.isFinite(totalAmount) || totalAmount <= 0 || totalAmount > MAX_BUDGET_AMOUNT) {
       return res.status(400).json({ error: 'O valor total do orçamento está fora do limite suportado.' });
+    }
+
+    if (preview) {
+      // Keep this installer's calculation separate until the client actually chooses them.
+      const quote = {
+        pricing_mode: cleanPricingMode, roll_area: cleanRollArea,
+        price_per_roll: cleanPricePerRoll, price_per_square_meter: cleanPricePerSquareMeter,
+        product_items: productItems, manual_price: manualPrice, total_amount: totalAmount,
+        total_area: totalArea, total_rolls: totalRolls, removal_cost: removalCost,
+        removal_rolls: totalRemovalRolls, removal_price_per_roll: removalPricePerRoll,
+        installment_enabled: installmentsEnabled, installments_count: installmentsCount,
+        interest_free_installments: interestFreeInstallments, installment_interest_rate: installmentInterestRate,
+        payment_terms: upfrontPaymentTerms,
+        environments: computedEnvironments.map((room) => ({
+          name: room.name, height: room.height, width: room.width, area: room.area,
+          rolls_manual: room.rollsManual, removal_included: room.removalIncluded, total: room.total,
+        })),
+      };
+      const link = await opportunityQuoteLink(req, opportunity, quote);
+      if (!link) return res.status(409).json({ error: 'O contato pelo WhatsApp não está disponível.' });
+      await db.query('UPDATE service_request_interests SET quote_preview = $1::jsonb WHERE id = $2 AND installer_id = $3',
+        [JSON.stringify(quote), opportunity.interest_id, req.userId]);
+      await db.query('COMMIT');
+      transactionStarted = false;
+      return res.set('Cache-Control', 'private, no-store').json({ link });
     }
 
     if (draftRequest) {
@@ -796,6 +899,7 @@ async function writeBudget(req, res, editing = false) {
 }
 
 exports.createBudget = (req, res) => writeBudget(req, res);
+exports.saveOpportunityQuote = (req, res) => writeBudget(req, res, false, true);
 exports.updateBudget = (req, res) => writeBudget(req, res, true);
 
 exports.getBudgets = async (req, res) => {
@@ -1216,10 +1320,16 @@ exports.sendWhatsApp = async (req, res) => {
   try {
     const budgetResult = await pool.query(
       `
-        SELECT b.*, c.name AS client_name, c.phone, c.whatsapp
+        SELECT b.*, c.name AS client_name, c.phone, c.whatsapp,
+               (SELECT json_agg(json_build_object('name', e.name, 'total', e.total) ORDER BY e.id)
+                  FROM environments e WHERE e.budget_id = b.id) AS environments
         FROM budgets b
         LEFT JOIN clients c ON c.id = b.client_id AND c.user_id = b.user_id
         WHERE b.id = $1 AND b.user_id = $2
+          AND (b.source_service_request_id IS NULL OR EXISTS (
+            SELECT 1 FROM service_requests sr WHERE sr.id = b.source_service_request_id
+              AND sr.selected_installer_id = b.user_id AND ${blockPairAllowedSql('sr.client_user_id', 'b.user_id')}
+          ))
       `,
       [req.params.id, req.userId]
     );
@@ -1239,22 +1349,12 @@ exports.sendWhatsApp = async (req, res) => {
       return res.status(409).json({ error: 'Adicione um telefone válido com DDD na página Clientes para enviar este orçamento pelo WhatsApp.' });
     }
 
-    const { installmentInfo, installmentAmountLabel, installmentConditionsLabel } = await import('../../shared/installmentTerms.mjs');
-    const installment = installmentInfo(budget);
-    const installmentText = installment.enabled
-      ? ` Parcelamento disponível: até ${installmentAmountLabel(installment)}. ${installmentConditionsLabel(installment)}`
-      : '';
-    const upfrontPaymentTerms = formatUpfrontPaymentTerms(budget.payment_terms);
-    const upfrontPaymentText = upfrontPaymentTerms
-      ? ` À vista: ${upfrontPaymentTerms}.`
-      : '';
-
     const link = generateWhatsAppLink(
       contactPhone,
-      `Olá ${budget.client_name}, seu orçamento #${budget.id} ficou em R$ ${Number(budget.total_amount || 0).toFixed(2)}.${installmentText}${upfrontPaymentText}`
+      `Olá, ${budget.client_name}! Segue seu orçamento.\n\n${await quoteMessage(budget)}`
     );
 
-    return res.json({ link });
+    return res.set('Cache-Control', 'private, no-store').json({ link });
   } catch (_error) {
     return res.status(500).json({ error: 'Erro ao gerar link do WhatsApp.' });
   }

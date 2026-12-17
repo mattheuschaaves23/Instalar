@@ -13,7 +13,13 @@ test('orçamento manual com nome apenas: salva e permite adicionar o WhatsApp de
   const clients = require('../controllers/clientController');
   const budgets = require('../controllers/budgetController');
   const invoke = async (handler, request) => {
-    const response = { statusCode: 200, status(code) { this.statusCode = code; return this; }, json(body) { this.body = body; return this; } };
+    const response = {
+      statusCode: 200,
+      headers: {},
+      set(name, value) { this.headers[name.toLowerCase()] = value; return this; },
+      status(code) { this.statusCode = code; return this; },
+      json(body) { this.body = body; return this; },
+    };
     await handler(request, response);
     return response;
   };
@@ -55,7 +61,8 @@ test('orçamento manual com nome apenas: salva e permite adicionar o WhatsApp de
     assert.equal(updated.body.document_id, null);
 
     const withPhone = await invoke(budgets.sendWhatsApp, request);
-    assert.equal(withPhone.statusCode, 200);
+    assert.equal(withPhone.statusCode, 200, JSON.stringify(withPhone.body));
+    assert.equal(withPhone.headers['cache-control'], 'private, no-store');
     assert.equal(new URL(withPhone.body.link).pathname, '/5548999990000');
 
     const fixed = await invoke(budgets.createBudget, { userId, body: {

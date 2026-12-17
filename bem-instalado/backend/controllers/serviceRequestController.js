@@ -1,6 +1,7 @@
 const crypto = require('crypto');
 const pool = require('../config/database');
 const generateWhatsAppLink = require('../utils/whatsapp');
+const { getPublicAppUrl, interestedProfilePath, buildInterestWhatsAppLink } = require('../utils/interestContact');
 const { sendServiceRequestInterestEmail } = require('../services/email');
 const { processEmailDeliveries } = require('../services/outboundDelivery');
 const { sendPushToUser } = require('../services/push');
@@ -11,7 +12,7 @@ const { validateUploadFile } = require('../utils/uploadValidation');
 const { clientFacingRequestStatus, expireOpenServiceRequests } = require('../utils/serviceRequestLifecycle');
 const { getOpportunityListing, normalizeListingOptions, parseOpportunityId } = require('../services/opportunityListing');
 const { getInstallerReadiness, normalizeBrazilianWhatsApp } = require('../utils/installerEligibility');
-const { BRAZIL_STATES } = require('../utils/postalAddress');
+const { BRAZIL_STATES, normalizePostalCode } = require('../utils/postalAddress');
 const { blockPairAllowedSql, activeModerationProfileSql } = require('../services/moderationAccess');
 const {
   getInstallerPlanAccess,
@@ -108,42 +109,6 @@ function normalizePhotoUrls(value) {
     .slice(0, 4);
 }
 
-function getPublicAppUrl(req) {
-  const configured = String(process.env.FRONTEND_URL || process.env.APP_URL || '').trim();
-  const deploymentHost = String(
-    process.env.VERCEL_PROJECT_PRODUCTION_URL || process.env.VERCEL_URL || ''
-  ).trim();
-  const trustedValue = configured || (deploymentHost
-    ? deploymentHost.includes('://') ? deploymentHost : `https://${deploymentHost}`
-    : '');
-
-  if (trustedValue) {
-    try {
-      const trustedUrl = new URL(trustedValue);
-      if (['http:', 'https:'].includes(trustedUrl.protocol)) {
-        return trustedUrl.toString().replace(/\/+$/, '');
-      }
-    } catch (_error) {
-      // Em desenvolvimento, a URL da requisição ainda pode ser usada como alternativa.
-    }
-  }
-
-  const protocol = String(req.headers['x-forwarded-proto'] || req.protocol || 'https').split(',')[0].trim();
-  const host = String(req.headers['x-forwarded-host'] || req.get('host') || '').split(',')[0].trim();
-  const requestUrl = host ? `${protocol}://${host}` : '';
-
-  if (process.env.NODE_ENV === 'production') {
-    return '';
-  }
-
-  try {
-    const parsed = new URL(requestUrl);
-    return ['http:', 'https:'].includes(parsed.protocol) ? parsed.origin : '';
-  } catch (_error) {
-    return '';
-  }
-}
-
 function requestAccessHash(request) {
   return new URLSearchParams({
     pedido: String(request.id),
@@ -153,10 +118,6 @@ function requestAccessHash(request) {
 
 function buildTrackingUrl(req, request) {
   return `${getPublicAppUrl(req)}/cliente/pedido#${requestAccessHash(request)}`;
-}
-
-function interestedProfilePath(requestId, installerId) {
-  return `/installers/${installerId}?pedido=${requestId}`;
 }
 
 function clientAccountId(req) {
@@ -177,25 +138,6 @@ function buildInstallerMessage(installer, request) {
     `Você me escolheu na InstalarPro para falar sobre ${service}${region ? ` em ${region}` : ''}.`,
     'Posso combinar os detalhes pelo WhatsApp?',
   ].join(' ');
-}
-
-function buildInterestWhatsAppLink(req, installer, request) {
-  if (!request.whatsapp_contact_consent_at || request.status !== 'open'
-    || (request.expires_at && new Date(request.expires_at) <= new Date())) return null;
-
-  const phone = normalizeBrazilianWhatsApp(request.client_phone);
-  const baseUrl = getPublicAppUrl(req);
-  if (!phone || !baseUrl) return null;
-
-  const installerName = installer.business_name || installer.name || 'instalador da InstalarPro';
-  const region = [installer.city, installer.state].filter(Boolean).join(' - ') || installer.service_region;
-  const profileUrl = `${baseUrl}${interestedProfilePath(request.id, installer.id)}`;
-  return generateWhatsAppLink(phone, [
-    `Olá! Sou ${installerName}${region ? `, de ${region}` : ''}, instalador da InstalarPro.`,
-    `Tenho interesse em atender seu pedido #${request.id} de ${request.service_label || 'instalação de papel de parede'}.`,
-    `Veja meu perfil: ${profileUrl}`,
-    'Se quiser seguir comigo, abra o perfil e toque em “Escolher este instalador”.',
-  ].join('\n\n'));
 }
 
 function buildClientMessage(installer, request) {
@@ -253,6 +195,8 @@ function serializeOpportunity(row) {
     interest_whatsapp_url: !interactionBlocked && row.my_interest_status === 'interested' && !selectedByMe && openForInterest
       && row.whatsapp_contact_consent_at ? row.interest_whatsapp_url || null : null,
     interested_by_me: interestedByMe,
+    my_quote_total: openForInterest && interestedByMe && !interactionBlocked && row.my_quote_total
+      ? Number(row.my_quote_total) : null,
     selected_by_me: selectedByMe,
     linked_budget_id: selectedByMe ? row.linked_budget_id ?? null : null,
     linked_budget_status: selectedByMe ? row.linked_budget_status ?? null : null,
@@ -450,6 +394,17 @@ exports.createPublicServiceRequest = async (req, res) => {
     if (!city || city.length < 2 || !BRAZIL_STATES.has(state)) {
       return res.status(400).json({ error: 'Informe a cidade e selecione um estado válido para direcionar o pedido.', code: 'INVALID_REQUEST_REGION' });
     }
+    const textField = (field) => typeof req.body[field] === 'string' ? req.body[field].trim() : '';
+    const street = textField('street');
+    const houseNumber = textField('house_number');
+    const complement = textField('complement');
+    const neighborhood = textField('neighborhood');
+    const postalCode = normalizePostalCode(textField('zip_code'));
+    if (street.length < 3 || street.length > 160 || !houseNumber || houseNumber.length > 20 ||
+        !neighborhood || neighborhood.length > 120 || !postalCode || postalCode === '00000000' ||
+        complement.length > 100 || typeof req.body.city !== 'string') {
+      return res.status(400).json({ error: 'Confira o CEP, a rua, o número e o bairro da instalação.', code: 'INVALID_REQUEST_ADDRESS' });
+    }
     const hasCoordinate = (value) => value !== null && value !== undefined && value !== '';
     if ((hasCoordinate(req.body.latitude) || hasCoordinate(req.body.longitude)) && (latitude === null || longitude === null)) {
       return res.status(400).json({ error: 'Não foi possível confirmar o ponto no mapa. Selecione o endereço novamente ou informe-o manualmente.', code: 'INVALID_REQUEST_COORDINATES' });
@@ -504,12 +459,13 @@ exports.createPublicServiceRequest = async (req, res) => {
           terms_version,
           latitude,
           longitude,
-          whatsapp_contact_consent_at
+          whatsapp_contact_consent_at,
+          direct_quote_details
         )
         VALUES (
           $1, $2, $3, $4, $5, $6, $7, $8::TEXT[], $9, $10, $11, $12, $13, $14, $15,
           $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29::JSONB, $30::JSONB,
-          $31, $32, $33, $34, $35, $36, $37
+          $31, $32, $33, $34, $35, $36, $37, $38::jsonb
         )
         RETURNING
           id,
@@ -559,9 +515,9 @@ exports.createPublicServiceRequest = async (req, res) => {
         normalizeOptionalText(req.body.budget_label, 90),
         normalizeOptionalText(req.body.contact_preference, 40),
         normalizeOptionalText(req.body.contact_preference_label, 80),
-        normalizeOptionalText(req.body.zip_code, 20),
-        normalizeOptionalText(req.body.neighborhood, 120),
-        normalizeOptionalText(req.body.address_reference, 300),
+        postalCode,
+        neighborhood,
+        [street, houseNumber, complement].filter(Boolean).join(', '),
         city,
         state || null,
         normalizeOptionalText(req.body.details, 800),
@@ -575,6 +531,7 @@ exports.createPublicServiceRequest = async (req, res) => {
         latitude,
         longitude,
         whatsappConsent ? new Date() : null,
+        JSON.stringify({ street, house_number: houseNumber, complement }),
       ]
     );
 

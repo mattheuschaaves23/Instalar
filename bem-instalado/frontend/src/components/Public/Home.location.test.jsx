@@ -13,11 +13,10 @@ vi.mock('react-hot-toast', () => ({ default: Object.assign(vi.fn(), { success: v
 vi.mock('../Security/Turnstile', () => ({ default: () => null, isTurnstileEnabled: () => false }));
 
 const region = { city: 'Palhoça', state: 'SC', street: '', addressReference: '', label: 'Palhoça', displayName: 'Palhoça, SC', latitude: -27.645, longitude: -48.668 };
-const street = { ...region, street: 'Rua Turquesa', addressReference: 'Rua Turquesa', label: 'Rua Turquesa', displayName: 'Rua Turquesa, Palhoça, SC' };
+const street = { ...region, street: 'Rua Turquesa', addressReference: 'Rua Turquesa', label: 'Rua Turquesa', displayName: 'Rua Turquesa, Palhoça, SC', zipCode: '88137620', neighborhood: 'Centro' };
 
 beforeEach(() => {
   localStorage.clear(); sessionStorage.clear();
-  sessionStorage.setItem('papelperto_client_location_checked', 'done');
   vi.stubGlobal('matchMedia', () => ({ matches: true }));
   Element.prototype.scrollIntoView = vi.fn();
   api.get.mockReset();
@@ -38,6 +37,15 @@ async function openLocation() {
 }
 
 describe('confirmação da localização no formulário real', () => {
+  it('só solicita a localização quando a pessoa toca no botão', async () => {
+    const geolocation = { getCurrentPosition: vi.fn(), watchPosition: vi.fn(), clearWatch: vi.fn() };
+    Object.defineProperty(navigator, 'geolocation', { configurable: true, value: geolocation });
+    await openLocation();
+    expect(geolocation.getCurrentPosition).not.toHaveBeenCalled();
+    expect(geolocation.watchPosition).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Minha localização' }));
+    expect(geolocation.watchPosition).toHaveBeenCalledOnce();
+  });
   it('não avança com um resultado que contém só cidade; pede a rua sem apagar cidade e UF', async () => {
     await openLocation();
     fireEvent.change(screen.getByRole('combobox', { name: 'Endereço da instalação' }), { target: { value: 'Palhoça' } });
@@ -49,7 +57,27 @@ describe('confirmação da localização no formulário real', () => {
     expect(screen.queryByText('Revise seu pedido')).toBeNull();
     fireEvent.change(input, { target: { value: 'Estrada sem cadastro' } });
     fireEvent.click(screen.getByRole('button', { name: /^Continuar/ }));
+    expect(screen.getByRole('alert').textContent).toMatch(/número/);
+    for (const [label, value] of [[/Número/, 'S/N'], [/Bairro/, 'Centro'], [/CEP/, '88137-620']]) {
+      fireEvent.change(screen.getByRole('textbox', { name: label }), { target: { value } });
+    }
+    fireEvent.click(screen.getByRole('button', { name: /^Continuar/ }));
     expect(await screen.findByText('Revise seu pedido')).toBeTruthy();
+  });
+  it('com GPS negado permite CEP e ainda exige número antes da revisão', async () => {
+    Object.defineProperty(navigator, 'geolocation', { configurable: true, value: {
+      watchPosition: vi.fn((_success, fail) => { fail({ code: 1 }); return 9; }), clearWatch: vi.fn(),
+    } });
+    await openLocation();
+    fireEvent.click(screen.getByRole('button', { name: 'Minha localização' }));
+    fireEvent.change(await screen.findByRole('textbox', { name: 'CEP' }), { target: { value: '88137620' } });
+    api.get.mockResolvedValueOnce({ data: street });
+    fireEvent.click(screen.getByRole('button', { name: /Buscar CEP/ }));
+    expect(await screen.findByDisplayValue('Rua Turquesa')).toBeTruthy();
+    expect(api.get.mock.calls.at(-1)[1].timeout).toBeGreaterThan(6000);
+    fireEvent.click(screen.getByRole('button', { name: /^Continuar/ }));
+    expect(screen.getByRole('alert').textContent).toMatch(/número/);
+    expect(screen.queryByText('Revise seu pedido')).toBeNull();
   });
   it('também exige rua quando a pessoa escolhe uma sugestão de cidade', async () => {
     await openLocation();

@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import api from '../../services/api';
+import { clearPublishedClientRequest, writePublishedClientRequest } from '../../utils/clientRequest';
 import InstallerProfile from './InstallerProfile';
 import Profile from '../Profile/Profile';
 import Opportunities from '../Opportunities/Opportunities';
@@ -11,7 +12,7 @@ import BudgetForm from '../Budgets/BudgetForm';
 
 const state = vi.hoisted(() => ({ user: null }));
 vi.mock('../../contexts/AuthContext', () => ({ useAuth: () => ({ user: state.user }) }));
-vi.mock('../../contexts/ConfirmContext', () => ({ useConfirm: () => vi.fn() }));
+vi.mock('../../contexts/ConfirmContext', () => ({ useConfirm: () => vi.fn().mockResolvedValue(true) }));
 vi.mock('../../contexts/SubscriptionContext', () => ({ useSubscription: () => ({ isPro: true, refreshSubscription: vi.fn() }) }));
 vi.mock('../Layout/panelBadgeCounts', () => ({ notifyPanelBadgeCountsChanged: vi.fn() }));
 vi.mock('../../services/api', () => ({ default: { defaults: {}, get: vi.fn(), post: vi.fn() } }));
@@ -33,6 +34,7 @@ const shareUrl = `https://instalarpro.com.br${sharePath}`;
 const openProfile = (initialEntry, ownerPreview) => render(
   <MemoryRouter initialEntries={[initialEntry]}><Routes>
     <Route path="/installers/:id" element={<InstallerProfile ownerPreview={ownerPreview} />} />
+    <Route path="/cliente/pedido" element={<p>Acompanhar meu pedido</p>} />
   </Routes></MemoryRouter>
 );
 const openOwner = () => render(<MemoryRouter initialEntries={['/profile#link-para-clientes']}><Profile /></MemoryRouter>);
@@ -46,6 +48,7 @@ HTMLDialogElement.prototype.close ??= function close(value = '') {
 };
 
 beforeEach(() => {
+  clearPublishedClientRequest();
   Element.prototype.scrollIntoView = vi.fn();
   state.user = null;
   api.get.mockReset().mockImplementation(async (url) => {
@@ -62,7 +65,46 @@ beforeEach(() => {
     throw new Error('Unexpected POST');
   });
 });
-afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
+afterEach(() => { cleanup(); clearPublishedClientRequest(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
+
+it.each(['salvo', 'outro navegador', 'perfil restrito'])('escolhe sem login com o acesso do pedido: %s', async (mode) => {
+  const request = { id: 32, status: 'open', client_access_token: accessCode };
+  if (mode === 'salvo') writePublishedClientRequest(request);
+  api.get.mockImplementation(async (url, config) => {
+    if (url === '/public/installers/42') {
+      if (mode === 'perfil restrito' && !config.headers['X-Client-Request-Token']) {
+        throw { response: { status: 404 } };
+      }
+      return { data: { installer } };
+    }
+    if (url !== '/public/service-requests/32/interests' || config.headers['X-Client-Request-Token'] !== accessCode) {
+      throw { response: { status: 404 } };
+    }
+    return { data: { request, interests: [{ id: 7, installer_id: 42, display_name: installer.display_name }] } };
+  });
+  api.post.mockResolvedValueOnce({ data: { request: { ...request, status: 'selected' } } });
+  openProfile('/installers/42?pedido=32');
+  const choose = () => screen.findAllByRole('button', { name: 'Escolher este instalador' });
+  if (mode !== 'salvo') {
+    fireEvent.click(mode === 'perfil restrito' ? await screen.findByText('Acessar com o link do pedido') : (await choose())[0]);
+    const access = screen.getByLabelText('Link privado ou código do pedido');
+    fireEvent.change(access, { target: { value: '#pedido=33&acesso=' + accessCode } });
+    fireEvent.click(screen.getByText('Continuar'));
+    expect(screen.getByRole('alert').textContent).toContain('pedido #32');
+    fireEvent.change(access, { target: { value: 'a'.repeat(48) } });
+    fireEvent.click(screen.getByText('Continuar'));
+    expect(await screen.findByText(/Código inválido/)).toBeTruthy();
+    fireEvent.change(access, { target: { value: mode === 'perfil restrito' ? accessCode : 'https://instalarpro.com.br/cliente/pedido#pedido=32&acesso=' + accessCode } });
+    fireEvent.click(screen.getByText('Continuar'));
+    await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  }
+  expect(api.post).not.toHaveBeenCalled();
+  fireEvent.click((await choose())[0]);
+  expect(await screen.findByText('Acompanhar meu pedido')).toBeTruthy();
+  expect(api.post).toHaveBeenCalledWith('/public/service-requests/32/interests/7/select', {}, {
+    headers: { 'X-Client-Request-Token': accessCode },
+  });
+});
 
 it('mostra 2,5 como nota inicial sem contar uma avaliação de cliente', async () => {
   openProfile('/installers/42#avaliacoes');
@@ -160,7 +202,7 @@ it('visitante envia só para o instalador do perfil e recebe o link privado de a
   expect(send.disabled).toBe(true);
   const entries = [
     ['Seu nome', 'Cliente visitante'], ['WhatsApp com DDD', '(48) 99999-0001'],
-    ['E-mail (opcional)', 'cliente@example.test'], ['Bairro', 'Centro'], ['Rua ou avenida', 'Rua de teste'], ['Número', '101'],
+    ['E-mail (opcional)', 'cliente@example.test'], ['CEP', '80010-000'], ['Bairro', 'Centro'], ['Rua ou avenida', 'Rua de teste'], ['Número', '101'],
     ['Cidade da instalação', 'Curitiba'], ['Estado', 'PR'], ['O que você precisa?', 'Papel de parede na sala'],
     ['Tipo de local', 'residential'], ['Tipo de papel', 'textured'], ['Nome do ambiente', 'Sala'],
     ['Largura (m, opcional)', '3.5'], ['Altura (m, opcional)', '2.4'], ['Precisa remover papel antigo?', 'yes'],
@@ -178,11 +220,26 @@ it('visitante envia só para o instalador do perfil e recebe o link privado de a
     client_name: 'Cliente visitante', client_phone: '(48) 99999-0001', city: 'Curitiba', state: 'PR',
     details: 'Papel de parede na sala', privacy_consent: true, turnstile_token: 'qa-challenge',
     quote_details: {
-      client_email: 'cliente@example.test', zip_code: '', street: 'Rua de teste', house_number: '101',
+      client_email: 'cliente@example.test', zip_code: '80010-000', street: 'Rua de teste', house_number: '101',
       neighborhood: 'Centro', address_reference: '', place_type: 'residential', material_type: 'textured',
       environments: [{ name: 'Sala', width: 3.5, height: 2.4, rolls: null, removal: 'yes' }],
     },
   }, { headers: { 'X-Installer-Link-Token': inviteToken } });
+});
+
+it('não sobrescreve o endereço manual com uma resposta de CEP atrasada', async () => {
+  openProfile(sharePath);
+  fireEvent.click(await screen.findByRole('button', { name: 'Pedir orçamento a este instalador' }));
+  fireEvent.change(screen.getByLabelText('CEP'), { target: { value: '80010-000' } });
+  let finish;
+  api.get.mockImplementationOnce(() => new Promise((resolve) => { finish = resolve; }));
+  fireEvent.click(screen.getByRole('button', { name: 'Buscar pelo CEP' }));
+  const lookup = api.get.mock.calls.at(-1)[1];
+  expect(lookup.timeout).toBeGreaterThan(6000);
+  fireEvent.change(screen.getByLabelText('Rua ou avenida'), { target: { value: 'Rua corrigida' } });
+  expect(lookup.signal.aborted).toBe(true);
+  await act(async () => finish({ data: { zipCode: '80010-000', city: 'Curitiba', state: 'PR', street: 'Rua antiga' } }));
+  expect(screen.getByLabelText('Rua ou avenida').value).toBe('Rua corrigida');
 });
 
 it('busca o CEP no serviço existente e mantém o número informado pelo cliente', async () => {
@@ -192,7 +249,7 @@ it('busca o CEP no serviço existente e mantém o número informado pelo cliente
     : originalGet(url, config));
   openProfile(sharePath);
   fireEvent.click(await screen.findByRole('button', { name: 'Pedir orçamento a este instalador' }));
-  fireEvent.change(screen.getByLabelText('CEP (opcional)'), { target: { value: '80010-000' } });
+  fireEvent.change(screen.getByLabelText('CEP'), { target: { value: '80010-000' } });
   fireEvent.change(screen.getByLabelText('Número'), { target: { value: '101' } });
   fireEvent.click(screen.getByRole('button', { name: 'Buscar pelo CEP' }));
   await screen.findByText('Confira o endereço e preencha os campos que faltam.');

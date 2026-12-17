@@ -679,7 +679,7 @@ exports.reverseLocation = async (req, res) => {
       return res.status(404).json({ error: 'Não foi possível identificar sua região.' });
     }
 
-    return res.json(region);
+    return res.set('Cache-Control', 'private, no-store').json(region);
   } catch (error) {
     reportLocationError(error, req);
     return res.status(503).json({ error: req.query.detail === 'address'

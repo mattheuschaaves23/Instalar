@@ -39,6 +39,7 @@ async function getOpportunityListing(db, installer, userId, query, { includeBloc
     WITH candidates AS (
       SELECT sr.*, sri.id AS my_interest_id, sri.status AS my_interest_status,
         sri.created_at AS my_interest_at,
+        sri.quote_preview->>'total_amount' AS my_quote_total,
         NOT (${blockPairAllowedSql('sr.client_user_id', '$1')}) AS interaction_blocked,
         COALESCE(sr.selected_installer_id = $1, FALSE) AS selected_by_me,
         sri.id IS NOT NULL AS interested_by_me,

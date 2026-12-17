@@ -13,6 +13,16 @@ const deferred = () => {
 
 afterEach(() => vi.restoreAllMocks());
 
+it('atualiza o total em Meus interesses logo depois de salvar a prévia', async () => {
+  const scope = scopeOf(8210);
+  await loadPanelList('/budgets', scope, () => list(8210, [{ id: 1 }]));
+  await loadPanelResource('/opportunities', scope, () => list(8210, { opportunities: [{ id: 42 }] }), { variant: 'interested' });
+  expect(readPanelList('/opportunities', scope, 'interested')).toBeTruthy();
+  invalidatePanelListsForWrite(write('/budgets/opportunity/42'));
+  expect(readPanelList('/opportunities', scope, 'interested')).toBeNull();
+  expect(readPanelList('/budgets', scope)).toEqual([{ id: 1 }]);
+});
+
 it('reaproveita até uma lista vazia e compartilha uma única consulta simultânea', async () => {
   const scope = scopeOf(8201);
   const wait = deferred();

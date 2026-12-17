@@ -5,8 +5,7 @@ const text = (value) => typeof value === 'string' ? value.trim() : '';
 const boundedNumber = (value, max) => typeof value === 'number' && Number.isFinite(value) && value >= 0.01 && value <= max;
 
 function normalizeDirectQuoteDetails(input) {
-  // Older clients may still send the original short form.
-  if (input === undefined) return { value: null };
+  if (input === undefined) return { error: 'Complete o endereço da instalação para enviar o pedido.' };
   if (!input || typeof input !== 'object' || Array.isArray(input)) return { error: 'Confira os dados do orçamento.' };
   const clientEmail = text(input.client_email);
   const street = text(input.street);
@@ -18,8 +17,8 @@ function normalizeDirectQuoteDetails(input) {
   if (clientEmail && (clientEmail.length > 150 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clientEmail))) {
     return { error: 'Informe um e-mail válido ou deixe o campo em branco.' };
   }
-  if (street.length < 2 || street.length > 160 || !houseNumber || houseNumber.length > 30 ||
-      !neighborhood || neighborhood.length > 120 || (zip && !zipCode) || reference.length > 300) {
+  if (street.length < 3 || street.length > 160 || !houseNumber || houseNumber.length > 30 ||
+      !neighborhood || neighborhood.length > 120 || !zipCode || zipCode === '00000000' || reference.length > 300) {
     return { error: 'Confira a rua, o número, o bairro e o CEP da instalação.' };
   }
   const placeType = text(input.place_type);

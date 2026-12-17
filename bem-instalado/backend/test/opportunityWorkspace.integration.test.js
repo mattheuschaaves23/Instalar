@@ -21,7 +21,7 @@ test('PostgreSQL isolado: abas, histórico, filtros, contadores e paginação da
     CREATE TEMP TABLE users (id integer PRIMARY KEY, moderation_hidden_at timestamptz) ON COMMIT DROP;
     CREATE TEMP TABLE user_blocks (blocker_user_id integer, blocked_user_id integer) ON COMMIT DROP;
     CREATE TEMP TABLE service_request_interests (
-      id serial PRIMARY KEY, request_id integer, installer_id integer, status text,
+      id serial PRIMARY KEY, request_id integer, installer_id integer, status text, quote_preview jsonb,
       created_at timestamp DEFAULT NOW()
     ) ON COMMIT DROP;
     CREATE TEMP TABLE budgets (

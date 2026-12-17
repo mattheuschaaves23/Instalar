@@ -1,5 +1,7 @@
 export const BRAZIL_STATE_OPTIONS = 'AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO'.split(' ');
 export const EMPTY_MANUAL_ADDRESS = { zipCode: '', street: '', number: '', complement: '', neighborhood: '', city: '', state: '' };
+// ViaCEP and the fallback provider each have a 3 s timeout on the server.
+export const ADDRESS_LOOKUP_TIMEOUT = 8500;
 
 export function postalDigits(value) { return String(value || '').replace(/\D/g, ''); }
 export function isPostalQuery(value) { return /^(?:cep\s*:?\s*)?\d{5}[\s-]?\d{3}$/i.test(String(value || '').trim()); }
@@ -34,7 +36,9 @@ export function validateManualAddress(address) {
   if (String(address.street || '').trim().length < 3) return 'Informe a rua ou uma referência do local com pelo menos 3 caracteres.';
   if (String(address.city || '').trim().length < 2) return 'Informe a cidade da instalação.';
   if (!BRAZIL_STATE_OPTIONS.includes(address.state)) return 'Selecione o estado da instalação.';
-  if (address.zipCode && postalDigits(address.zipCode).length !== 8) return 'Confira o CEP: use 8 números ou deixe o campo vazio.';
+  if (!String(address.number || '').trim()) return 'Informe o número da instalação ou use S/N se não houver número.';
+  if (!String(address.neighborhood || '').trim()) return 'Informe o bairro da instalação.';
+  if (!isPostalQuery(address.zipCode) || postalDigits(address.zipCode) === '00000000') return 'Informe o CEP da instalação com 8 números.';
   return '';
 }
 

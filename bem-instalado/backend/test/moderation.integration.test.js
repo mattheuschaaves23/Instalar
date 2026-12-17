@@ -30,7 +30,7 @@ async function fixture() {
     );
     CREATE TEMP TABLE service_request_interests (
       id serial PRIMARY KEY, request_id int REFERENCES service_requests(id) ON DELETE CASCADE,
-      installer_id int REFERENCES users(id) ON DELETE CASCADE, status text, created_at timestamptz DEFAULT now()
+      installer_id int REFERENCES users(id) ON DELETE CASCADE, status text, quote_preview jsonb, created_at timestamptz DEFAULT now()
     );
     CREATE TEMP TABLE installer_reviews (
       id serial PRIMARY KEY, installer_id int REFERENCES users(id) ON DELETE CASCADE,

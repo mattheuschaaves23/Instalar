@@ -24,6 +24,7 @@ describe('carregamento antecipado de páginas', () => {
 
   it('começa shell e página do painel juntos, sem substituir orçamento novo pela lista', () => {
     expect(getRouteModules('/budgets/new?copy=1')).toEqual(['Layout', 'BudgetForm']);
+    expect(getRouteModules('/budgets/opportunity/42')).toEqual(['Layout', 'BudgetForm']);
     expect(getRouteModules('/agenda')).toEqual(['Layout', 'Agenda']);
     expect(getRouteModules('/cliente/pedidos')).toEqual(['Home']);
     expect(getRouteModules('/instalador/entrar')).toEqual(['Login']);

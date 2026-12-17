@@ -263,6 +263,7 @@ CREATE TABLE IF NOT EXISTS service_request_interests (
   request_id INTEGER NOT NULL REFERENCES service_requests(id) ON DELETE CASCADE,
   installer_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   status VARCHAR(20) NOT NULL DEFAULT 'interested',
+  quote_preview JSONB,
   client_notified_at TIMESTAMP,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,

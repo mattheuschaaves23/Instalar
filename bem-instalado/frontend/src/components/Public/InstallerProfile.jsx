@@ -96,6 +96,59 @@ function getClientLoginPath(nextPath) {
   return `/cliente/entrar?next=${encodeURIComponent(nextPath)}`;
 }
 
+function RequestAccessDialog({ requestId, onVerified, onClose }) {
+  const dialog = useRef(null);
+  const [checking, setChecking] = useState(false);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    dialog.current.showModal();
+  }, []);
+
+  const verify = async (event) => {
+    event.preventDefault();
+    if (checking) return;
+    const input = event.currentTarget.elements.access.value.trim();
+    const link = input.includes('#') ? readClientRequestTrackingHash(input.slice(input.indexOf('#'))) : null;
+    const token = link?.id === requestId ? link.client_access_token : input;
+    if (!/^[a-f0-9]{48}$/i.test(token)) {
+      setError(`Confira se o link ou código é do pedido #${requestId}.`);
+      return;
+    }
+    setChecking(true);
+    setError('');
+    try {
+      const { data } = await api.get(`/public/service-requests/${requestId}/interests`, {
+        headers: { 'X-Client-Request-Token': token },
+      });
+      if (!dialog.current?.open) return;
+      if (Number(data.request?.id) !== requestId) throw new Error();
+      onVerified({ ...data, request: { ...data.request, client_access_token: token } });
+    } catch (reason) {
+      setError(reason.response?.status === 404 ? 'Código inválido. Confira o link do pedido.'
+        : 'Não foi possível verificar o pedido. Tente novamente.');
+    } finally {
+      setChecking(false);
+    }
+  };
+
+  return (
+    <dialog aria-labelledby="access-title" className="ig-request-access" onClose={onClose} ref={dialog}>
+      <form onSubmit={verify}>
+        <h2 id="access-title">Confirme o pedido #{requestId}</h2>
+        <p>Não precisa fazer login. No aparelho onde fez o pedido, toque em “Copiar link para acompanhar” e cole aqui.</p>
+        <label>Link privado ou código do pedido
+          <input autoComplete="off" autoCapitalize="none" name="access" required spellCheck={false} />
+        </label>
+        {error && <p role="alert">{error}</p>}
+        <div>
+          <button className="ig-profile-back" onClick={() => dialog.current.close()} type="button">Cancelar</button>
+          <button className="ig-profile-primary-action" disabled={checking} type="submit">{checking ? 'Verificando…' : 'Continuar'}</button>
+        </div>
+      </form>
+    </dialog>
+  );
+}
+
 export default function InstallerProfile({ ownerPreview = null } = {}) {
   const ensureUgcTerms = useUgcTerms();
   const params = useParams();
@@ -109,6 +162,8 @@ export default function InstallerProfile({ ownerPreview = null } = {}) {
   const payload = ownerMode ? ownerPreview : fetchedPayload;
   const [profileError, setProfileError] = useState('');
   const [requestContext, setRequestContext] = useState(null);
+  const [accessDialog, setAccessDialog] = useState(false);
+  const [verified, setVerified] = useState(null);
   const [selecting, setSelecting] = useState(false);
   const [reviewForm, setReviewForm] = useState(emptyReviewForm);
   const [sendingReview, setSendingReview] = useState(false);
@@ -120,7 +175,8 @@ export default function InstallerProfile({ ownerPreview = null } = {}) {
   const query = new URLSearchParams(location.search);
   const requestedId = Number(query.get('pedido'));
   const tracking = readClientRequestTrackingHash(location.hash);
-  const saved = tracking?.id === requestedId ? tracking : readPublishedClientRequest();
+  const verifiedHere = verified?.request.id === requestedId && verified.installerId === id ? verified : null;
+  const saved = verifiedHere?.request || (tracking?.id === requestedId ? tracking : readPublishedClientRequest());
   const requestToken = saved?.id === requestedId ? saved.client_access_token : '';
   const linkedRequest = useMemo(() => Number.isSafeInteger(requestedId) && requestedId > 0
     ? { id: requestedId, token: requestToken } : null, [requestedId, requestToken]);
@@ -173,7 +229,7 @@ export default function InstallerProfile({ ownerPreview = null } = {}) {
   useEffect(() => {
     let active = true;
     setRequestContext(null);
-    if (ownerMode || !linkedRequest || (!linkedRequest.token && user?.account_type !== 'client')) return undefined;
+    if (ownerMode || verifiedHere || !linkedRequest || (!linkedRequest.token && user?.account_type !== 'client')) return undefined;
 
     const headers = linkedRequest.token ? { 'X-Client-Request-Token': linkedRequest.token } : {};
     api.get(`/public/service-requests/${linkedRequest.id}/interests`, { headers })
@@ -189,21 +245,35 @@ export default function InstallerProfile({ ownerPreview = null } = {}) {
           }
         }
       })
-      .catch(() => {});
+      .catch(() => {
+        if (active) setRequestContext({ installerId: id, request: { id: linkedRequest.id }, failed: true });
+      });
     return () => { active = false; };
-  }, [id, linkedRequest, location.search, navigate, ownerMode, user?.account_type, user?.id]);
+  }, [id, linkedRequest, location.search, navigate, ownerMode, user?.account_type, user?.id, verifiedHere]);
 
-  const linkedContext = requestContext && requestContext.installerId === id && requestContext.request.id === linkedRequest?.id
-    ? requestContext : null;
+  const linkedContext = verifiedHere || (requestContext && requestContext.installerId === id && requestContext.request.id === linkedRequest?.id
+    ? requestContext : null);
   const request = linkedContext?.request;
   const interest = linkedContext?.interest;
   const trackingPath = linkedRequest ? `/cliente/pedido${buildClientRequestTrackingHash(request || linkedRequest)}` : '/cliente';
-  const clientLoginPath = getClientLoginPath(`${location.pathname}${location.search}`);
-  const needsClientLogin = Boolean(!ownerMode && linkedRequest && !linkedRequest.token && user?.account_type !== 'client');
-  const canChoose = Boolean(interest && request?.status === 'open'
+  const needsAccess = Boolean(!ownerMode && linkedRequest && (linkedContext?.failed
+    || (!linkedRequest.token && user?.account_type !== 'client')));
+  const accessForm = needsAccess && accessDialog && (
+    <RequestAccessDialog key={`${id}-${requestedId}`} requestId={requestedId} onClose={() => setAccessDialog(false)}
+      onVerified={({ request: verifiedRequest, interests }) => {
+        const match = interests?.find((item) => Number(item.installer_id) === Number(id));
+        writePublishedClientRequest(verifiedRequest);
+        setVerified({ request: verifiedRequest, interest: match, installerId: id });
+        setAccessDialog(false);
+        if (!match) toast.error('Este instalador não está entre os interessados no pedido.');
+      }}
+    />
+  );
+  const canChoose = Boolean(interest && !interest.interaction_blocked && request?.status === 'open'
     && (!request.expires_at || Date.parse(request.expires_at) > Date.now()));
 
   const chooseInstaller = async () => {
+    if (needsAccess) { setAccessDialog(true); return; }
     if (!canChoose || selecting) return;
     setSelecting(true);
     try {
@@ -321,15 +391,16 @@ export default function InstallerProfile({ ownerPreview = null } = {}) {
     <main className="ig-installer-profile ig-profile-unavailable">
       <PageMetadata noIndex title="Perfil indisponível | InstalarPro" />
       <h1>Perfil indisponível</h1>
-      <p>{needsClientLogin && profileError.status === 404
-        ? 'Entre com a conta que fez o pedido ou acesse com o código do pedido para ver este perfil.'
+      <p>{needsAccess && profileError.status === 404
+        ? 'Use o link privado do seu pedido para ver o perfil e escolher o instalador sem login.'
         : requestedDirectView && profileError.status === 404
           ? 'Este link para orçamento não está disponível. Peça ao instalador um link atualizado.'
           : profileError.message}</p>
-      {needsClientLogin && profileError.status === 404 ? (
-        <Link className="ig-profile-primary-action" to={clientLoginPath}>Entrar para ver o perfil</Link>
+      {needsAccess && profileError.status === 404 ? (
+        <button className="ig-profile-primary-action" onClick={chooseInstaller} type="button">Acessar com o link do pedido</button>
       ) : null}
-      <Link className={needsClientLogin && profileError.status === 404 ? 'ig-profile-back' : 'ig-profile-primary-action'} to={trackingPath}>
+      {accessForm}
+      <Link className={needsAccess && profileError.status === 404 ? 'ig-profile-back' : 'ig-profile-primary-action'} to={trackingPath}>
         {linkedRequest ? 'Voltar ao pedido' : 'Encontrar instaladores'}
       </Link>
     </main>
@@ -356,12 +427,10 @@ export default function InstallerProfile({ ownerPreview = null } = {}) {
   const rating = installerRating(installer);
   const reviewCount = rating.reviewCount;
   const certified = Boolean(installer.certificate_verified);
-  const profileActionPath = isOwnProfile ? '/profile?editar=1'
-    : needsClientLogin ? clientLoginPath : requestPath;
+  const profileActionPath = isOwnProfile ? '/profile?editar=1' : requestPath;
   const profileActionLabel = isOwnProfile ? 'Editar perfil'
-    : interest?.selected ? 'Ver pedido com instalador escolhido'
-      : needsClientLogin ? 'Entrar para escolher este instalador' : requestLabel;
-  const chooseAction = canChoose && !isOwnProfile && !installer.interaction_blocked;
+    : interest?.selected ? 'Ver pedido com instalador escolhido' : requestLabel;
+  const chooseAction = (canChoose || needsAccess) && !isOwnProfile && !installer.interaction_blocked;
   const ProfileContainer = ownerMode ? 'div' : 'main';
   const trustItems = [
     { icon: 'clock', label: 'Horários', value: installer.service_hours || 'A combinar', detail: hasAvailability ? 'Agenda atualizada' : 'Consulte a agenda' },
@@ -425,7 +494,6 @@ export default function InstallerProfile({ ownerPreview = null } = {}) {
                 </button>
               ) : <span className="ig-direct-unavailable">O perfil não está recebendo pedidos por este link.</span>
             ) : <Link className="ig-profile-primary-action" to={profileActionPath}><ProfileIcon name={isOwnProfile ? 'document' : 'message'} size={18} />{profileActionLabel}</Link>}
-            {needsClientLogin ? <Link className="ig-profile-back" to={trackingPath}>Acessar com o código do pedido</Link> : null}
             {!isOwnProfile ? <ModerationActions targetType="profile" targetId={installer.id} authenticated={Boolean(user)}
               headers={moderationHeaders} loginHref={moderationLoginPath} isBlocked={installer.interaction_blocked}
               reopenLinkAfterLogin={Boolean(inviteToken)}
@@ -545,6 +613,7 @@ export default function InstallerProfile({ ownerPreview = null } = {}) {
         <aside className="ig-profile-store"><div><span>Parceiro recomendado</span><h2>{marketplace.title}</h2><p>{marketplace.description}</p><small>{(marketplace.highlights || []).slice(0, 2).join(' · ')}</small></div><a href={marketplace.url || 'https://www.beminstalado.com.br'} rel="noreferrer" target="_blank">{marketplace.cta_label || 'Conhecer a loja'} <ProfileIcon name="chevron" size={16} /></a></aside>
       </section>
 
+      {accessForm}
       {!ownerMode && !directMode ? <div className="ig-profile-mobile-action">
         {chooseAction ? (
           <button className="ig-profile-primary-action ig-profile-choose" disabled={selecting} onClick={chooseInstaller} type="button">

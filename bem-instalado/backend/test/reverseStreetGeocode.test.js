@@ -42,6 +42,23 @@ test('Minha localização consulta rua, bairro, cidade, UF e CEP, mantendo o pon
   assert.doesNotMatch(address.displayName, /1578|Museu/);
 });
 
+test('se o provedor de rua cair, tenta o mapa alternativo sem sugerir o número do vizinho', async (t) => {
+  const fetch = mockFetch(t, async (url) => {
+    if (new URL(url).hostname !== 'nominatim.openstreetmap.org') return { ok: false, status: 503 };
+    return { ok: true, json: async () => ({ address: {
+      country_code: 'br', city: 'São Paulo', state: 'São Paulo', road: 'Av. Paulista',
+      postcode: '01310-200', suburb: 'Bela Vista', house_number: '1578',
+    } }) };
+  });
+  const address = await reverseGeocode(latitude, longitude, 'pt-BR', 'address');
+  assert.equal(fetch.mock.callCount(), 2);
+  assert.equal(address.street, 'Av. Paulista');
+  assert.equal(address.houseNumber, '');
+  assert.equal(address.state, 'SP');
+  assert.equal(address.source, 'gps');
+  assert.doesNotMatch(address.displayName, /1578/);
+});
+
 test('nome da via também é reconhecido quando o mapa a descreve como highway', async (t) => {
   mockFetch(t, async () => response([{ ...streetFeature, properties: {
     ...streetFeature.properties, street: '', housenumber: '', name: 'Rua Turquesa', osm_key: 'highway', osm_value: 'residential',

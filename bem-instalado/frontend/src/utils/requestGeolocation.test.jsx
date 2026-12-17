@@ -14,6 +14,22 @@ const position = (accuracy, latitude = -23.561414) => ({ coords: { latitude, lon
 afterEach(() => vi.useRealTimers());
 
 describe('GPS para endereço de instalação', () => {
+  it('aceita navegador com apenas getCurrentPosition', async () => {
+    const geolocation = { getCurrentPosition: (success) => success(position(100)) };
+    expect((await getPreciseBrowserPosition(null, { geolocation })).coords.accuracy).toBe(100);
+  });
+  it('tenta a localização por rede uma única vez se o GPS não responder', async () => {
+    vi.useFakeTimers();
+    const mock = gps();
+    mock.geolocation.getCurrentPosition = vi.fn((success) => success(position(65)));
+    const result = getPreciseBrowserPosition(null, { geolocation: mock.geolocation, timeout: 1000 });
+    await vi.advanceTimersByTimeAsync(500);
+    mock.failure({ code: 2 });
+    await vi.advanceTimersByTimeAsync(500);
+    expect((await result).coords.accuracy).toBe(65);
+    expect(mock.geolocation.getCurrentPosition).toHaveBeenCalledOnce();
+    expect(mock.geolocation.clearWatch).toHaveBeenCalledWith(7);
+  });
   it('espera uma leitura de rua mais precisa, sem aceitar a primeira leitura de 150 m', async () => {
     vi.useFakeTimers();
     const mock = gps();
@@ -62,7 +78,8 @@ describe('GPS para endereço de instalação', () => {
   it('preserva rua e bairro sem usar número de um imóvel vizinho e exige rua para avançar', () => {
     const address = manualAddressFromGps({ street: 'Av. Paulista', neighborhood: 'Bela Vista', city: 'São Paulo', state: 'SP', houseNumber: '1578', zipCode: '01310-200' });
     expect(address).toMatchObject({ street: 'Av. Paulista', neighborhood: 'Bela Vista', number: '' });
-    expect(buildManualLocation(address).addressReference).toBe('Av. Paulista');
+    expect(() => buildManualLocation(address)).toThrow(/número/);
+    expect(buildManualLocation({ ...address, number: '30' }).addressReference).toBe('Av. Paulista, 30');
     expect(() => buildManualLocation(manualAddressFromGps({ city: 'São Paulo', state: 'SP', label: 'São Paulo' }))).toThrow(/rua/);
   });
   it('avisa quando o GPS é impreciso ou a rua não está mapeada', () => {

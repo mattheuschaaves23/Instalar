@@ -1,7 +1,6 @@
 import { EstadoCarregando, EstadoErro, EstadoVazio } from '../Layout/Estado';
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import { Capacitor } from '@capacitor/core';
 import toast from 'react-hot-toast';
 import api from '../../services/api';
 import PaginationControls from '../Layout/PaginationControls';
@@ -15,7 +14,7 @@ import {
 } from './budgetListView';
 import { hidesPlans, planLinkLabel } from '../../utils/storePlanCopy';
 import { exportErrorMessage, exportFile } from '../../utils/exportFile';
-import { openBudgetWhatsApp } from '../../utils/budgetWhatsApp';
+import { openBudgetWhatsApp, reserveWhatsAppTab } from '../../utils/budgetWhatsApp';
 import { isNativeStoreApp } from '../../utils/nativePlatform';
 import { PanelListNotice, usePanelList } from '../../utils/usePanelList';
 import Icone from '../Layout/Icone';
@@ -105,7 +104,6 @@ function BudgetActions({ budget, busy, onApprove, onReject, onDownload, onWhatsA
     triggerRef.current?.focus();
     action(budget.id);
   };
-  // Uma acao visivel por orcamento (a proxima etapa); o resto fica no menu.
   const canEdit = !budget.source_service_request_id && ['pending', 'rejected'].includes(budget.status);
   const editIsMain = budget.status === 'rejected' && canEdit;
 
@@ -117,6 +115,10 @@ function BudgetActions({ budget, busy, onApprove, onReject, onDownload, onWhatsA
     ) : null}
     {budget.status === 'approved' ? <button className="tl-botao" onClick={() => onDownload(budget.id)} type="button"><Icone nome="baixar" tamanho={18} />Baixar PDF</button> : null}
     {editIsMain ? <Link className="tl-botao" to={`/budgets/${budget.id}/edit`}>Editar orçamento</Link> : null}
+    <button type="button" className="tl-botao ol-whatsapp" disabled={busy}
+      aria-label={`Enviar orçamento #${budget.id} no WhatsApp`} onClick={() => onWhatsApp(budget.id)}>
+      <Icone nome="enviar" tamanho={18} />WhatsApp
+    </button>
     <div className="ol-mais" ref={rootRef}>
       <button className="tl-botao tl-botao--quieto tl-botao--icone" type="button" aria-label={`Mais ações do orçamento #${budget.id}`}
         aria-expanded={expanded} aria-controls={expanded ? menuId : undefined} ref={triggerRef} onClick={() => setExpanded(!expanded)}>
@@ -141,7 +143,6 @@ function BudgetActions({ budget, busy, onApprove, onReject, onDownload, onWhatsA
           ) : null}
           {canEdit && !editIsMain ? <Link to={`/budgets/${budget.id}/edit`}>Editar orçamento</Link> : null}
           {budget.status !== 'approved' ? <button onClick={() => runAction(onDownload)} type="button">Baixar PDF</button> : null}
-          <button onClick={() => runAction(onWhatsApp)} type="button">Enviar no WhatsApp</button>
           {budget.status === 'pending' ? <button disabled={busy} onClick={() => runAction(onReject)} type="button">Rejeitar</button> : null}
         </div>
       ) : null}
@@ -235,8 +236,7 @@ export default function Budgets() {
   };
 
   const openWhatsapp = async (budgetId) => {
-    const tab = Capacitor.isNativePlatform() ? null : window.open('about:blank', '_blank');
-    if (tab) tab.opener = null;
+    const tab = reserveWhatsAppTab();
     try {
       const response = await api.get(`/budgets/${budgetId}/whatsapp`);
       await openBudgetWhatsApp(response.data.link, tab);

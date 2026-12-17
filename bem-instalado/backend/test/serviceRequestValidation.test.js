@@ -3,7 +3,8 @@ const assert = require('node:assert/strict');
 const pool = require('../config/database');
 const { createPublicServiceRequest } = require('../controllers/serviceRequestController');
 
-const valid = { client_name: 'Cliente de teste', client_phone: '48988888888', service: 'wallpaper', city: 'Palhoça', state: 'SC', privacy_consent: true };
+const valid = { client_name: 'Cliente de teste', client_phone: '48988888888', service: 'wallpaper', city: 'Palhoça', state: 'SC', privacy_consent: true,
+  street: 'Rua Exemplo', house_number: 'S/N', neighborhood: 'Centro', zip_code: '88130-000' };
 const response = () => ({ statusCode: 200, status(code) { this.statusCode = code; return this; }, json(body) { this.body = body; return this; } });
 
 test('validação de localização antes de gravar um pedido', async (t) => {
@@ -12,6 +13,7 @@ test('validação de localização antes de gravar um pedido', async (t) => {
   const fetch = t.mock.method(global, 'fetch', async () => { throw new Error('Maps must not be called'); });
   for (const change of [
     { city: '' }, { state: '' }, { state: 'XX' }, { state: 'SANTA CATARINA' },
+    { house_number: '  ' }, { street: '' }, { neighborhood: '' }, { zip_code: '' }, { zip_code: '00000000' },
     { latitude: -27.6 }, { longitude: -48.6 }, { latitude: true, longitude: [] },
     { latitude: ' ', longitude: ' ' }, { latitude: 91, longitude: 10 }, { latitude: -27, longitude: 181 },
   ]) {

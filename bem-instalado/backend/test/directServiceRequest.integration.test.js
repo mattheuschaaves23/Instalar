@@ -122,7 +122,7 @@ test('link Pro funciona com perfil oculto, limita o pedido a um instalador e res
       house_number: '101', address_reference: 'Bloco B', place_type: 'residential', material_type: 'textured',
       environments: [{ name: 'Sala', height: 2.4, width: 3.5, rolls: 2, removal: 'yes' }, { name: 'Quarto', removal: 'unknown' }],
     };
-    const send = (id, body = payload) => api(`/public/installers/${id}/direct-requests`, { method: 'POST', body, invite: id === installer ? invite : undefined });
+    const send = (id, body = payload) => api(`/public/installers/${id}/direct-requests`, { method: 'POST', body: { quote_details: quoteDetails, ...body }, invite: id === installer ? invite : undefined });
     const created = await send(installer, { ...payload, city: 'Curitiba', state: 'PR', quote_details: quoteDetails });
     assert.equal(created.status, 201, JSON.stringify(created.body));
     requestId = created.body.service_request.id;

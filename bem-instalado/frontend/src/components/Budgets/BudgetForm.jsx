@@ -6,6 +6,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { loadPanelList, panelListScope, readPanelList } from '../../utils/panelListCache';
 import { usePanelList } from '../../utils/usePanelList';
 import { formatCurrency } from '../../utils/formatters';
+import { openBudgetWhatsApp, reserveWhatsAppTab } from '../../utils/budgetWhatsApp';
 import { useSubscription } from '../../contexts/SubscriptionContext';
 import PlanUsage from '../Subscription/PlanUsage';
 import { hidesPlans } from '../../utils/storePlanCopy';
@@ -134,13 +135,14 @@ function requestEnvironments(draft) {
 function requestAddressLabel(draft) {
   const { street, house_number: number } = draft.direct_quote_details || {};
   const line = [street, number && `Nº ${number}`].filter(Boolean).join(', ');
-  return [line, draft.neighborhood, draft.city, draft.state, draft.zip_code && `CEP ${draft.zip_code}`, draft.address_reference]
+  return [line, draft.neighborhood, draft.city, draft.state, draft.zip_code && `CEP ${draft.zip_code}`, draft.direct_quote_details?.complement ?? draft.address_reference]
     .filter(Boolean).join(' • ');
 }
 
 export default function BudgetForm() {
-  const { draftId, budgetId } = useParams();
+  const { draftId, budgetId, requestId } = useParams();
   const scope = panelListScope(useAuth()?.user);
+  if (requestId) return <BudgetDraftLoader key={`${scope}:opportunity:${requestId}`} requestId={requestId} />;
   if (budgetId) return <ExistingBudgetLoader key={`${scope}:${budgetId}`} budgetId={budgetId} />;
   return draftId ? <BudgetDraftLoader key={`${scope}:${draftId}`} draftId={draftId} /> : <BudgetEditor key={scope} />;
 }
@@ -166,27 +168,29 @@ function ExistingBudgetLoader({ budgetId }) {
   </section>;
 }
 
-function BudgetDraftLoader({ draftId }) {
+function BudgetDraftLoader({ draftId, requestId }) {
   const [load, setLoad] = useState({ request: null, error: '' });
 
   useEffect(() => {
     const controller = new AbortController();
-    api.get(`/budgets/${draftId}/draft`, { signal: controller.signal })
-      .then(({ data }) => setLoad({ request: data.request, error: '' }))
+    const url = requestId ? `/budgets/opportunity/${encodeURIComponent(requestId)}` : `/budgets/${draftId}/draft`;
+    api.get(url, { signal: controller.signal })
+      .then(({ data }) => { if (!controller.signal.aborted) setLoad({ request: data.request, error: '' }); })
       .catch((error) => {
         if (!controller.signal.aborted) {
           setLoad({ request: null, error: error.response?.data?.error || 'Não foi possível carregar o rascunho.' });
         }
       });
     return () => controller.abort();
-  }, [draftId]);
+  }, [draftId, requestId]);
 
-  if (load.request) return <BudgetEditor draft={load.request} draftId={draftId} />;
+  if (load.request) return <BudgetEditor draft={load.request} draftId={draftId} opportunityId={requestId} original={load.request.quote_preview} />;
 
   return (
     <section className="lux-panel p-6">
       {load.error ? <p role="alert">{load.error}</p> : <p role="status">Carregando rascunho…</p>}
-      <Link className="ghost-button mt-4" to="/budgets">Voltar aos orçamentos</Link>
+      {requestId ? <Link className="ghost-button mt-4" to="/opportunities">Voltar às oportunidades</Link>
+        : <Link className="ghost-button mt-4" to="/budgets">Voltar aos orçamentos</Link>}
     </section>
   );
 }
@@ -211,8 +215,10 @@ function DraftRequestDetails({ draft }) {
   );
 }
 
-function BudgetEditor({ draft = null, draftId = null, original = null }) {
+function BudgetEditor({ draft = null, draftId = null, original = null, opportunityId = null }) {
   const navigate = useNavigate();
+  const returnPath = opportunityId ? `/opportunities?pedido=${draft.id}` : '/budgets';
+  const [shareOnSave, setShareOnSave] = useState(Boolean(opportunityId));
   const scope = panelListScope(useAuth()?.user);
   const { isPro, planUnknown, refreshSubscription } = useSubscription();
   const [clients, setClients] = useState(() => readPanelList('/clients', scope) ?? []);
@@ -225,7 +231,7 @@ function BudgetEditor({ draft = null, draftId = null, original = null }) {
     setClientFormMode(null);
     newClientTrigger.current?.focus({ preventScroll: true });
   };
-  const [activeStep, setActiveStep] = useState(1);
+  const [activeStep, setActiveStep] = useState(opportunityId && original ? 3 : 1);
   const [choosePricing, setChoosePricing] = useState(false);
   const formRef = useRef(null);
   const headingRef = useRef(null);
@@ -645,6 +651,8 @@ function BudgetEditor({ draft = null, draftId = null, original = null }) {
     }
 
     setSaving(true);
+    const share = shareOnSave && (opportunityId || hasContactPhone);
+    const whatsAppTab = share ? reserveWhatsAppTab() : null;
     try {
       const payload = {
         ...(draft ? {} : { client_id: normalizedClientId }),
@@ -673,15 +681,29 @@ function BudgetEditor({ draft = null, draftId = null, original = null }) {
           removal_included: Boolean(environment.removal_included),
         })),
       };
-      if (draft) await api.put(`/budgets/${draftId}/draft`, payload);
-      else if (original) await api.put(`/budgets/${original.id}`, { ...payload, version: original.updated_at });
-      else await api.post('/budgets', payload);
+      let result;
+      if (opportunityId) result = await api.put(`/budgets/opportunity/${draft.id}`, payload);
+      else if (draft) result = await api.put(`/budgets/${draftId}/draft`, payload);
+      else if (original) result = await api.put(`/budgets/${original.id}`, { ...payload, version: original.updated_at });
+      else result = await api.post('/budgets', payload);
 
       Promise.resolve(refreshSubscription()).catch(() => null);
       notifyPanelBadgeCountsChanged();
-      toast.success(draft ? 'Orçamento concluído. Nenhuma mensagem foi enviada.' : original ? 'Orçamento atualizado.' : 'Orçamento criado.');
-      navigate('/budgets');
+      if (share) {
+        try {
+          const response = opportunityId ? result : await api.get(`/budgets/${result.data.id}/whatsapp`);
+          await openBudgetWhatsApp(response.data.link, whatsAppTab);
+          toast.success('Orçamento salvo. Confirme o envio no WhatsApp.');
+        } catch (error) {
+          whatsAppTab?.close();
+          toast.error(`Orçamento salvo. ${error.response?.data?.error || 'Não foi possível abrir o WhatsApp. Tente novamente.'}`);
+        }
+      } else {
+        toast.success(opportunityId ? 'Orçamento salvo em Meus interesses.' : draft ? 'Orçamento concluído. Nenhuma mensagem foi enviada.' : original ? 'Orçamento atualizado.' : 'Orçamento criado.');
+      }
+      navigate(returnPath);
     } catch (error) {
+      whatsAppTab?.close();
       toast.error(error.response?.data?.error || 'Não foi possível salvar o orçamento.');
     } finally {
       setSaving(false);
@@ -743,8 +765,8 @@ function BudgetEditor({ draft = null, draftId = null, original = null }) {
     <section className="quote-wizard">
       <form className="quote-wizard-form" data-client-picker={activeStep === 1 && !draft ? '' : undefined} data-step-error={stepError?.where} onInput={() => { if (stepError) setStepError(null); }} onSubmit={handleSubmit} ref={formRef}>
         <header className="quote-topbar">
-          <Link aria-label="InstalarPro: voltar aos orçamentos" className="quote-wordmark" to="/budgets"><BrandWordmark size="sm" /></Link>
-          <span className="quote-topbar-title">{draft ? 'Completar orçamento' : original ? `Editar orçamento #${original.id}` : 'Novo orçamento'}</span>
+          <Link aria-label={opportunityId ? 'Voltar às oportunidades' : 'InstalarPro: voltar aos orçamentos'} className="quote-wordmark" to={returnPath}><BrandWordmark size="sm" /></Link>
+          <span className="quote-topbar-title">{opportunityId ? 'Orçamento da oportunidade' : draft ? 'Completar orçamento' : original ? `Editar orçamento #${original.id}` : 'Novo orçamento'}</span>
         </header>
 
         <main className="quote-workspace" data-step={activeStep}>
@@ -776,6 +798,7 @@ function BudgetEditor({ draft = null, draftId = null, original = null }) {
           {activeStep === 1 && (draft ? (
             <section className="quote-card quote-draft">
               <h2>{selectedClient.name}</h2>
+              {opportunityId && <p>O contato e o endereço completo serão liberados se o cliente escolher você.</p>}
               {[selectedClient.phone, selectedClient.email].filter(Boolean).length > 0 && <p>{[selectedClient.phone, selectedClient.email].filter(Boolean).join(' · ')}</p>}
               <DraftRequestDetails draft={draft} />
             </section>
@@ -1013,11 +1036,16 @@ function BudgetEditor({ draft = null, draftId = null, original = null }) {
             <section className="quote-card quote-confirmation">
               <h1 ref={headingRef} tabIndex={-1}>{title}</h1>
               <p className="quote-confirm-line"><span>{selectedClient?.name}</span><output>{formatCurrency(grandTotal)}</output></p>
-              <p className="quote-info"><BudgetIcon type="info" />O orçamento será salvo como pendente. O PDF ficará disponível em Orçamentos.</p>
-              {!hasContactPhone && <p className="quote-confirm-help">Para enviar pelo WhatsApp, adicione o telefone do cliente.</p>}
+              <p className="quote-info"><BudgetIcon type="info" />{opportunityId
+                ? 'O orçamento fica em Meus interesses. Se o cliente escolher você, os valores já estarão no rascunho em Orçamentos.'
+                : 'O orçamento será salvo como pendente. O PDF ficará disponível em Orçamentos.'}</p>
+              {opportunityId || hasContactPhone ? <>
+                <label className="quote-check"><input type="checkbox" checked={shareOnSave} disabled={saving} onChange={(event) => setShareOnSave(event.target.checked)} />Abrir WhatsApp ao salvar</label>
+                {shareOnSave && <p className="quote-confirm-help">{opportunityId ? 'A mensagem inclui seu perfil, o orçamento e as formas de pagamento. ' : ''}Você confirma o envio no WhatsApp.</p>}
+              </> : <p className="quote-confirm-help">Para enviar pelo WhatsApp, adicione o telefone do cliente.</p>}
               <div className="quote-footer quote-footer--inside">
                 <button className="quote-button" onClick={() => goToStep(3)} type="button">Voltar ao resumo</button>
-                <button className="quote-button quote-button--primary" disabled={!canSave || saving} type="submit">{saving ? 'Salvando…' : 'Salvar orçamento'}</button>
+                <button className="quote-button quote-button--primary" disabled={!canSave || saving} type="submit">{saving ? 'Salvando…' : shareOnSave && (opportunityId || hasContactPhone) ? 'Salvar e abrir WhatsApp' : 'Salvar orçamento'}</button>
               </div>
             </section>
           )}
@@ -1029,7 +1057,7 @@ function BudgetEditor({ draft = null, draftId = null, original = null }) {
             {(activeStep === 3 || (activeStep === 2 && !choosePricing)) && (
               <p className="quote-footer-total"><span>{activeStep === 2 ? 'Total estimado' : 'Total do orçamento'}</span><output>{formatCurrency(grandTotal)}</output></p>
             )}
-            {activeStep === 1 ? <Link aria-label="Voltar aos orçamentos" className="quote-button" to="/budgets">Voltar</Link> : (
+            {activeStep === 1 ? <Link aria-label={opportunityId ? 'Voltar ao pedido' : 'Voltar aos orçamentos'} className="quote-button" to={returnPath}>Voltar</Link> : (
               <button className="quote-action-link" onClick={() => goToStep(activeStep - 1)} type="button">{activeStep === 2 ? 'Voltar ao cliente' : 'Voltar ao cálculo'}</button>
             )}
             {activeStep === 1 && <button className="quote-button quote-button--primary" onClick={continueFromClient} type="button">Continuar para o cálculo</button>}

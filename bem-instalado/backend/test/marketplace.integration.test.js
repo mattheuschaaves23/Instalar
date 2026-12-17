@@ -2,6 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const enabled = Boolean(process.env.TEST_DATABASE_URL);
+const location = { street: 'Rua protegida', house_number: '123', neighborhood: 'Centro', zip_code: '88130-000' };
 
 async function requestJson(baseUrl, path, options = {}) {
   const response = await fetch(`${baseUrl}${path}`, {
@@ -209,7 +210,7 @@ test('cadastro, pagamento, proposta, contratação e conclusão com SMTP simulad
         state: 'SC',
         latitude: -27.6450,
         longitude: -48.6682,
-        address_reference: 'Rua protegida, 123',
+        ...location,
         details: 'Detalhes privados do ambiente',
         photo_urls: ['https://example.test/foto-privada.jpg'],
         privacy_consent: true,
@@ -264,6 +265,28 @@ test('cadastro, pagamento, proposta, contratação e conclusão com SMTP simulad
     assert.equal(interest.body.opportunity.client_email, null);
     const myInterests = await requestJson(baseUrl, '/api/opportunities?status=interested', { headers: authHeaders });
     assert.equal(myInterests.body.opportunities.find((item) => item.id === serviceRequest.id)?.interest_whatsapp_url, chat.href);
+    const quotePath = `/api/budgets/opportunity/${serviceRequest.id}`;
+    const preview = { price_per_roll: 150, environments: [{ name: 'Sala', height: 3, width: 4 }], total_amount: 1,
+      upfront_payment_terms: [{ method: 'pix', discount_percent: 5 }] };
+    const savePreview = (headers) => requestJson(baseUrl, quotePath, { method: 'PUT', headers, body: JSON.stringify(preview) });
+    assert.equal((await savePreview(secondInstallerHeaders)).response.status, 404);
+    const quoteResponse = await savePreview(authHeaders);
+    assert.equal(quoteResponse.response.status, 200, JSON.stringify(quoteResponse.body));
+    const prepared = new URL(quoteResponse.body.link);
+    assert.equal(prepared.pathname, chat.pathname);
+    const message = prepared.searchParams.get('text');
+    assert.ok(message.includes(`/installers/${installerId}?pedido=${serviceRequest.id}`));
+    assert.match(message, /Sala.*450,00/);
+    assert.match(message, /Total: R\$ 450,00/);
+    assert.match(message, /Pix.*5%/i);
+    assert.ok(!message.includes(serviceRequest.client_access_token));
+    const savedQuote = (await requestJson(baseUrl, quotePath, { headers: authHeaders })).body.request;
+    assert.equal(savedQuote.quote_preview.total_amount, 450);
+    const listed = await requestJson(baseUrl, '/api/opportunities?status=interested', { headers: authHeaders });
+    assert.equal(listed.body.opportunities.find((item) => item.id === serviceRequest.id)?.my_quote_total, 450);
+    for (const field of ['client_phone', 'client_email', 'street', 'zip_code', 'address_reference', 'client_access_token']) {
+      assert.equal(savedQuote[field], undefined);
+    }
     const repeatedInterest = await requestJson(baseUrl, `/api/opportunities/${serviceRequest.id}/interest`, {
       method: 'POST', headers: authHeaders, body: JSON.stringify({}),
     });
@@ -282,6 +305,9 @@ test('cadastro, pagamento, proposta, contratação e conclusão com SMTP simulad
       method: 'POST', headers: secondInstallerHeaders, body: JSON.stringify({}),
     });
     assert.equal(secondInterest.response.status, 200, JSON.stringify(secondInterest.body));
+    assert.equal((await requestJson(baseUrl, quotePath, { headers: secondInstallerHeaders })).body.request.quote_preview, null);
+    const otherList = await requestJson(baseUrl, '/api/opportunities?status=interested', { headers: secondInstallerHeaders });
+    assert.equal(otherList.body.opportunities.find((item) => item.id === serviceRequest.id)?.my_quote_total, null);
     const minimalProfile = await requestJson(baseUrl, '/api/users/profile', { headers: secondInstallerHeaders });
     assert.equal(minimalProfile.body.order_readiness.ready, true);
     assert.equal(minimalProfile.body.certification_verified, false);
@@ -366,6 +392,7 @@ test('cadastro, pagamento, proposta, contratação e conclusão com SMTP simulad
     assert.equal(selection.response.status, 200, JSON.stringify(selection.body));
     assert.equal(retriedSelection.response.status, 200);
     assert.equal(selection.body.selected_interest.selected, true);
+    assert.equal((await savePreview(authHeaders)).response.status, 404, 'o pedido escolhido usa o rascunho, não a prévia');
     assert.ok(selection.body.selected_interest.whatsapp_url);
 
     const draftList = await requestJson(baseUrl, '/api/budgets?include_drafts=true', { headers: authHeaders });
@@ -389,6 +416,9 @@ test('cadastro, pagamento, proposta, contratação e conclusão com SMTP simulad
     assert.deepEqual(draftDetails.body.request.rooms, ['Sala', 'Quarto']);
     assert.equal(draftDetails.body.request.measurement_detail, 'Medidas aproximadas');
     assert.equal(draftDetails.body.request.client_access_token, undefined);
+    assert.equal(draftDetails.body.request.quote_preview.total_amount, 450);
+    assert.equal(draftDetails.body.request.direct_quote_details.street, location.street);
+    assert.equal(draftDetails.body.request.direct_quote_details.house_number, location.house_number);
     assert.equal((await requestJson(baseUrl, draftPath, { headers: secondInstallerHeaders })).response.status, 404);
     assert.equal((await requestJson(baseUrl, draftPath, { headers: clientHeaders })).response.status, 403);
     const getAlerts = (headers) => requestJson(baseUrl, '/api/notifications', { headers });
@@ -415,7 +445,17 @@ test('cadastro, pagamento, proposta, contratação e conclusão com SMTP simulad
     assert.equal(completed.id, draft.id);
     assert.equal(completed.status, 'pending');
     assert.equal(Number(completed.total_amount), 450);
+    const shareBudget = () => requestJson(baseUrl, `/api/budgets/${draft.id}/whatsapp`, { headers: authHeaders });
+    const share = await shareBudget();
+    assert.equal(share.response.status, 200, JSON.stringify(share.body));
+    assert.match(share.response.headers.get('cache-control'), /no-store/);
+    const shared = new URL(share.body.link);
+    assert.equal(shared.pathname, chat.pathname);
+    assert.match(shared.searchParams.get('text'), /Sala.*450,00/);
+    assert.ok(shared.searchParams.get('text').includes(`Orçamento #${draft.id}`));
     assert.equal((await pool.query('SELECT id FROM clients WHERE user_id = $1', [installerId])).rowCount, 1);
+    const savedAddress = await pool.query('SELECT street, house_number, neighborhood, zip_code FROM clients WHERE user_id = $1', [installerId]);
+    assert.deepEqual(savedAddress.rows[0], { ...location, zip_code: '88130000' });
     assert.equal((await pool.query('SELECT id FROM environments WHERE budget_id = $1', [draft.id])).rowCount, 1);
     assert.equal((await requestJson(baseUrl, `/api/budgets/${draft.id}/pdf`, { headers: authHeaders })).response.status, 200);
     assert.equal((await pool.query('SELECT id FROM service_proposals WHERE service_request_id = $1', [serviceRequest.id])).rowCount, 0);
@@ -424,7 +464,7 @@ test('cadastro, pagamento, proposta, contratação e conclusão com SMTP simulad
       method: 'POST', headers: clientHeaders,
       body: JSON.stringify({
         client_name: 'Cliente do perfil essencial', client_phone: '48988888888',
-        service: 'wallpaper', city: 'Palhoça', state: 'SC', privacy_consent: true,
+        ...location, service: 'wallpaper', city: 'Palhoça', state: 'SC', privacy_consent: true,
       }),
     });
     assert.equal(minimalOrder.response.status, 201, JSON.stringify(minimalOrder.body));
@@ -433,6 +473,9 @@ test('cadastro, pagamento, proposta, contratação e conclusão com SMTP simulad
       method: 'POST', headers: secondInstallerHeaders, body: '{}',
     });
     assert.equal(minimalInterest.response.status, 200, JSON.stringify(minimalInterest.body));
+    assert.equal((await requestJson(baseUrl, `/api/budgets/opportunity/${minimalRequest.id}`, {
+      headers: secondInstallerHeaders, method: 'PUT', body: JSON.stringify(preview),
+    })).response.status, 404, 'não autoriza orçamento por WhatsApp sem consentimento');
     const minimalInterests = await requestJson(baseUrl, `/api/public/service-requests/${minimalRequest.id}/interests`, { headers: clientHeaders });
     assert.equal(minimalInterests.response.status, 200, JSON.stringify(minimalInterests.body));
     const selectable = minimalInterests.body.interests.find((row) => row.installer_id === secondInstallerId);
@@ -461,7 +504,7 @@ test('cadastro, pagamento, proposta, contratação e conclusão com SMTP simulad
       const created = await requestJson(baseUrl, '/api/public/service-requests', {
         method: 'POST', headers: clientHeaders,
         body: JSON.stringify({ client_name: 'Cliente concorrência QA', client_phone: '48988888888',
-          service: 'wallpaper', city: 'Palhoça', state: 'SC', privacy_consent: true }),
+          ...location, service: 'wallpaper', city: 'Palhoça', state: 'SC', privacy_consent: true }),
       });
       assert.equal(created.response.status, 201, JSON.stringify(created.body));
       const raceRequest = created.body.service_request;
@@ -594,11 +637,12 @@ test('cadastro, pagamento, proposta, contratação e conclusão com SMTP simulad
     const selectedDespiteBlock = bookedDespiteBlock.body.opportunities.find(row => row.id === serviceRequest.id);
     assert.equal(selectedDespiteBlock.status, 'scheduled');
     assert.equal(selectedDespiteBlock.whatsapp_url, null);
+    assert.equal((await shareBudget()).response.status, 404, 'bloqueio também impede o envio pela lista de orçamentos');
     const nextOrder = await requestJson(baseUrl, '/api/public/service-requests', {
       method: 'POST', headers: clientHeaders,
       body: JSON.stringify({
         client_name: 'Cliente Teste', client_email: `cliente-${email}`, client_phone: '48988888888',
-        service: 'wallpaper', city: 'Palhoça', state: 'SC', details: 'Um segundo pedido da mesma conta, para teste.',
+        ...location, service: 'wallpaper', city: 'Palhoça', state: 'SC', details: 'Um segundo pedido da mesma conta, para teste.',
         latitude: -27.6450, longitude: -48.6682, privacy_consent: true,
       }),
     });
