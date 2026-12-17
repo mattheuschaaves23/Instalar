@@ -245,6 +245,7 @@ export default function InstallerPanelShell({ children }) {
       <div aria-hidden="true" className={`ref-panel-drawer-backdrop ${mobileDrawerOpen ? 'is-open' : ''}`} onClick={() => setMobileDrawerOpen(false)} />
       <aside
         aria-hidden={!mobileDrawerOpen}
+        inert={!mobileDrawerOpen}
         aria-label="Menu mobile do painel"
         className={`ref-panel-mobile-drawer ${mobileDrawerOpen ? 'is-open' : ''}`}
         id="mobile-panel-menu"
@@ -295,7 +296,7 @@ export default function InstallerPanelShell({ children }) {
           <nav aria-label="Ações rápidas do painel">
             <Link aria-label="Buscar clientes" title="Buscar clientes" to="/clients"><PanelIcon type="search" size={20} /></Link>
             <Link aria-label="Abrir notificações" to="/notifications"><PanelIcon type="bell" size={20} />{notificationBadge ? <em>{notificationBadge}</em> : null}</Link>
-            <Link aria-label="Abrir perfil" to="/profile" className="ref-panel-avatar">{initials}</Link>
+            <Link aria-label={`${initials} — Abrir perfil`} to="/profile" className="ref-panel-avatar">{initials}</Link>
           </nav>
         </header>
 

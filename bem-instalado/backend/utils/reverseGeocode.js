@@ -67,21 +67,31 @@ function resolveStateCode(geocoding) {
 }
 
 async function reverseGeocode(lat, lon, acceptLanguage = 'pt-BR', detail = 'region') {
+  const streetLookup = detail === 'address';
+  let timeout = 6500;
   if (detail === 'address') {
-    return require('./reverseStreetGeocode')(lat, lon, acceptLanguage);
+    const started = Date.now();
+    try {
+      return await require('./reverseStreetGeocode')(lat, lon, acceptLanguage);
+    } catch (error) {
+      // Leave enough time for the browser to receive a response before its deadline.
+      timeout = 7400 - (Date.now() - started);
+      if (timeout < 500 || !Number.isFinite(lat) || !Number.isFinite(lon)
+        || Math.abs(lat) > 90 || Math.abs(lon) > 180) throw error;
+    }
   }
   const searchParams = new URLSearchParams({
     format: 'jsonv2',
     lat: String(lat),
     lon: String(lon),
-    zoom: '14',
+    zoom: streetLookup ? '17' : '14',
     layer: 'address',
     addressdetails: '1',
     'accept-language': acceptLanguage,
   });
 
   const response = await fetch(`https://nominatim.openstreetmap.org/reverse?${searchParams.toString()}`, {
-    signal: AbortSignal.timeout(6500),
+    signal: AbortSignal.timeout(timeout),
     headers: {
       Accept: 'application/json',
       'Accept-Language': acceptLanguage,
@@ -107,6 +117,16 @@ async function reverseGeocode(lat, lon, acceptLanguage = 'pt-BR', detail = 'regi
   const street = (geocoding.road || geocoding.pedestrian || geocoding.footway || '').trim();
   const houseNumber = (geocoding.house_number || '').trim();
   const zipCode = (geocoding.postcode || '').trim();
+  if (streetLookup) {
+    if (geocoding.country_code?.toLowerCase() !== 'br' || !city || !state) return null;
+    const displayName = [street, neighborhood, city, state, zipCode].filter(Boolean).join(', ');
+    return {
+      latitude: lat, longitude: lon, city, state, neighborhood, zipCode, street,
+      houseNumber: '', addressReference: street, label: street || neighborhood || city, displayName,
+      source: 'gps', provider: 'nominatim', precision: street ? 'street' : 'region',
+      attribution: '© OpenStreetMap contributors',
+    };
+  }
   const addressReference = [street, houseNumber].filter(Boolean).join(', ');
   const displayName = (data.display_name || '').trim();
 

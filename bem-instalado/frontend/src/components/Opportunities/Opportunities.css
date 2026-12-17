@@ -214,8 +214,13 @@ html:root body .opp-workspace .opp-link-clientes a {
   }
 
   html:root body .opp-workspace .opp-heading {
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
     align-items: flex-start;
+    justify-content: space-between;
+  }
+
+  html:root body .opp-workspace .opp-heading-actions:has(a) {
+    flex: 1 1 100%;
     justify-content: space-between;
   }
 

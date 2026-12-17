@@ -386,10 +386,23 @@ html:root body .ol-pagina .ol-item-meta {
 
 html:root body .ol-pagina .ol-item-acoes {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
   margin-top: 12px;
+}
+
+html:root body .ol-pagina .ol-item-acoes .ol-whatsapp {
+  color: var(--rd-text);
+  gap: 5px;
+  padding-inline: 10px;
+}
+
+@media (max-width: 460px) {
+  html:root body .ol-pagina .ol-item-acoes > .tl-botao:first-child:not(.ol-whatsapp) {
+    flex: 1 1 100%;
+  }
 }
 
 html:root body .ol-pagina .ol-item-acoes > .tl-botao:first-child {

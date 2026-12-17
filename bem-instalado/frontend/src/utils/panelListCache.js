@@ -136,6 +136,7 @@ const writeImpact = {
   '/subscriptions': ['/subscriptions'],
   '/clients': ['/clients', '/budgets', '/schedules', '/subscriptions'],
   '/budgets': ['/budgets', '/schedules', '/subscriptions'],
+  '/budgets/opportunity': ['/opportunities'],
   '/schedules': ['/schedules', '/budgets'],
   '/products': ['/products'],
   '/opportunities': ['/opportunities', '/budgets', '/schedules', '/clients', '/notifications', '/subscriptions'],
@@ -148,7 +149,7 @@ export function invalidatePanelListsForWrite(config) {
   if (!activeScope || !isCurrentVersion(activeScope)
     || config?.authSessionVersion !== getAuthSessionVersion()
     || !/^(post|put|patch|delete)$/i.test(config.method)) return;
-  const route = config.url?.match(/^\/[^/?#]+/)?.[0];
+  const route = config.url?.startsWith('/budgets/opportunity/') ? '/budgets/opportunity' : config.url?.match(/^\/[^/?#]+/)?.[0];
   for (const path of writeImpact[route] || []) {
     for (const key of entries.keys()) {
       if (key === path || key.startsWith(`${path}?`)) entries.delete(key);

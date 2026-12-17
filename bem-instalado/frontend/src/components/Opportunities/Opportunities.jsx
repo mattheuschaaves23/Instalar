@@ -16,7 +16,8 @@ import MarketplaceProposal from './MarketplaceProposal';
 import { ModerationActions } from '../Moderation/Moderation';
 import { formatOpportunityDate, getLinkedBudgetAction, getOpportunityArea, getOpportunityState, getOpportunityTitle, mergeOpportunityPage } from './opportunityView';
 import { hidesPlans, iosPlanLimitMessage, planLinkLabel } from '../../utils/storePlanCopy';
-import { NativeWhatsApp } from '../../utils/budgetWhatsApp';
+import { NativeWhatsApp, reserveWhatsAppTab } from '../../utils/budgetWhatsApp';
+import { formatCurrency } from '../../utils/formatters';
 import './Opportunities.css';
 
 const TABS = [
@@ -137,9 +138,19 @@ export function OpportunityDetail({ item, eligibility, sending, onInterest, onCl
             onUpdated={onUpdated} triggerClassName={budgetAction?.primary || closed ? 'opp-secondary' : 'opp-primary'} />
         </> : closed || item.not_selected || item.interaction_blocked ? null : item.is_direct ? (
           <><button className="opp-primary" type="button" disabled={sending} onClick={() => onInterest(item)}><OpportunityIcon name="check" size={21} />{sending ? 'Preparando orçamento…' : 'Aceitar e montar orçamento'}</button><p className="opp-action-note">Este cliente enviou o pedido só para você. Aceitar abre um rascunho, sem enviar mensagens nem confirmar o serviço.</p></>
-        ) : item.interest_whatsapp_url ? <WhatsAppAction href={item.interest_whatsapp_url} primary>Reabrir WhatsApp</WhatsAppAction>
+        ) : item.interest_whatsapp_url ? <>
+          <WhatsAppAction href={item.interest_whatsapp_url} primary>Reabrir WhatsApp</WhatsAppAction>
+          <Link className="opp-secondary" to={`/budgets/opportunity/${item.id}`}>
+            {item.my_quote_total ? 'Revisar e enviar orçamento' : 'Criar orçamento para WhatsApp'}
+          </Link>
+          <p className="opp-action-note">{item.my_quote_total
+            ? `Orçamento salvo: ${formatCurrency(item.my_quote_total)}. Você pode alterar os valores antes de enviar.`
+            : 'Opcional. Envie o valor junto com a apresentação e o link do seu perfil.'}</p>
+        </>
           : item.interested_by_me ? null : eligibility.can_express_interest !== false
-            ? <><button className="opp-primary" type="button" disabled={sending} onClick={() => onInterest(item)}><OpportunityIcon name={item.can_contact_on_interest ? 'whatsapp' : 'check'} size={21} />{sending ? 'Registrando interesse...' : 'Tenho interesse'}</button><p className="opp-action-note">{item.can_contact_on_interest ? 'Abre o WhatsApp. Você envia a mensagem.' : 'Seu interesse será apresentado ao cliente.'}<br />O cliente escolhe o profissional.</p></>
+            ? <><button className="opp-primary" type="button" disabled={sending} onClick={() => onInterest(item)}><OpportunityIcon name={item.can_contact_on_interest ? 'whatsapp' : 'check'} size={21} />{sending ? 'Registrando interesse...' : 'Tenho interesse'}</button>
+              {item.can_contact_on_interest && <button className="opp-secondary" type="button" disabled={sending} onClick={() => onInterest(item, true)}>Registrar interesse e criar orçamento</button>}
+              <p className="opp-action-note">{item.can_contact_on_interest ? 'Abra o WhatsApp agora ou inclua um orçamento antes de enviar.' : 'Seu interesse será apresentado ao cliente.'}<br />O cliente escolhe o profissional.</p></>
             : hidePlanLimit ? <p className="opp-action-note">{iosPlanLimitMessage('FREE_INTEREST_LIMIT')}</p>
             : <><Link className="opp-primary" to={readinessLink}>{readinessLink === '/subscription' ? planLinkLabel('Conhecer o Pro') : 'Revisar meu perfil'}</Link><p className="opp-action-note">{eligibility.message || 'Complete os dados essenciais para demonstrar interesse.'}</p></>}
       </footer>
@@ -234,11 +245,10 @@ export default function Opportunities() {
     setFilters({ ...initialFilters, status: filters.status, sort: filters.sort });
   };
   const reload = () => { setFilters((current) => ({ ...current, offset: 0 })); setRefresh((current) => current + 1); };
-  const handleInterest = async (item) => {
+  const handleInterest = async (item, withQuote = false) => {
     if (pendingInterest.current) return;
     pendingInterest.current = true;
-    const whatsAppTab = !item.is_direct && item.can_contact_on_interest && !Capacitor.isNativePlatform() ? window.open('about:blank', '_blank') : null;
-    if (whatsAppTab) whatsAppTab.opener = null;
+    const whatsAppTab = !withQuote && !item.is_direct && item.can_contact_on_interest ? reserveWhatsAppTab() : null;
     setSendingId(item.id);
     try {
       const { data } = await api.post('/opportunities/' + item.id + (item.is_direct ? '/accept-direct' : '/interest'));
@@ -246,6 +256,10 @@ export default function Opportunities() {
       void refreshSubscription();
       if (item.is_direct) {
         if (alive.current) navigate(`/budgets/${data.budget_id}/complete`);
+        return;
+      }
+      if (withQuote && data.opportunity?.interest_whatsapp_url) {
+        if (alive.current) navigate(`/budgets/opportunity/${item.id}`);
         return;
       }
       if (alive.current) {
@@ -268,7 +282,7 @@ export default function Opportunities() {
   return (
     <div className="opp-workspace" data-detail-open={showDetail && Boolean(selected)}>
       <header className="opp-heading">
-        <div><h1>Oportunidades</h1><p>{linkedId ? `Pedido #${linkedId} aberto pela notificação.` : 'Encontre seu próximo serviço na sua região.'}</p></div>
+        <div><h1>Oportunidades</h1><p>{linkedId ? `Detalhes do pedido #${linkedId}` : 'Encontre seu próximo serviço na sua região.'}</p></div>
         <div className="opp-heading-actions">
           {linkedId ? <Link className="opp-secondary" to="/opportunities">Ver todos os pedidos</Link> : null}
           <button className="opp-secondary opp-atualizar" disabled={result.loading} onClick={reload} title="Atualizar" type="button"><OpportunityIcon name="refresh" /><span>Atualizar</span></button>

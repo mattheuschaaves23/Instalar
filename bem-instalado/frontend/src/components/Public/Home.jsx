@@ -14,7 +14,6 @@ import {
   writeStoredClientRequest,
 } from '../../utils/clientRequest';
 import { getClientRequestProgress } from '../../utils/clientRequestProgress';
-import { safeSessionStorage } from '../../utils/safeStorage';
 import BrandWordmark from '../Layout/BrandWordmark';
 import PaginationControls from '../Layout/PaginationControls';
 import Turnstile, { isTurnstileEnabled } from '../Security/Turnstile';
@@ -25,12 +24,11 @@ import { RequestDetails, RequestReview } from './RequestStages';
 import RequestLocationMap from './RequestLocationMap';
 import ApprovedRequestIcon from './RequestIcon';
 import RequestManualAddress from './RequestManualAddress';
-import { EMPTY_MANUAL_ADDRESS, addressSearchKey, isPostalQuery, manualAddressFromLocation, manualAddressFromQuery, buildManualLocation, postalDigits, validateManualAddress } from '../../utils/requestAddress';
+import { ADDRESS_LOOKUP_TIMEOUT, EMPTY_MANUAL_ADDRESS, addressSearchKey, isPostalQuery, manualAddressFromLocation, manualAddressFromQuery, buildManualLocation, postalDigits, validateManualAddress } from '../../utils/requestAddress';
 import { getPreciseBrowserPosition, describeGpsAddress, manualAddressFromGps } from '../../utils/requestGeolocation';
 import { installerRating } from '../../utils/installerRating';
 import { BlockedAccounts, ModerationActions } from '../Moderation/Moderation';
 
-const AUTO_LOCATION_SESSION_KEY = 'papelperto_client_location_checked';
 const INSTALLERS_PER_PAGE = 6;
 const MAX_REQUEST_PHOTOS = 4;
 const MAX_REQUEST_PHOTO_SIZE = 4 * 1024 * 1024;
@@ -83,7 +81,7 @@ const PAPER_TYPE_OPTIONS = [
   },
   {
     value: 'textured',
-    title: 'Texturizado',
+    title: 'Personalizado',
     description: 'Relevo e acabamento',
     icon: 'texture',
   },
@@ -697,7 +695,6 @@ export default function Home() {
   const isAccountRequestsRoute = location.pathname === '/cliente/pedidos';
   const accountHomePath = user?.account_type === 'client' ? '/cliente/pedidos' : '/dashboard';
   const accountLinkLabel = user?.account_type === 'client' ? 'Minha conta' : 'Meu painel';
-  const autoLocationRequestedRef = useRef(false);
   const localRequestRestoreRef = useRef(false);
   const accountRequestRestoreRef = useRef(false);
   const previousInterestCountRef = useRef(null);
@@ -752,6 +749,8 @@ export default function Home() {
   const [serviceProposal, setServiceProposal] = useState(null);
   const [proposalLoadFailed, setProposalLoadFailed] = useState(false);
   const requestProgress = publishedRequest ? getClientRequestProgress(publishedRequest, serviceProposal) : null;
+  const profileTrackingHash = publishedRequest && readPublishedClientRequest()?.id !== publishedRequest.id
+    ? buildClientRequestTrackingHash(publishedRequest) : '';
   const [loadingProposal, setLoadingProposal] = useState(false);
   const [respondingProposal, setRespondingProposal] = useState(false);
   const [privacyConsent, setPrivacyConsent] = useState(false);
@@ -860,8 +859,8 @@ export default function Home() {
     return response.data;
   }, []);
 
-  const requestLocationSearch = useCallback(async ({ silent = false } = {}) => {
-    if (typeof window === 'undefined' || !navigator.geolocation) {
+  const requestLocationSearch = useCallback(async () => {
+    if (typeof window === 'undefined' || !navigator.geolocation?.getCurrentPosition) {
       setLocationState({
         status: 'unsupported',
         message: 'Seu navegador não oferece localização automática. Você pode buscar manualmente.',
@@ -894,9 +893,7 @@ export default function Home() {
               : 'Mostrando profissionais da sua região.',
           });
 
-          if (!silent) {
-            toast.success(region.label ? `Região encontrada: ${region.label}.` : 'Região encontrada.');
-          }
+          toast.success(region.label ? `Região encontrada: ${region.label}.` : 'Região encontrada.');
 
           await loadDirectory(nextFilters);
         } catch (error) {
@@ -905,9 +902,7 @@ export default function Home() {
             message: error.response?.data?.error || 'Não foi possível localizar sua região agora.',
           });
 
-          if (!silent) {
-            toast.error(error.response?.data?.error || 'Não foi possível localizar sua região agora.');
-          }
+          toast.error(error.response?.data?.error || 'Não foi possível localizar sua região agora.');
         }
       },
       (error) => {
@@ -942,23 +937,6 @@ export default function Home() {
       email: current.email || user.email || '',
     }));
   }, [user]);
-
-  useEffect(() => {
-    if (typeof window === 'undefined') {
-      return;
-    }
-
-    if (
-      autoLocationRequestedRef.current ||
-      safeSessionStorage.getItem(AUTO_LOCATION_SESSION_KEY) === 'done'
-    ) {
-      return;
-    }
-
-    autoLocationRequestedRef.current = true;
-    safeSessionStorage.setItem(AUTO_LOCATION_SESSION_KEY, 'done');
-    requestLocationSearch({ silent: true });
-  }, [requestLocationSearch]);
 
   useEffect(() => {
     setInstallersPage(1);
@@ -1011,7 +989,7 @@ export default function Home() {
       try {
         const search = api.get('/public/location/search', {
           params: { q: query, suggest: 1, city: locationRegionHint.city, state: locationRegionHint.state },
-          signal: controller.signal, timeout: 4500,
+          signal: controller.signal, timeout: ADDRESS_LOOKUP_TIMEOUT,
         });
         locationSearchRef.current = { key, search };
         const response = await search;
@@ -1033,6 +1011,7 @@ export default function Home() {
           );
         }
       } finally {
+        if (locationSearchRef.current?.key === key && !cancelled) locationSearchRef.current = null;
         if (!cancelled) {
           setLoadingLocations(false);
         }
@@ -1067,7 +1046,7 @@ export default function Home() {
     const gps = location.source === 'gps';
     const address = gps && !confirmed ? manualAddressFromGps(location) : manualAddressFromLocation(location);
     address.state = state;
-    const complete = !validateManualAddress(address);
+    const addressError = validateManualAddress(address);
     const displayName = location.displayName ||
         [location.addressReference, location.neighborhood, location.city, state]
           .filter(Boolean)
@@ -1090,18 +1069,19 @@ export default function Home() {
       label: location.label || displayName,
       city: location.city || '',
       street: location.street || '',
+      zipCode: location.zipCode || '',
       state,
       neighborhood: location.neighborhood || '',
       source: location.source || 'search',
     });
     setLocationOptions([]);
     setLocationSuggestionsOpen(false);
-    setLocationLoadError(complete ? '' : 'Encontramos a região. Informe a rua ou uma referência do local para continuar.');
+    setLocationLoadError(addressError);
     setActiveLocationOption(-1);
     setLocationRegionHint({ city: location.city || '', state });
     setManualAddress(address);
-    if (!complete) setManualLocation(true);
-    return complete;
+    if (addressError) setManualLocation(true);
+    return !addressError;
   };
 
   const resetTrackingDetails = useCallback((request) => {
@@ -1535,9 +1515,9 @@ export default function Home() {
       return;
     }
 
-    if (!serviceRequest.city.trim() && !serviceRequest.state.trim()) {
-      setRequestStep(2);
-      toast.error('Informe a cidade ou estado do serviço.');
+    if (!confirmedLocationQuery || manualLocation || validateManualAddress(manualAddress)) {
+      editGuidedRequest(2);
+      toast.error('Complete o endereço da instalação.');
       return;
     }
 
@@ -1587,7 +1567,9 @@ export default function Home() {
         contact_preference_label: requestSnapshot.contactPreferenceLabel,
         zip_code: requestSnapshot.zipCode,
         neighborhood: requestSnapshot.neighborhood,
-        address_reference: requestSnapshot.addressReference,
+        street: manualAddress.street.trim(),
+        house_number: manualAddress.number.trim(),
+        complement: manualAddress.complement.trim(),
         city: requestSnapshot.city,
         state: requestSnapshot.state,
         details: [requestSnapshot.placeLabel ? `Local: ${requestSnapshot.placeLabel}` : '', requestSnapshot.details]
@@ -1749,8 +1731,8 @@ export default function Home() {
       return false;
     }
 
-    if (requestStep === 2 && (!serviceRequest.city.trim() || !serviceRequest.state.trim())) {
-      toast.error('Informe sua cidade e estado para encontrar profissionais próximos.');
+    if (requestStep === 2 && (!confirmedLocationQuery || manualLocation || validateManualAddress(manualAddress))) {
+      toast.error('Complete o endereço da instalação.');
       return false;
     }
 
@@ -1815,10 +1797,11 @@ export default function Home() {
 
   const updateManualAddress = (field, value) => {
     cancelLocationOperation();
-    if (['street', 'city', 'state', 'zipCode', 'neighborhood'].includes(field)) {
+    if (['street', 'city', 'state'].includes(field) || (['zipCode', 'neighborhood'].includes(field) && guidedLocationTarget?.[field])) {
       setGuidedLocationAccuracy(null);
       setGuidedLocationTarget(null);
     }
+    setConfirmedLocationQuery('');
     setManualAddress((current) => ({ ...current, [field]: value }));
     setLocationLoadError('');
   };
@@ -1833,11 +1816,16 @@ export default function Home() {
     setLocationLoadError('');
     try {
       const response = await api.get('/public/location/search', {
-        params: { q: postalDigits(manualAddress.zipCode) }, signal: controller.signal, timeout: 4500,
+        params: { q: postalDigits(manualAddress.zipCode) }, signal: controller.signal, timeout: ADDRESS_LOOKUP_TIMEOUT,
       });
       if (controller.signal.aborted) return;
       const address = manualAddressFromLocation(response.data);
-      setManualAddress((current) => ({ ...current, ...address, number: current.number, complement: current.complement }));
+      if (!address.city || postalDigits(address.zipCode) !== postalDigits(manualAddress.zipCode)) throw new Error('CEP divergente');
+      setConfirmedLocationQuery('');
+      setManualAddress((current) => ({
+        ...current, ...address, street: address.street || current.street, neighborhood: address.neighborhood || current.neighborhood,
+        number: current.number, complement: current.complement,
+      }));
     } catch (error) {
       if (!controller.signal.aborted) setLocationLoadError(error.response?.data?.error || 'Não foi possível consultar o CEP. Você pode preencher o endereço manualmente.');
     } finally {
@@ -1850,7 +1838,8 @@ export default function Home() {
 
   const requestGuidedLocation = async () => {
     if (typeof window === 'undefined' || !navigator.geolocation) {
-      toast.error('Seu navegador não oferece localização automática.');
+      openManualLocation();
+      setLocationLoadError('GPS indisponível neste navegador. Use o CEP ou preencha o endereço abaixo.');
       return;
     }
 
@@ -1885,6 +1874,7 @@ export default function Home() {
         const message = error?.code === 1
           ? 'Permita a localização ou use o CEP ou endereço manual.'
           : error.response?.data?.error || 'Não foi possível encontrar sua rua pelo GPS. Use o CEP ou endereço manual.';
+        openManualLocation();
         setLocationLoadError(message);
       }
     } finally {
@@ -1896,6 +1886,7 @@ export default function Home() {
   };
 
   const handleGuidedLocationContinue = async () => {
+    if (postalLookingUp || guidedLocating || guidedLocationResolving) return;
     if (manualLocation) {
       try {
         const address = buildManualLocation(manualAddress, guidedLocationTarget);
@@ -1905,10 +1896,10 @@ export default function Home() {
         setRequestStep((current) => Math.min(current + 1, LAST_REQUEST_STEP));
       } catch (error) {
         setLocationLoadError(error.message);
+        document.querySelector('.request-manual-address :is(input, select):invalid')?.focus();
       }
       return;
     }
-    if (guidedLocating || guidedLocationResolving) return;
     if (
       confirmedLocationQuery &&
       serviceRequest.city.trim() && serviceRequest.state.trim()
@@ -1938,7 +1929,7 @@ export default function Home() {
         ? { data: { suggestions: cached.options } }
         : await (pending?.key === key ? pending.search : api.get('/public/location/search', {
           params: { q: query, suggest: 1, city: locationRegionHint.city, state: locationRegionHint.state },
-          signal: controller.signal, timeout: 4500,
+          signal: controller.signal, timeout: ADDRESS_LOOKUP_TIMEOUT,
         }));
       if (controller.signal.aborted) return;
       const options = response.data?.suggestions || [];
@@ -1982,9 +1973,9 @@ export default function Home() {
       return;
     }
 
-    if (!serviceRequest.city.trim() && !serviceRequest.state.trim()) {
+    if (!confirmedLocationQuery || manualLocation || validateManualAddress(manualAddress)) {
       setRequestStep(2);
-      toast.error('Informe a região do serviço para enviar aos instaladores próximos.');
+      toast.error('Complete o endereço da instalação.');
       return;
     }
 
@@ -2377,6 +2368,7 @@ export default function Home() {
 
                 {manualLocation ? (
                   <div>
+                    {locationLoadError ? <p className="request-address-error" role="alert">{locationLoadError}</p> : null}
                     <RequestManualAddress address={manualAddress} onChange={updateManualAddress}
                       onLookupPostal={lookupManualPostal} lookingUp={postalLookingUp}
                       gps={guidedLocationTarget?.source === 'gps'} gpsAccuracy={guidedLocationAccuracy} />
@@ -2386,9 +2378,8 @@ export default function Home() {
                         <RequestLocationMap target={guidedLocationTarget} />
                       </details>
                     ) : null}
-                    {locationLoadError ? <p className="request-address-error" role="alert">{locationLoadError}</p> : null}
                     <div className="request-address-alternative">
-                      <button onClick={() => { cancelLocationOperation(); setManualLocation(false); setLocationLoadError(''); }} type="button">Voltar à busca de endereços</button>
+                      <button onClick={() => { updateGuidedLocationQuery(''); setManualLocation(false); }} type="button">Voltar à busca de endereços</button>
                     </div>
                   </div>
                 ) : <>
@@ -2462,7 +2453,7 @@ export default function Home() {
                             <li key={`${location.latitude}-${location.longitude}-${index}`}>
                               <button
                                 id={`guided-location-option-${index}`}
-                                onMouseDown={(event) => event.preventDefault()}
+                                onPointerDown={(event) => event.preventDefault()}
                                 onClick={() => { cancelLocationOperation(); selectLocationOption(location); }}
                                 aria-selected={activeLocationOption === index}
                                 role="option"
@@ -2541,7 +2532,7 @@ export default function Home() {
                   Voltar
                 </button>
                 {requestStep === 2 ? (
-                  <button key="location-continue" className="client-app-search-submit" disabled={guidedLocating || guidedLocationResolving}
+                  <button key="location-continue" className="client-app-search-submit" disabled={postalLookingUp || guidedLocating || guidedLocationResolving}
                     onClick={handleGuidedLocationContinue} type="button">
                     {guidedLocationResolving ? 'Confirmando...' : 'Continuar'} <RequestIcon name="arrow-right" />
                   </button>
@@ -2881,6 +2872,9 @@ export default function Home() {
             {publishedRequest ? (
               <div className="client-app-opportunity-success">
                 <strong>{publishedRequest.is_direct ? `Pedido direto #${publishedRequest.id}` : `Pedido #${publishedRequest.id}`}</strong>
+                {!publishedRequest.is_direct && publishedRequest.status === 'open' && !user ? (
+                  <span>Guarde o link privado para escolher o instalador em outro navegador sem fazer login. Não compartilhe esse link.</span>
+                ) : null}
                 <div className="client-app-tracking-actions">
                   {user?.account_type === 'client' && ['closed', 'completed'].includes(publishedRequest.status) && publishedRequest.selected_installer_id ? (
                     <Link className="gold-button" to={`/installers/${publishedRequest.selected_installer_id}?pedido=${publishedRequest.id}#avaliar-instalador`}>Avaliar instalador</Link>
@@ -3043,7 +3037,7 @@ export default function Home() {
                     <div className="client-app-interest-actions">
                       {!interest.interaction_blocked || interest.selected ? <Link
                         className="ghost-button"
-                        to={`/installers/${interest.installer_id}?pedido=${publishedRequest.id}`}
+                        to={`/installers/${interest.installer_id}?pedido=${publishedRequest.id}${profileTrackingHash}`}
                       >
                         Ver perfil
                       </Link> : null}

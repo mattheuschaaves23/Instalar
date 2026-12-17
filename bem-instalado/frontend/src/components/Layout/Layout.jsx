@@ -8,6 +8,7 @@ import DecoratingWallLoader from './DecoratingWallLoader';
 import AppErrorBoundary from './AppErrorBoundary';
 import { useAuth } from '../../contexts/AuthContext';
 import { hasAdminAccess } from '../../utils/adminAccess';
+import { getRouteModules } from '../../utils/routeModules';
 import { AdminWorkspace } from '../Admin/AdminWorkspace';
 
 function PageOutlet() {
@@ -55,7 +56,7 @@ export default function Layout() {
     return <AdminWorkspace><EmailVerificationNotice /><PageOutlet /></AdminWorkspace>;
   }
 
-  if (/^\/budgets\/(?:new|[^/]+\/(?:complete|edit))\/?$/.test(location.pathname)) {
+  if (getRouteModules(location.pathname).includes('BudgetForm')) {
     return (
       <>
         <EmailVerificationNotice />

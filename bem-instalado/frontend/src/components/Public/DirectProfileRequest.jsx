@@ -1,6 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import api from '../../services/api';
+import { ADDRESS_LOOKUP_TIMEOUT, validateManualAddress } from '../../utils/requestAddress';
 import Turnstile, { isTurnstileEnabled } from '../Security/Turnstile';
 import { buildClientRequestTrackingHash } from '../../utils/clientRequest';
 import linkContract from '../../../../shared/installerClientLink.json';
@@ -46,19 +47,22 @@ export default function DirectProfileRequest({ installer, inviteToken, onClose }
 
   useEffect(() => () => postalLookup.current?.abort(), []);
 
+  function cancelPostalLookup() {
+    postalLookup.current?.abort();
+    postalLookup.current = null;
+    setCheckingPostal(false);
+    setPostalStatus('');
+  }
+
   function change(event) {
     const { name, type, checked, value } = event.target;
+    if (name === 'city' || name === 'state') cancelPostalLookup();
     setForm((current) => ({ ...current, [name]: type === 'checkbox' ? checked : value }));
   }
 
   function changeQuote(event) {
     const { name, value } = event.target;
-    if (name === 'zip_code') {
-      postalLookup.current?.abort();
-      postalLookup.current = null;
-      setCheckingPostal(false);
-      setPostalStatus('');
-    }
+    if (['zip_code', 'street', 'neighborhood'].includes(name)) cancelPostalLookup();
     setQuote((current) => ({ ...current, [name]: value }));
   }
 
@@ -74,11 +78,11 @@ export default function DirectProfileRequest({ installer, inviteToken, onClose }
     setCheckingPostal(true);
     setPostalStatus('');
     try {
-      const { data } = await api.get('/public/location/search', { params: { q: cep }, signal: controller.signal, timeout: 7000 });
+      const { data } = await api.get('/public/location/search', { params: { q: cep }, signal: controller.signal, timeout: ADDRESS_LOOKUP_TIMEOUT });
       if (controller.signal.aborted) return;
       if (!data?.city || data.zipCode?.replace(/\D/g, '') !== cep) throw new Error('postal_address_missing');
-      setQuote((current) => ({ ...current, street: current.street || data.street || '', neighborhood: current.neighborhood || data.neighborhood || '' }));
-      setForm((current) => ({ ...current, city: current.city || data.city, state: current.state || (STATES.includes(data.state) ? data.state : '') }));
+      setQuote((current) => ({ ...current, street: data.street || current.street, neighborhood: data.neighborhood || current.neighborhood }));
+      setForm((current) => ({ ...current, city: data.city, state: STATES.includes(data.state) ? data.state : '' }));
       setPostalStatus('Confira o endereço e preencha os campos que faltam.');
     } catch {
       if (!controller.signal.aborted) setPostalStatus('Não encontrei o CEP agora. Você pode preencher o endereço manualmente.');
@@ -98,6 +102,9 @@ export default function DirectProfileRequest({ installer, inviteToken, onClose }
   async function send(event) {
     event.preventDefault();
     if (pending.current || !form.privacy_consent || !verificationAvailable || !token) return;
+    if (checkingPostal) return;
+    const invalidAddress = validateManualAddress({ ...quote, city: form.city, state: form.state, zipCode: quote.zip_code, number: quote.house_number });
+    if (invalidAddress) { setError(invalidAddress); return; }
     pending.current = true;
     setSaving(true);
     setError('');
@@ -159,11 +166,11 @@ export default function DirectProfileRequest({ installer, inviteToken, onClose }
           </fieldset>
           <fieldset className="ig-direct-fields">
             <legend>2. Endereço da instalação</legend>
-            <label>CEP (opcional)<input autoComplete="postal-code" inputMode="numeric" maxLength={9} name="zip_code" onChange={changeQuote} placeholder="00000-000" value={quote.zip_code} /></label>
+            <label>CEP<input required autoComplete="postal-code" inputMode="numeric" maxLength={9} name="zip_code" onChange={changeQuote} placeholder="00000-000" value={quote.zip_code} /></label>
             <button className="ig-direct-secondary ig-direct-lookup" disabled={checkingPostal} onClick={() => void fillPostalAddress()} type="button">{checkingPostal ? 'Buscando…' : 'Buscar pelo CEP'}</button>
             {postalStatus ? <p className="ig-direct-message" role="status">{postalStatus}</p> : null}
             <label>Bairro<input autoComplete="address-level3" maxLength={120} name="neighborhood" onChange={changeQuote} required value={quote.neighborhood} /></label>
-            <label>Rua ou avenida<input autoComplete="address-line1" maxLength={160} minLength={2} name="street" onChange={changeQuote} required value={quote.street} /></label>
+            <label>Rua ou avenida<input autoComplete="address-line1" maxLength={160} minLength={3} name="street" onChange={changeQuote} required value={quote.street} /></label>
             <label>Número<input maxLength={30} name="house_number" onChange={changeQuote} placeholder="Ex.: 120 ou S/N" required value={quote.house_number} /></label>
             <label>Cidade da instalação<input maxLength={120} minLength={2} name="city" onChange={change} required value={form.city} /></label>
             <label><span id={`${titleId}-state`}>Estado</span><select aria-labelledby={`${titleId}-state`} name="state" onChange={change} required value={form.state}><option value="">Selecione a UF</option>{STATES.map((uf) => <option key={uf} value={uf}>{uf}</option>)}</select></label>
@@ -199,7 +206,7 @@ export default function DirectProfileRequest({ installer, inviteToken, onClose }
           </div> : null}
           {!verificationAvailable ? <p role="status">A verificação antirrobô não está disponível. Tente novamente mais tarde.</p> : null}
           {error ? <p className="ig-direct-error" role="alert">{error}</p> : null}
-          <button className="ig-profile-primary-action" disabled={saving || !form.privacy_consent || !verificationAvailable || !token} type="submit">{saving ? 'Enviando…' : 'Enviar pedido ao instalador'}</button>
+          <button className="ig-profile-primary-action" disabled={saving || checkingPostal || !form.privacy_consent || !verificationAvailable || !token} type="submit">{saving ? 'Enviando…' : 'Enviar pedido ao instalador'}</button>
         </form>
       )}
       </div>

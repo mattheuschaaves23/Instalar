@@ -42,6 +42,27 @@ html[data-site-theme='dark'] .ig-installer-profile {
     var(--ig-page);
 }
 
+.ig-request-access {
+  width: min(27rem, calc(100% - 2rem));
+  max-height: 90dvh;
+  margin: auto;
+  padding: 1.25rem;
+  border: 1px solid var(--ig-line);
+  border-radius: 1rem;
+  background: var(--ig-surface);
+  color: var(--ig-ink);
+}
+.ig-request-access::backdrop { background: rgb(0 0 0 / .55); }
+.ig-request-access form, .ig-request-access label { display: grid; gap: .85rem; min-width: 0; }
+.ig-request-access h2 { font-size: 1.2rem; margin: 0; }
+.ig-request-access p { font-size: .9rem; margin: 0; color: var(--ig-muted); }
+.ig-request-access p[role="alert"] { color: var(--ig-accent); }
+.ig-request-access input {
+  width: 100%; min-width: 0; padding: .65rem; font-size: 1rem;
+  color: inherit; background: var(--ig-surface-soft); border: 1px solid var(--ig-muted); border-radius: .5rem;
+}
+.ig-request-access form > div { display: flex; align-items: center; gap: .75rem; justify-content: flex-end; }
+
 .ig-profile-topbar,
 .ig-profile-shell { width: min(100%, 88rem); margin-inline: auto; }
 

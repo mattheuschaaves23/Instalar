@@ -70,6 +70,7 @@ export function getRouteModules(path) {
   const pathname = String(path || '').split(/[?#]/)[0].replace(/\/$/, '') || '/';
   if (panelRoutes[pathname]) return ['Layout', panelRoutes[pathname]];
   if (/^\/budgets\/[1-9]\d*\/(complete|edit)$/.test(pathname)) return ['Layout', 'BudgetForm'];
+  if (/^\/budgets\/opportunity\/[1-9]\d*$/.test(pathname)) return ['Layout', 'BudgetForm'];
   if (publicRoutes[pathname]) return [publicRoutes[pathname]];
   if (/^\/installers\/[^/]+$/.test(pathname)) return ['InstallerProfile'];
   return [];

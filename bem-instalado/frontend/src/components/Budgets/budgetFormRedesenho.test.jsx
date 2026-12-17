@@ -4,7 +4,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { MemoryRouter } from 'react-router';
+import { MemoryRouter, Routes, Route } from 'react-router';
 import toast from 'react-hot-toast';
 import BudgetForm from './BudgetForm';
 import api from '../../services/api';
@@ -25,7 +25,7 @@ beforeEach(() => {
     return { data: {} };
   });
 });
-afterEach(cleanup);
+afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
 const change = (name, value) => fireEvent.change(screen.getByLabelText(name, { exact: true }), { target: { value } });
 const click = (name) => fireEvent.click(screen.getByRole('button', { name, exact: true }));
@@ -43,6 +43,57 @@ const irParaCalculo = async () => {
 };
 
 describe('novo orçamento, redesenho 05/12', () => {
+  it('retoma a prévia da oportunidade no resumo com preço, quantidade e pagamento preservados', async () => {
+    api.get.mockResolvedValueOnce({ data: { request: {
+      id: 42, client_name: 'Cliente do pedido #42', rooms: ['Sala'], quote_preview: {
+        pricing_mode: 'roll', price_per_roll: 150, roll_area: 4.5,
+        payment_terms: [{ method: 'pix', discount_percent: 5 }],
+        environments: [{ name: 'Sala', height: 3, width: 4, area: 12 }],
+      },
+    } } });
+    const { container } = render(<MemoryRouter initialEntries={['/budgets/opportunity/42']}><Routes>
+      <Route path="/budgets/opportunity/:requestId" element={<BudgetForm />} />
+    </Routes></MemoryRouter>);
+    await screen.findByRole('button', { name: 'Continuar para salvar' });
+    expect(container.querySelector('.quote-footer-total').textContent).toMatch(/450,00/);
+    expect(container.textContent).toMatch(/Pix.*5%/);
+    expect(api.put).not.toHaveBeenCalled();
+  });
+  it.each(['mensagem', 'só salvar', 'falha ao abrir'])('salva a proposta na oportunidade: %s', async (mode) => {
+    const popup = { location: { replace: vi.fn() }, close: vi.fn() };
+    vi.spyOn(window, 'open').mockReturnValue(popup);
+    api.get.mockResolvedValueOnce({ data: { request: {
+      id: 42, client_name: 'Cliente do pedido #42', rooms: ['Sala'], city: 'Palhoça', state: 'SC',
+    } } });
+    const link = mode === 'falha ao abrir' ? 'https://example.test/' : 'https://wa.me/5548999999999?text=Perfil+e+orcamento';
+    api.put.mockResolvedValueOnce({ data: { link } });
+    render(<MemoryRouter initialEntries={['/budgets/opportunity/42']}><Routes>
+      <Route path="/budgets/opportunity/:requestId" element={<BudgetForm />} />
+      <Route path="/opportunities" element={<p>Pedido salvo</p>} />
+    </Routes></MemoryRouter>);
+    await screen.findByText('Orçamento da oportunidade');
+    click('Continuar para o cálculo');
+    fireEvent.click(screen.getByRole('button', { name: /^Por m²/ }));
+    change('Área total (m²)', '12.50');
+    fireEvent.change(screen.getByRole('spinbutton', { name: 'Preço por m²' }), { target: { value: '20' } });
+    click('Revisar orçamento');
+    click('Continuar para salvar');
+    expect(window.open).not.toHaveBeenCalled();
+    if (mode === 'só salvar') fireEvent.click(screen.getByLabelText('Abrir WhatsApp ao salvar'));
+    click(mode === 'só salvar' ? 'Salvar orçamento' : 'Salvar e abrir WhatsApp');
+    expect(await screen.findByText('Pedido salvo')).toBeTruthy();
+    expect(api.put).toHaveBeenCalledWith('/budgets/opportunity/42', expect.objectContaining({
+      pricing_mode: 'square_meter', price_per_square_meter: 20,
+      environments: [expect.objectContaining({ name: 'Sala', area_manual: 12.5 })],
+    }));
+    expect(api.post).not.toHaveBeenCalled();
+    if (mode === 'mensagem') expect(popup.location.replace).toHaveBeenCalledWith(link);
+    if (mode === 'só salvar') expect(window.open).not.toHaveBeenCalled();
+    if (mode === 'falha ao abrir') {
+      expect(popup.close).toHaveBeenCalledOnce();
+      expect(toast.error).toHaveBeenCalledWith(expect.stringMatching(/Orçamento salvo/));
+    }
+  });
   it('sem cliente escolhido o erro aparece escrito no bloco e junto do botão, sem aviso flutuante', async () => {
     const { container } = await abrir();
     click('Continuar para o cálculo');

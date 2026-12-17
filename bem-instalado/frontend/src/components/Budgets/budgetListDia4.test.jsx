@@ -199,18 +199,18 @@ describe('redesenho 05/12: a lista não pula e os filtros ficam recolhidos', () 
     expect(screen.getByRole('combobox', { name: 'Ordenar orçamentos' }).closest('.ol-ferramentas-botoes')).toBeTruthy();
   });
 
-  it('cada orçamento é um cartão com uma única ação visível; o resto fica em "Mais ações"', async () => {
+  it('exibe o WhatsApp ao lado da ação principal, exceto nos rascunhos', async () => {
     await open();
     const itens = table().getAllByRole('listitem');
     const acoes = (nome) => {
       const item = itens.find((li) => li.textContent.includes(nome));
       return [...item.querySelectorAll('.ol-item-acoes > :is(a, button)')].map((el) => el.textContent);
     };
-    expect(acoes('Cliente dezembro A')).toEqual(['Baixar PDF']);
-    expect(acoes('Cliente dezembro B')).toEqual(['Aprovar e agendar']);
+    expect(acoes('Cliente dezembro A')).toEqual(['Baixar PDF', 'WhatsApp']);
+    expect(acoes('Cliente dezembro B')).toEqual(['Aprovar e agendar', 'WhatsApp']);
     expect(acoes('Rascunho dezembro')).toEqual(['Completar orçamento']);
     // Rejeitado: a próxima etapa é editar; o item sai do menu para não aparecer duas vezes.
-    expect(acoes('Cliente novembro')).toEqual(['Editar orçamento']);
+    expect(acoes('Cliente novembro')).toEqual(['Editar orçamento', 'WhatsApp']);
     fireEvent.click(screen.getByRole('button', { name: 'Mais ações do orçamento #1990' }));
     expect(screen.getAllByRole('link', { name: 'Editar orçamento' })).toHaveLength(1);
   });

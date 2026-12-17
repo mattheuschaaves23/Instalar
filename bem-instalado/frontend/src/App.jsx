@@ -154,6 +154,7 @@ export default function App() {
               <Route element={<Budgets />} path="/budgets" />
               <Route element={<Products />} path="/products" />
               <Route element={<BudgetForm />} path="/budgets/new" />
+              <Route element={<BudgetForm />} path="/budgets/opportunity/:requestId" />
               <Route element={<BudgetForm />} path="/budgets/:budgetId/edit" />
               <Route element={<BudgetForm />} path="/budgets/:draftId/complete" />
               <Route element={<Agenda />} path="/agenda" />

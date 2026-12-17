@@ -15,6 +15,8 @@ router.use(hasSubscription);
 
 router.post('/', controller.createBudget);
 router.get('/', markPanelListOwner, controller.getBudgets);
+router.get('/opportunity/:requestId', controller.getOpportunityQuote);
+router.put('/opportunity/:requestId', controller.saveOpportunityQuote);
 router.get('/:id/draft', controller.getBudgetDraft);
 router.put('/:id/draft', controller.createBudget);
 router.get('/:id', controller.getBudget);
