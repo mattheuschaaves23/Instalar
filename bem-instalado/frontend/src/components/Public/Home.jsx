@@ -2,12 +2,15 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import toast from 'react-hot-toast';
 import api from '../../services/api';
+import conditionLabels from '../../../../shared/proposalConditions.json';
+import legalDocs from '../../../../shared/legalDocuments.json';
 import { useAuth } from '../../contexts/AuthContext';
 import { useNotifications } from '../../contexts/NotificationContext';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import {
   buildClientRequestTrackingHash,
   clearPublishedClientRequest,
+  remembersPublishedRequest,
   readClientRequestTrackingHash,
   readPublishedClientRequest,
   writePublishedClientRequest,
@@ -21,6 +24,8 @@ import './Home.css';
 import './RequestComposer.css';
 import PageMetadata from './PageMetadata';
 import { RequestDetails, RequestReview } from './RequestStages';
+import { prepareWalls } from '../../../../shared/requestWalls.mjs';
+import quoteLimits from '../../../../shared/directQuoteDetails.json';
 import RequestLocationMap from './RequestLocationMap';
 import ApprovedRequestIcon from './RequestIcon';
 import RequestManualAddress from './RequestManualAddress';
@@ -146,8 +151,7 @@ const INITIAL_SERVICE_REQUEST = {
   rooms: [],
   materialStatus: '',
   measurementStatus: '',
-  wallSize: '',
-  rollCount: '',
+  walls: [],
   urgency: '',
   contactPreference: '',
   zipCode: '',
@@ -462,7 +466,7 @@ function buildClientRequestSnapshot(request) {
   const regionState = String(request.state || '').trim().toUpperCase();
   const rooms = getRequestRooms(request);
   const measurementStatus = request.measurementStatus || 'unknown';
-  const measurementDetail = getMeasurementSummary(request);
+  const measured = measurementStatus === 'known' ? prepareWalls(request.walls, rooms, quoteLimits) : null;
 
   return {
     placeType: request.placeType,
@@ -481,9 +485,9 @@ function buildClientRequestSnapshot(request) {
     materialLabel: optionLabel(MATERIAL_STATUS_OPTIONS, request.materialStatus, 'Material não informado'),
     measurementStatus,
     measurementLabel: optionLabel(MEASUREMENT_OPTIONS, measurementStatus, 'Medidas a confirmar'),
-    measurementDetail,
-    wallSize: String(request.wallSize || '').trim(),
-    rollCount: String(request.rollCount || '').trim(),
+    wallError: measured?.error,
+    measurementDetail: measured?.lines?.join('\n') || (measurementStatus === 'visit'
+      ? 'Visita técnica solicitada' : 'Medidas a confirmar pelo profissional'),
     contactPreference: request.contactPreference,
     contactPreferenceLabel: optionLabel(CONTACT_PREFERENCE_OPTIONS, request.contactPreference, 'WhatsApp'),
     details: String(request.details || '').trim(),
@@ -492,21 +496,6 @@ function buildClientRequestSnapshot(request) {
   };
 }
 
-function getMeasurementSummary(request) {
-  const measurementStatus = request.measurementStatus || 'unknown';
-  const wallSize = String(request.wallSize || '').trim();
-  const rollCount = String(request.rollCount || '').trim();
-
-  if (measurementStatus === 'visit') {
-    return 'Visita técnica solicitada';
-  }
-
-  if (measurementStatus === 'known') {
-    return [wallSize, rollCount].filter(Boolean).join(' / ') || 'Medidas informadas depois';
-  }
-
-  return 'Medidas a confirmar pelo profissional';
-}
 
 function formatClientRequestDate(value) {
   if (!value) return '';
@@ -686,10 +675,16 @@ function getPlaceTypeOption(value) {
 }
 
 export default function Home() {
+  const { user } = useAuth();
+  const [reset, setReset] = useState(0);
+  return <ClientHome key={`${user?.id || 'guest'}:${reset}`} onForget={() => setReset((n) => n + 1)} />;
+}
+
+function ClientHome({ onForget }) {
   const confirm = useConfirm();
   const navigate = useNavigate();
   const location = useLocation();
-  const { logout, user } = useAuth();
+  const { logout, user, loading: loadingSession } = useAuth();
   const { notifications, refreshNotifications } = useNotifications();
   const isTrackingRoute = location.pathname === '/cliente/pedido';
   const isAccountRequestsRoute = location.pathname === '/cliente/pedidos';
@@ -719,6 +714,7 @@ export default function Home() {
   const [sortBy, setSortBy] = useState('rating');
   const [favorites, setFavorites] = useState({});
   const [requestStep, setRequestStep] = useState(0);
+  const [checkWalls, setCheckWalls] = useState(false);
   const [serviceRequest, setServiceRequest] = useState(() => requestFromQuery(location.search));
   // A pagina inicial manda o que o cliente digitou em "CEP ou cidade" (?onde=); a etapa do endereco ja abre preenchida.
   const [locationQuery, setLocationQuery] = useState(() => new URLSearchParams(location.search).get('onde')?.slice(0, 120) || '');
@@ -740,6 +736,7 @@ export default function Home() {
   const [requestContact, setRequestContact] = useState(INITIAL_REQUEST_CONTACT);
   const [publishingRequest, setPublishingRequest] = useState(false);
   const [publishedRequest, setPublishedRequest] = useState(null);
+  const [rememberRequest, setRememberRequest] = useState(false);
   const [showPublishForm, setShowPublishForm] = useState(false);
   const [turnstileToken, setTurnstileToken] = useState('');
   const [turnstileResetKey, setTurnstileResetKey] = useState(0);
@@ -1135,7 +1132,7 @@ export default function Home() {
         setPublishedRequest((current) => {
           if (current?.id !== request.id || !isCurrent()) return current;
           const nextRequest = { ...current, ...response.data.request };
-          if (nextRequest) writePublishedClientRequest(nextRequest);
+          if (!user && nextRequest) writePublishedClientRequest(nextRequest);
           return nextRequest;
         });
       }
@@ -1144,7 +1141,7 @@ export default function Home() {
     } finally {
       if (isCurrent()) setLoadingInterests(false);
     }
-  }, [publishedRequest]);
+  }, [publishedRequest, user]);
 
   const loadServiceProposal = useCallback(async (request = publishedRequest) => {
     if (!request?.id || !request?.client_access_token) {
@@ -1179,7 +1176,8 @@ export default function Home() {
     }
 
     resetTrackingDetails(request);
-    writePublishedClientRequest(request);
+    if (!user) writePublishedClientRequest(request);
+    setRememberRequest(!user && remembersPublishedRequest(request));
     setPublishedRequest(request);
     setHasGuidedRequest(true);
     setShowPublishForm(false);
@@ -1195,7 +1193,7 @@ export default function Home() {
 
     await Promise.all([loadRequestInterests(request), loadServiceProposal(request)]);
     return true;
-  }, [loadRequestInterests, loadServiceProposal, resetTrackingDetails]);
+  }, [loadRequestInterests, loadServiceProposal, resetTrackingDetails, user]);
 
   const handleTrackingLookup = async (event) => {
     event.preventDefault();
@@ -1222,13 +1220,14 @@ export default function Home() {
   };
 
   useEffect(() => {
-    if (localRequestRestoreRef.current || typeof window === 'undefined') {
+    if (loadingSession || localRequestRestoreRef.current || typeof window === 'undefined') {
       return;
     }
 
     localRequestRestoreRef.current = true;
     const requestFromHash = readClientRequestTrackingHash(window.location.hash);
-    const storedRequest = requestFromHash || readPublishedClientRequest();
+    const storedRequest = requestFromHash || (!user && readPublishedClientRequest());
+    if (storedRequest) setRememberRequest(remembersPublishedRequest(storedRequest));
 
     if (requestFromHash) {
       window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`);
@@ -1237,7 +1236,7 @@ export default function Home() {
     if (storedRequest) {
       restorePublishedRequest(storedRequest).catch(() => null);
     }
-  }, [restorePublishedRequest]);
+  }, [restorePublishedRequest, loadingSession, user]);
 
   useEffect(() => {
     if (accountRequestRestoreRef.current || user?.account_type !== 'client') {
@@ -1252,7 +1251,7 @@ export default function Home() {
         const requests = response.data?.requests || [];
         setAccountRequests(requests);
         const latestRequest = requests[0];
-        if (!readPublishedClientRequest() && latestRequest) return restorePublishedRequest(latestRequest);
+        if (!activeTrackingRef.current && latestRequest) return restorePublishedRequest(latestRequest);
         return null;
       })
       .catch(() => setAccountRequests([]))
@@ -1361,7 +1360,7 @@ export default function Home() {
       setAccountRequests((current) => current.map((item) => (item.id === request.id ? updatedRequest : item)));
       if (publishedRequest?.id === request.id) {
         setPublishedRequest(updatedRequest);
-        writePublishedClientRequest(updatedRequest);
+        if (!user) writePublishedClientRequest(updatedRequest);
       }
       toast.success(status === 'closed' ? 'Serviço concluído. Agora você pode avaliar o instalador.' : 'Pedido cancelado.');
       return true;
@@ -1419,7 +1418,7 @@ export default function Home() {
       if (response.data?.request) {
         setPublishedRequest((current) => {
           const nextRequest = { ...current, ...response.data.request };
-          writePublishedClientRequest(nextRequest);
+          if (!user) writePublishedClientRequest(nextRequest);
           return nextRequest;
         });
       }
@@ -1448,7 +1447,7 @@ export default function Home() {
     try {
       const response = await api.post(
         `/public/service-requests/${publishedRequest.id}/proposal/respond`,
-        { decision, message },
+        { decision, message, revision: serviceProposal.revision, terms_version: legalDocs.terms.version },
         { headers: { 'X-Client-Request-Token': publishedRequest.client_access_token } }
       );
       if (activeTrackingRef.current !== tracking) return;
@@ -1460,7 +1459,7 @@ export default function Home() {
       setServiceProposal(response.data?.proposal || serviceProposal);
       const nextRequest = { ...publishedRequest, status: response.data?.request_status || publishedRequest.status };
       setPublishedRequest(nextRequest);
-      writePublishedClientRequest(nextRequest);
+      if (!user) writePublishedClientRequest(nextRequest);
       setAccountRequests((current) => current.map((item) => item.id === nextRequest.id
         ? { ...item, status: nextRequest.status, proposal_status: response.data?.proposal?.status } : item));
       toast.success(decision === 'accept' ? 'Proposta aceita. Seu horário está confirmado.' : decision === 'request_changes' ? 'Pedido de ajuste enviado.' : 'Proposta recusada.');
@@ -1515,6 +1514,12 @@ export default function Home() {
       return;
     }
 
+    if (requestSnapshot.wallError) {
+      editGuidedRequest(1);
+      toast.error(requestSnapshot.wallError);
+      return;
+    }
+
     if (!confirmedLocationQuery || manualLocation || validateManualAddress(manualAddress)) {
       editGuidedRequest(2);
       toast.error('Complete o endereço da instalação.');
@@ -1559,8 +1564,7 @@ export default function Home() {
         measurement_status: requestSnapshot.measurementStatus,
         measurement_label: requestSnapshot.measurementLabel,
         measurement_detail: requestSnapshot.measurementDetail,
-        wall_size: requestSnapshot.wallSize,
-        roll_count: requestSnapshot.rollCount,
+        wall_measurements: serviceRequest.measurementStatus === 'known' ? serviceRequest.walls : undefined,
         urgency: requestSnapshot.urgency,
         urgency_label: requestSnapshot.urgencyLabel,
         contact_preference: requestSnapshot.contactPreference,
@@ -1589,7 +1593,7 @@ export default function Home() {
       resetTrackingDetails(nextRequest);
       setPublishedRequest(nextRequest);
       if (nextRequest) {
-        writePublishedClientRequest(nextRequest);
+        if (!user) writePublishedClientRequest(nextRequest);
         previousInterestCountRef.current = 0;
         loadRequestInterests(nextRequest);
       }
@@ -1605,24 +1609,30 @@ export default function Home() {
   };
 
   const updateMeasurementStatus = (value) => {
+    setCheckWalls(false);
     setServiceRequest((current) => ({
       ...current,
       measurementStatus: value,
-      ...(value === 'known' ? {} : { wallSize: '', rollCount: '' }),
+      walls: value !== 'known' ? [] : current.measurementStatus === 'known'
+        ? current.walls : getRequestRooms(current).map((room) => ({ room })),
     }));
   };
 
   const toggleRequestRoom = (room) => {
     setServiceRequest((current) => {
       const currentRooms = getRequestRooms(current);
-      const nextRooms = currentRooms.includes(room)
-        ? currentRooms.filter((item) => item !== room)
-        : [...currentRooms, room];
+      const removing = currentRooms.includes(room);
+      if (!removing && current.measurementStatus === 'known' && current.walls.length >= quoteLimits.maxEnvironments) {
+        return current;
+      }
+      const nextRooms = removing ? currentRooms.filter((item) => item !== room) : [...currentRooms, room];
 
       return {
         ...current,
         room: nextRooms.join(', '),
         rooms: nextRooms,
+        walls: current.measurementStatus !== 'known' ? [] : removing
+          ? current.walls.filter((wall) => wall.room !== room) : [...current.walls, { room }],
       };
     });
   };
@@ -1728,6 +1738,11 @@ export default function Home() {
 
     if (requestStep === 1 && !serviceRequest.measurementStatus) {
       toast.error('Escolha se já sabe as medidas ou se prefere visita técnica.');
+      return false;
+    }
+
+    if (requestStep === 1 && requestSnapshot.wallError) {
+      setCheckWalls(true);
       return false;
     }
 
@@ -1967,9 +1982,9 @@ export default function Home() {
       return;
     }
 
-    if (selectedRooms.length === 0 || !serviceRequest.materialStatus || !serviceRequest.measurementStatus) {
+    if (!selectedRooms.length || !serviceRequest.materialStatus || !serviceRequest.measurementStatus || requestSnapshot.wallError) {
       setRequestStep(1);
-      toast.error('Complete os detalhes do serviço antes de continuar.');
+      toast.error(requestSnapshot.wallError || 'Complete os detalhes do serviço antes de continuar.');
       return;
     }
 
@@ -2310,7 +2325,8 @@ export default function Home() {
               <RequestDetails request={serviceRequest} rooms={selectedRooms} roomOptions={ROOM_OPTIONS}
                 materialOptions={MATERIAL_STATUS_OPTIONS} measurementOptions={MEASUREMENT_OPTIONS}
                 onToggleRoom={toggleRequestRoom} onChange={updateServiceRequest}
-                onMeasurementChange={updateMeasurementStatus} Icon={RequestIcon}>
+                onMeasurementChange={updateMeasurementStatus} Icon={RequestIcon}
+                wallError={checkWalls ? requestSnapshot.wallError : ''}>
                 <details className="client-app-optional-details">
                   <summary>
                     <RequestIcon name="plus" />
@@ -2864,6 +2880,14 @@ export default function Home() {
             <div className="client-app-opportunity-copy">
               <p className="client-app-kicker">{publishedRequest?.is_direct ? 'Pedido direto' : publishedRequest ? 'Pedido publicado' : 'Último passo'}</p>
               <h3>{requestProgress?.label || 'Publique para os instaladores da região'}</h3>
+              {!publishedRequest && (
+                <p className="mb-2 text-sm">
+                  <strong>{!loading && filteredInstallers.length === 0
+                    ? 'Não há profissional público confirmado para esta busca. '
+                    : 'O atendimento depende da disponibilidade na sua região. '}</strong>
+                  Publicar não garante resposta nem reserva um horário. Acompanhe o pedido pelo link que será gerado.
+                </p>
+              )}
               <span>
                 {requestProgress?.hint || 'Você decide se aceita mensagens de instaladores pelo WhatsApp. Seu endereço completo fica reservado para quem você escolher.'}
               </span>
@@ -2872,6 +2896,26 @@ export default function Home() {
             {publishedRequest ? (
               <div className="client-app-opportunity-success">
                 <strong>{publishedRequest.is_direct ? `Pedido direto #${publishedRequest.id}` : `Pedido #${publishedRequest.id}`}</strong>
+                {!user && (
+                  <>
+                    <label className="client-app-remember-request">
+                      <input type="checkbox" checked={rememberRequest} onChange={(event) => {
+                        const remember = event.target.checked;
+                        const saved = writePublishedClientRequest(publishedRequest, remember);
+                        setRememberRequest(saved && remember);
+                        if (!saved) toast.error('Não foi possível guardar o pedido. Copie o link para acompanhar.');
+                      }} />
+                      Lembrar neste aparelho por até 45 dias
+                    </label>
+                    <span>{rememberRequest
+                      ? 'Quem usar este navegador poderá acessar seu pedido.'
+                      : 'O acesso fica nesta aba. Copie o link privado antes de sair.'}</span>
+                    <button className="client-app-ghost-button" type="button" onClick={() => {
+                      clearTrackedRequest();
+                      onForget();
+                    }}>Esquecer neste aparelho</button>
+                  </>
+                )}
                 {!publishedRequest.is_direct && publishedRequest.status === 'open' && !user ? (
                   <span>Guarde o link privado para escolher o instalador em outro navegador sem fazer login. Não compartilhe esse link.</span>
                 ) : null}
@@ -2981,9 +3025,12 @@ export default function Home() {
                     <span><b>Horário sugerido:</b> {new Date(serviceProposal.scheduled_start).toLocaleString('pt-BR')} até {new Date(serviceProposal.scheduled_end).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</span>
                     <span><b>Incluso:</b> {serviceProposal.scope}</span>
                     {serviceProposal.materials ? <span><b>Materiais:</b> {serviceProposal.materials}</span> : null}
+                    {Object.entries(conditionLabels).map(([key, label]) => serviceProposal.conditions?.[key] &&
+                      <span key={key} className="break-words"><b>{label}:</b> {serviceProposal.conditions[key]}</span>)}
                     {serviceProposal.notes ? <span><b>Observações:</b> {serviceProposal.notes}</span> : null}
                     {serviceProposal.status === 'sent' && publishedRequest.status === 'proposal_sent' && !proposalLoadFailed && !selectedInterest.interaction_blocked ? (
                       <div className="mt-2 flex flex-wrap gap-2">
+                        <p className="w-full">Ao aceitar, você concorda com a proposta acima e com os <Link className="underline" target="_blank" rel="noopener noreferrer" to="/termos">Termos de Uso</Link>.</p>
                         <button className="gold-button" disabled={respondingProposal} onClick={() => respondToServiceProposal('accept')} type="button">Aceitar e agendar</button>
                         <button className="client-app-ghost-button" disabled={respondingProposal} onClick={() => respondToServiceProposal('request_changes')} type="button">Pedir ajuste</button>
                         <button className="client-app-opportunity-cancel" disabled={respondingProposal} onClick={() => respondToServiceProposal('reject')} type="button">Recusar</button>

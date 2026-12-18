@@ -3,9 +3,36 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { readFileSync } from 'node:fs';
 import { RequestDetails, RequestReview, formatReviewMeasurements } from './RequestStages';
 import RequestLocationMap, { getLocationMapUrls } from './RequestLocationMap';
+import { prepareWalls } from '../../../../shared/requestWalls.mjs';
+import limits from '../../../../shared/directQuoteDetails.json';
+
+describe('medidas separadas por ambiente e parede', () => {
+  const wall = { room: 'Sala', width: '3,20', height: '2.6' };
+  it('não soma medidas ou rolos de paredes diferentes', () => {
+    const result = prepareWalls([wall, { room: 'Quarto', rolls: '1' },
+      { ...wall, width: '1', rolls: '2' }], ['Sala', 'Quarto'], limits);
+    expect(result.environments).toEqual([
+      { name: 'Sala · Parede 1', width: 3.2, height: 2.6, rolls: null },
+      { name: 'Sala · Parede 2', width: 1, height: 2.6, rolls: 2 },
+      { name: 'Quarto', width: null, height: null, rolls: 1 },
+    ]);
+    expect(result.lines[2]).toBe('Quarto: 1 rolo');
+  });
+
+  it.each([{ width: '' }, { height: '' }, { width: '3x2' }, { width: '-1' }, { height: 101 },
+    { width: '1.234' }, { rolls: 0 }, { rolls: 1.5 }, { room: 'Cozinha' }, { height: true }])(
+    'impede medidas inválidas: %j', (override) => {
+      expect(prepareWalls([{ ...wall, ...override }], ['Sala'], limits).error).toBeTruthy();
+    });
+  it('rejeita parede de ambiente ausente e excesso de itens', () => {
+    expect(prepareWalls([wall], ['Sala', 'Quarto'], limits).error).toBeTruthy();
+    expect(prepareWalls(Array(limits.maxEnvironments + 1).fill(wall), ['Sala'], limits).error).toBeTruthy();
+  });
+});
 
 const Icon = ({ name }) => <svg data-icon={name} />;
 const request = { service: 'textured', materialStatus: 'bought', measurementStatus: 'known',
+  walls: [{ room: 'Sala', width: '3', height: '2,6', rolls: '4' }, { room: 'Quarto' }],
   wallSize: '3 m x 2,6 m', rollCount: '4', urgency: 'days', contactPreference: 'whatsapp' };
 const snapshot = { ...request, serviceLabel: 'Texturizado', placeLabel: 'Casa ou apartamento', room: 'Sala, Quarto',
   materialLabel: 'Já comprei o papel', measurementDetail: '3 m x 2,6 m / 4',
@@ -40,7 +67,11 @@ describe('etapas compactas do pedido', () => {
     expect(markup).toContain('Medidas da instalação');
   });
   it('mostra os campos editáveis preenchidos somente quando há medidas', () => {
-    expect(detailsMarkup()).toContain('value="3 m x 2,6 m"');
+    expect(detailsMarkup()).not.toContain('Medida aproximada');
+    expect(detailsMarkup()).toContain('Largura (m)');
+    expect(detailsMarkup()).toContain('Altura (m)');
+    expect(detailsMarkup()).toContain('value="3"');
+    expect(detailsMarkup()).toContain('value="2,6"');
     expect(detailsMarkup()).toContain('value="4"');
     expect(detailsMarkup({ measurementStatus: 'unknown' })).not.toContain('<input');
     expect(detailsMarkup({ measurementStatus: 'visit' })).not.toContain('<input');
@@ -104,7 +135,7 @@ describe('mapa do endereço selecionado', () => {
   });
   it('permite o mapa na política de segurança de produção sem liberar qualquer iframe', () => {
     const vercel = JSON.parse(readFileSync(new URL('../../../../../vercel.json', import.meta.url), 'utf8'));
-    const policy = vercel.headers[0].headers.find((header) => header.key === 'Content-Security-Policy').value;
+    const policy = vercel.headers.find(rule => rule.source === '/(.*)').headers.find((header) => header.key === 'Content-Security-Policy').value;
     const frames = policy.split(';').find((directive) => directive.trim().startsWith('frame-src'));
     expect(frames).toContain('https://www.openstreetmap.org');
     expect(frames).not.toContain('*');

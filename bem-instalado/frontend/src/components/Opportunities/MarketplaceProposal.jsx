@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import toast from 'react-hot-toast';
 import api from '../../services/api';
+import conditionLabels from '../../../../shared/proposalConditions.json';
 
 function localDateTime(value) {
   if (value) {
@@ -27,7 +28,7 @@ export default function MarketplaceProposal({ requestId, requestStatus, proposal
   const [proposal, setProposal] = useState(null);
   const [form, setForm] = useState(() => {
     const start = localDateTime();
-    return { amount: '', scope: '', materials: '', notes: '', scheduled_start: start, scheduled_end: addHours(start, 2) };
+    return { amount: '', scope: '', materials: '', conditions: {}, notes: '', scheduled_start: start, scheduled_end: addHours(start, 2) };
   });
 
   const load = async () => {
@@ -41,6 +42,7 @@ export default function MarketplaceProposal({ requestId, requestStatus, proposal
           amount: String(nextProposal.amount ?? ''),
           scope: nextProposal.scope || '',
           materials: nextProposal.materials || '',
+          conditions: nextProposal.conditions || {},
           notes: nextProposal.notes || '',
           scheduled_start: localDateTime(nextProposal.scheduled_start),
           scheduled_end: localDateTime(nextProposal.scheduled_end),
@@ -133,16 +135,37 @@ export default function MarketplaceProposal({ requestId, requestStatus, proposal
       ) : editable ? (
         <form className="grid gap-3" onSubmit={save}>
           <label><span className="field-label">Valor total (R$)</span><input className="field-input" inputMode="decimal" min="0" name="amount" onChange={(event) => setForm((current) => ({ ...current, amount: event.target.value }))} required step="0.01" value={form.amount} /></label>
-          <label><span className="field-label">O que está incluso</span><textarea className="field-input min-h-20" name="scope" onChange={(event) => setForm((current) => ({ ...current, scope: event.target.value }))} required value={form.scope} /></label>
-          <label><span className="field-label">Materiais (opcional)</span><input className="field-input" name="materials" onChange={(event) => setForm((current) => ({ ...current, materials: event.target.value }))} value={form.materials} /></label>
+          <label><span className="field-label">O que está incluso</span><textarea className="field-input min-h-20" name="scope" maxLength={3000} onChange={(event) => setForm((current) => ({ ...current, scope: event.target.value }))} required value={form.scope} /></label>
+          <label><span className="field-label">Materiais e quem fornece</span><input className="field-input" name="materials" required maxLength={2000} onChange={(event) => setForm((current) => ({ ...current, materials: event.target.value }))} value={form.materials} /></label>
           <div className="grid gap-3 sm:grid-cols-2">
             <label><span className="field-label">Início</span><input className="field-input" name="scheduled_start" onChange={(event) => setForm((current) => ({ ...current, scheduled_start: event.target.value }))} required type="datetime-local" value={form.scheduled_start} /></label>
             <label><span className="field-label">Fim</span><input className="field-input" name="scheduled_end" onChange={(event) => setForm((current) => ({ ...current, scheduled_end: event.target.value }))} required type="datetime-local" value={form.scheduled_end} /></label>
           </div>
-          <label><span className="field-label">Observações (opcional)</span><textarea className="field-input min-h-16" name="notes" onChange={(event) => setForm((current) => ({ ...current, notes: event.target.value }))} value={form.notes} /></label>
+          <fieldset className="grid min-w-0 gap-3 sm:grid-cols-2">
+            <legend className="mb-2 font-semibold">Condições do serviço</legend>
+            {Object.entries(conditionLabels).map(([key, label]) => (
+              <label key={key} className="min-w-0">
+                <span className="field-label">{label}</span>
+                <input className="field-input" name={key} maxLength={350} required value={form.conditions[key] || ''}
+                  onChange={({ target: { value } }) => setForm(current => ({
+                    ...current, conditions: { ...current.conditions, [key]: value },
+                  }))} />
+              </label>
+            ))}
+          </fieldset>
+          <label><span className="field-label">Observações (opcional)</span><textarea className="field-input min-h-16" name="notes" maxLength={2000} onChange={(event) => setForm((current) => ({ ...current, notes: event.target.value }))} value={form.notes} /></label>
           <button className="gold-button" disabled={loading} type="submit">{loading ? 'Enviando...' : proposal?.status === 'change_requested' ? 'Enviar proposta ajustada' : 'Enviar proposta'}</button>
         </form>
       ) : <p className="text-sm text-[var(--muted)]">Esta proposta está {proposal?.status === 'rejected' ? 'recusada' : 'aguardando a resposta do cliente'}.</p>}
+      {!editable && proposal && (
+        <div className="mt-2 space-y-1 break-words text-sm">
+          {accepted && !terminal && <p>{proposal.scope}</p>}
+          {proposal.materials && <p><strong>Materiais:</strong> {proposal.materials}</p>}
+          {Object.entries(conditionLabels).map(([key, label]) => proposal.conditions?.[key] &&
+            <p key={key}><strong>{label}:</strong> {proposal.conditions[key]}</p>)}
+          {proposal.notes && <p>{proposal.notes}</p>}
+        </div>
+      )}
     </section>
   );
 }

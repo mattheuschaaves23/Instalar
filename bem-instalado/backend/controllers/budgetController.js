@@ -287,6 +287,7 @@ async function findOpportunityQuote(db, req, lock = false) {
   const result = await db.query(
     `SELECT sr.id, sr.service_label, sr.place_label, sr.neighborhood, sr.city, sr.state, sr.rooms,
             sr.material_label, sr.measurement_detail, sr.wall_size, sr.roll_count, sr.details,
+            sr.direct_quote_details->'environments' AS request_environments,
             sr.status, sr.expires_at, sr.client_phone, sr.whatsapp_contact_consent_at,
             i.id AS interest_id, i.quote_preview, u.name, u.business_name,
             u.city AS installer_city, u.state AS installer_state
@@ -306,30 +307,35 @@ async function findOpportunityQuote(db, req, lock = false) {
 
 const real = (value) => Number(value).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }).replace(/\u00a0/g, ' ');
 
-async function quoteMessage(budget) {
+async function quoteMessage(budget, service = '') {
   const { installmentInfo, installmentAmountLabel, installmentConditionsLabel } = await import('../../shared/installmentTerms.mjs');
   const installment = installmentInfo(budget);
   const upfront = formatUpfrontPaymentTerms(budget.payment_terms);
   const items = budget.product_items?.length
-    ? budget.product_items.map((product) => `${product.quantity} × ${product.name} — ${real(product.unit_price * product.quantity)}`)
-    : (budget.environments || []).map((room) => `${room.name} — ${real(room.total)}`);
-  const measure = budget.pricing_mode === 'square_meter' && Number(budget.total_area) > 0
-    ? `${Number(budget.total_area).toLocaleString('pt-BR')} m²`
-    : Number(budget.total_rolls) > 0 ? `${budget.total_rolls} rolo(s)` : '';
+    ? budget.product_items.map((product) => `• ${product.quantity} × ${product.name} — ${real(product.unit_price * product.quantity)}`)
+    : (budget.environments || []).map((room) => {
+      const rolls = Number(room.rolls_manual ?? room.rolls_auto);
+      const measure = budget.pricing_mode === 'square_meter' && Number(room.area) > 0
+        ? `${Number(room.area).toLocaleString('pt-BR')} m²`
+        : rolls > 0 ? `${rolls} ${rolls === 1 ? 'rolo' : 'rolos'}` : '';
+      return `• ${room.name}${measure ? ' · ' + measure : ''} — ${real(room.total)}`;
+    });
+  const heading = budget.id ? `Orçamento #${budget.id}` : `Orçamento · ${service || 'Instalação de papel de parede'}`;
   return [
-    `*Orçamento${budget.id ? ' #' + budget.id : ''}*`,
-    ...items, measure && `Instalação: ${measure}`,
-    Number(budget.removal_cost) > 0 && `Remoção incluída: ${real(budget.removal_cost)}`,
-    `*Total: ${real(budget.total_amount)}*`,
-    upfront && `À vista: ${upfront}.`,
-    installment.enabled && `Parcelamento disponível: até ${installmentAmountLabel(installment)}. ${installmentConditionsLabel(installment)}`,
-  ].filter(Boolean).join('\n');
+    [`*${heading}*`, ...items].join('\n'),
+    [
+      `*Total: ${real(budget.total_amount)}*`,
+      Number(budget.removal_cost) > 0 && `Remoção já incluída no total: ${real(budget.removal_cost)}`,
+      upfront && `À vista: ${upfront}`,
+      installment.enabled && `Cartão: até ${installmentAmountLabel(installment)}. ${installmentConditionsLabel(installment)}`,
+    ].filter(Boolean).join('\n'),
+  ].join('\n\n');
 }
 
 async function opportunityQuoteLink(req, row, quote) {
   return buildInterestWhatsAppLink(req, {
     id: req.userId, name: row.name, business_name: row.business_name, city: row.installer_city, state: row.installer_state,
-  }, row, await quoteMessage(quote));
+  }, row, await quoteMessage(quote, row.service_label));
 }
 
 exports.getOpportunityQuote = async (req, res) => {
@@ -343,6 +349,8 @@ exports.getOpportunityQuote = async (req, res) => {
     return res.set('Cache-Control', 'private, no-store').json({ request: {
       id, client_name: `Cliente do pedido #${id}`, service_label, place_label, neighborhood, city, state, rooms,
       material_label, measurement_detail, wall_size, roll_count, details, quote_preview,
+      // Antes da escolha, compartilhe só as paredes, nunca o endereço privado do pedido.
+      ...(row.request_environments && { direct_quote_details: { environments: row.request_environments } }),
     } });
   } catch {
     return res.status(500).json({ error: 'Não foi possível abrir o orçamento deste pedido.' });
@@ -722,7 +730,7 @@ async function writeBudget(req, res, editing = false, preview = false) {
         payment_terms: upfrontPaymentTerms,
         environments: computedEnvironments.map((room) => ({
           name: room.name, height: room.height, width: room.width, area: room.area,
-          rolls_manual: room.rollsManual, removal_included: room.removalIncluded, total: room.total,
+          rolls_auto: room.rollsAuto, rolls_manual: room.rollsManual, removal_included: room.removalIncluded, total: room.total,
         })),
       };
       const link = await opportunityQuoteLink(req, opportunity, quote);
@@ -1321,7 +1329,8 @@ exports.sendWhatsApp = async (req, res) => {
     const budgetResult = await pool.query(
       `
         SELECT b.*, c.name AS client_name, c.phone, c.whatsapp,
-               (SELECT json_agg(json_build_object('name', e.name, 'total', e.total) ORDER BY e.id)
+               (SELECT json_agg(json_build_object('name', e.name, 'total', e.total, 'area', e.area,
+                  'rolls_auto', e.rolls_auto, 'rolls_manual', e.rolls_manual) ORDER BY e.id)
                   FROM environments e WHERE e.budget_id = b.id) AS environments
         FROM budgets b
         LEFT JOIN clients c ON c.id = b.client_id AND c.user_id = b.user_id

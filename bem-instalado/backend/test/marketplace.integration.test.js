@@ -61,6 +61,14 @@ test('cadastro, pagamento, proposta, contratação e conclusão com SMTP simulad
   let secondInstallerId = null;
   let clientId = null;
   try {
+    const docs = require('../../shared/legalDocuments.json');
+    const acceptance = { terms: docs.terms.version, privacy: docs.privacy.version };
+    const missingTerms = await requestJson(baseUrl, '/api/auth/register', {
+      method: 'POST', body: JSON.stringify({
+        name: 'Instalador Teste', email, password: 'TesteSeguro123!', phone: '48999999999', business_name: 'Teste Papel',
+      }),
+    });
+    assert.equal(missingTerms.body.code, 'ACCOUNT_TERMS_REQUIRED', JSON.stringify(missingTerms.body));
     const registration = await requestJson(baseUrl, '/api/auth/register', {
       method: 'POST',
       body: JSON.stringify({
@@ -70,6 +78,7 @@ test('cadastro, pagamento, proposta, contratação e conclusão com SMTP simulad
         phone: '48999999999',
         business_name: 'Teste Papel',
         platform: 'android',
+        legal_acceptance: acceptance,
       }),
     });
     assert.equal(registration.response.status, 201, JSON.stringify(registration.body));
@@ -84,6 +93,10 @@ test('cadastro, pagamento, proposta, contratação e conclusão com SMTP simulad
     assert.equal(verified.response.status, 200, JSON.stringify(verified.body));
     const registerAudit = await pool.query("SELECT action FROM audit_logs WHERE actor_user_id = $1 AND action IN ('auth.register_success', 'auth.email_verified')", [installerId]);
     assert.equal(registerAudit.rowCount, 2);
+    const termsAudit = await pool.query("SELECT metadata FROM audit_logs WHERE actor_user_id = $1 AND action = 'auth.terms_accepted'", [installerId]);
+    assert.deepEqual(termsAudit.rows.map(row => row.metadata), [
+      { ...acceptance, accountType: 'installer', source: 'password_registration' },
+    ]);
     const installerProfile = await requestJson(baseUrl, '/api/users/profile', { headers: authHeaders });
     assert.equal(installerProfile.response.status, 200, JSON.stringify(installerProfile.body));
     assert.ok(Array.isArray(installerProfile.body.installation_gallery));
@@ -195,6 +208,16 @@ test('cadastro, pagamento, proposta, contratação e conclusão com SMTP simulad
       [null, secondInstallerId]
     );
 
+    const walls = [
+      { room: 'Sala', width: '3,20', height: '2.60', rolls: '2' },
+      { room: 'Sala', width: 1, height: 2.6 },
+      { room: 'Quarto', width: 2, height: 2.8 },
+    ];
+    const environments = [
+      { name: 'Sala · Parede 1', width: 3.2, height: 2.6, rolls: 2 },
+      { name: 'Sala · Parede 2', width: 1, height: 2.6, rolls: null },
+      { name: 'Quarto', width: 2, height: 2.8, rolls: null },
+    ];
     const order = await requestJson(baseUrl, '/api/public/service-requests', {
       method: 'POST',
       body: JSON.stringify({
@@ -205,7 +228,7 @@ test('cadastro, pagamento, proposta, contratação e conclusão com SMTP simulad
         service: 'wallpaper',
         service_label: 'Instalação de papel de parede',
         rooms: ['Sala', 'Quarto'],
-        measurement_detail: 'Medidas aproximadas',
+        measurement_status: 'known', wall_measurements: walls,
         city: 'Palhoça',
         state: 'SC',
         latitude: -27.6450,
@@ -266,6 +289,9 @@ test('cadastro, pagamento, proposta, contratação e conclusão com SMTP simulad
     const myInterests = await requestJson(baseUrl, '/api/opportunities?status=interested', { headers: authHeaders });
     assert.equal(myInterests.body.opportunities.find((item) => item.id === serviceRequest.id)?.interest_whatsapp_url, chat.href);
     const quotePath = `/api/budgets/opportunity/${serviceRequest.id}`;
+    const firstQuote = await requestJson(baseUrl, quotePath, { headers: authHeaders });
+    assert.deepEqual(firstQuote.body.request.direct_quote_details, { environments });
+    assert.ok(!JSON.stringify(firstQuote.body).includes(location.street));
     const preview = { price_per_roll: 150, environments: [{ name: 'Sala', height: 3, width: 4 }], total_amount: 1,
       upfront_payment_terms: [{ method: 'pix', discount_percent: 5 }] };
     const savePreview = (headers) => requestJson(baseUrl, quotePath, { method: 'PUT', headers, body: JSON.stringify(preview) });
@@ -276,7 +302,9 @@ test('cadastro, pagamento, proposta, contratação e conclusão com SMTP simulad
     assert.equal(prepared.pathname, chat.pathname);
     const message = prepared.searchParams.get('text');
     assert.ok(message.includes(`/installers/${installerId}?pedido=${serviceRequest.id}`));
-    assert.match(message, /Sala.*450,00/);
+    assert.match(message, /• Sala · 3 rolos — R\$ 450,00/);
+    assert.doesNotMatch(message, /rolo\(s\)|Tenho interesse|Veja meu perfil:/);
+    assert.match(message, /Escolher este instalador/);
     assert.match(message, /Total: R\$ 450,00/);
     assert.match(message, /Pix.*5%/i);
     assert.ok(!message.includes(serviceRequest.client_access_token));
@@ -414,7 +442,8 @@ test('cadastro, pagamento, proposta, contratação e conclusão com SMTP simulad
     assert.equal(draftDetails.response.status, 200, JSON.stringify(draftDetails.body));
     assert.equal(draftDetails.response.headers.get('cache-control'), 'private, no-store');
     assert.deepEqual(draftDetails.body.request.rooms, ['Sala', 'Quarto']);
-    assert.equal(draftDetails.body.request.measurement_detail, 'Medidas aproximadas');
+    assert.match(draftDetails.body.request.measurement_detail, /Sala · Parede 1: 3,2 m × 2,6 m · 2 rolos/);
+    assert.deepEqual(draftDetails.body.request.direct_quote_details.environments, environments);
     assert.equal(draftDetails.body.request.client_access_token, undefined);
     assert.equal(draftDetails.body.request.quote_preview.total_amount, 450);
     assert.equal(draftDetails.body.request.direct_quote_details.street, location.street);
@@ -570,17 +599,33 @@ test('cadastro, pagamento, proposta, contratação e conclusão com SMTP simulad
     const responsePath = `/api/public/service-requests/${serviceRequest.id}/proposal/respond`;
     const proposed = {
       amount: 400, scope: 'Instalação fictícia',
+      materials: 'Fornecidos pelo cliente',
+      conditions: { payment: 'Pix', warranty: 'Um ano', cancellation: 'Reembolso integral',
+        visit: 'Sem custo', rescheduling: 'Avisar um dia antes' },
       scheduled_start: new Date(Date.now() + 20 * 86400000).toISOString(),
       scheduled_end: new Date(Date.now() + 20 * 86400000 + 3600000).toISOString(),
     };
-    const sendProposal = () => requestJson(baseUrl, proposalPath, { method: 'POST', headers: authHeaders, body: JSON.stringify(proposed) });
-    const respond = (decision, message = '') => requestJson(baseUrl, responsePath, { method: 'POST', headers: clientHeaders, body: JSON.stringify({ decision, message }) });
+    let revision;
+    const sendProposal = async () => {
+      const result = await requestJson(baseUrl, proposalPath, { method: 'POST', headers: authHeaders, body: JSON.stringify(proposed) });
+      if (result.response.ok) revision = result.body.proposal.revision;
+      return result;
+    };
+    const respond = (decision, message = '', seen = revision) => requestJson(baseUrl, responsePath, { method: 'POST', headers: clientHeaders,
+      body: JSON.stringify({ decision, message, revision: seen, terms_version: require('../../shared/legalDocuments.json').terms.version }) });
+    const invalidProposal = overrides => requestJson(baseUrl, proposalPath, {
+      method: 'POST', headers: authHeaders, body: JSON.stringify({ ...proposed, ...overrides }),
+    });
+    assert.equal((await invalidProposal({ conditions: {} })).body.code, 'PROPOSAL_CONDITIONS_REQUIRED');
+    assert.equal((await invalidProposal({ amount: '' })).response.status, 400);
     const sent = await sendProposal();
     assert.equal(sent.response.status, 201, JSON.stringify(sent.body));
     const unauthorizedProposal = await requestJson(baseUrl, proposalPath, { method: 'POST', headers: secondInstallerHeaders, body: JSON.stringify(proposed) });
     assert.equal(unauthorizedProposal.response.status, 404);
     const readProposal = await requestJson(baseUrl, `/api/public/service-requests/${serviceRequest.id}/proposal`, { headers: clientHeaders });
     assert.equal(readProposal.body.proposal.amount, 400);
+    assert.deepEqual(readProposal.body.proposal.conditions, proposed.conditions);
+    assert.equal((await respond('accept', '', 0)).body.code, 'PROPOSAL_CHANGED');
     assert.equal((await moderationCall('/blocks', clientHeaders, 'PUT', { targetType: 'profile', targetId: installerId })).response.status, 200);
     const blockedProposal = await sendProposal();
     assert.equal(blockedProposal.response.status, 409);
@@ -616,6 +661,9 @@ test('cadastro, pagamento, proposta, contratação e conclusão com SMTP simulad
     const accepted = await respond('accept');
     assert.equal(accepted.response.status, 200, JSON.stringify(accepted.body));
     assert.equal(accepted.body.proposal.booking_status, 'scheduled');
+    assert.equal(accepted.body.proposal.accepted_terms_version, require('../../shared/legalDocuments.json').terms.version);
+    const snapshot = await pool.query('SELECT accepted_snapshot FROM service_proposals WHERE id = $1', [accepted.body.proposal.id]);
+    assert.deepEqual(snapshot.rows[0].accepted_snapshot.conditions, proposed.conditions);
     const schedule = await requestJson(baseUrl, '/api/schedules', { headers: authHeaders });
     assert.equal(schedule.response.status, 200, JSON.stringify(schedule.body));
     assert.ok(schedule.body.some((item) => item.source === 'marketplace' && item.service_request_id === serviceRequest.id && item.status === 'scheduled'));
@@ -717,6 +765,17 @@ test('cadastro, pagamento, proposta, contratação e conclusão com SMTP simulad
     assert.equal(resetPassword.response.status, 200, JSON.stringify(resetPassword.body));
     assert.equal((await pool.query("SELECT id FROM audit_logs WHERE actor_user_id = $1 AND action = 'auth.password_reset_success'", [installerId])).rowCount, 1);
     assert.ok(sentMail.some((mail) => /Nova proposta/.test(mail.subject)));
+    const { deliverySummary, processEmailDeliveries } = require('../services/outboundDelivery');
+    const { rows: [queued] } = await pool.query(
+      `INSERT INTO outbound_deliveries (channel, recipient, payload, category, idempotency_key, max_attempts, next_attempt_at)
+       VALUES ('email', $1, '{"subject":"Atrasada","text":"Exemplo"}', 'test', $2, 5, NOW() - INTERVAL '19 minutes') RETURNING id`,
+      [email, suffix]
+    );
+    assert.ok((await deliverySummary()).max_wait_seconds >= 19 * 60);
+    const runs = await Promise.all([1, 2].map(() => processEmailDeliveries({ onlyDeliveryId: queued.id })));
+    assert.equal(runs[0].sent + runs[1].sent, 1);
+    assert.ok(Math.max(...runs.map(row => row.max_wait_seconds)) >= 19 * 60);
+    assert.equal(sentMail.filter(mail => mail.subject === 'Atrasada').length, 1);
     assert.equal((await pool.query("SELECT id FROM outbound_deliveries WHERE recipient = $1 AND status <> 'sent'", [email])).rowCount, 0);
 
     const reusedResetToken = await requestJson(baseUrl, '/api/auth/reset-password', {

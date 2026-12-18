@@ -154,7 +154,7 @@ export default function InstallerProfile({ ownerPreview = null } = {}) {
   const params = useParams();
   const location = useLocation();
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, loading: loadingSession } = useAuth();
   const confirm = useConfirm();
   const ownerMode = Boolean(ownerPreview && user && Number(user.id) === Number(ownerPreview.installer?.id));
   const id = ownerMode ? String(ownerPreview.installer.id) : params.id;
@@ -176,7 +176,8 @@ export default function InstallerProfile({ ownerPreview = null } = {}) {
   const requestedId = Number(query.get('pedido'));
   const tracking = readClientRequestTrackingHash(location.hash);
   const verifiedHere = verified?.request.id === requestedId && verified.installerId === id ? verified : null;
-  const saved = verifiedHere?.request || (tracking?.id === requestedId ? tracking : readPublishedClientRequest());
+  const saved = verifiedHere?.request || (tracking?.id === requestedId ? tracking :
+    !loadingSession && !user ? readPublishedClientRequest() : null);
   const requestToken = saved?.id === requestedId ? saved.client_access_token : '';
   const linkedRequest = useMemo(() => Number.isSafeInteger(requestedId) && requestedId > 0
     ? { id: requestedId, token: requestToken } : null, [requestedId, requestToken]);
@@ -237,7 +238,7 @@ export default function InstallerProfile({ ownerPreview = null } = {}) {
         if (!active || !data?.request) return;
         const interest = data.interests?.find((item) => Number(item.installer_id) === Number(id));
         setRequestContext({ request: data.request, interest, installerId: id });
-        if (linkedRequest.token && writePublishedClientRequest(data.request)) {
+        if (linkedRequest.token && !user && writePublishedClientRequest(data.request)) {
           const currentHash = window.location.hash;
           if (readClientRequestTrackingHash(currentHash)?.id === linkedRequest.id) {
             const currentSection = readProfileSection(currentHash);
@@ -262,7 +263,7 @@ export default function InstallerProfile({ ownerPreview = null } = {}) {
     <RequestAccessDialog key={`${id}-${requestedId}`} requestId={requestedId} onClose={() => setAccessDialog(false)}
       onVerified={({ request: verifiedRequest, interests }) => {
         const match = interests?.find((item) => Number(item.installer_id) === Number(id));
-        writePublishedClientRequest(verifiedRequest);
+        if (!user) writePublishedClientRequest(verifiedRequest);
         setVerified({ request: verifiedRequest, interest: match, installerId: id });
         setAccessDialog(false);
         if (!match) toast.error('Este instalador não está entre os interessados no pedido.');
@@ -287,7 +288,7 @@ export default function InstallerProfile({ ownerPreview = null } = {}) {
       const headers = linkedRequest.token ? { 'X-Client-Request-Token': linkedRequest.token } : {};
       const { data } = await api.post(`/public/service-requests/${request.id}/interests/${interest.id}/select`, {}, { headers });
       const selectedRequest = { ...request, ...data.request };
-      writePublishedClientRequest(selectedRequest);
+      if (!user) writePublishedClientRequest(selectedRequest);
       toast.success('Instalador escolhido e avisado para preparar o orçamento.');
       navigate(`/cliente/pedido${buildClientRequestTrackingHash(selectedRequest)}`, { replace: true });
     } catch (error) {

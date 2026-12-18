@@ -1,4 +1,6 @@
 const pool = require('../config/database');
+const conditionLabels = require('../../shared/proposalConditions.json');
+const { terms } = require('../../shared/legalDocuments.json');
 const { sendMarketplaceEmail } = require('../services/email');
 const { sendPushToUser } = require('../services/push');
 const { notifyOperationalAlert } = require('../services/operationalAlerts');
@@ -12,7 +14,10 @@ function text(value, max = 2000) {
 }
 
 function amount(value) {
-  const parsed = Number(value);
+  if (!['number', 'string'].includes(typeof value)) return null;
+  const raw = String(value).trim();
+  if (!/^\d{1,7}([.,]\d{1,2})?$/.test(raw)) return null;
+  const parsed = Number(raw.replace(',', '.'));
   return Number.isFinite(parsed) && parsed >= 0 && parsed <= 1000000 ? Math.round(parsed * 100) / 100 : null;
 }
 
@@ -48,6 +53,9 @@ function serializeProposal(row) {
     currency: row.currency || 'BRL',
     scope: row.scope,
     materials: row.materials || null,
+    conditions: row.conditions || null,
+    revision: row.revision,
+    accepted_terms_version: row.accepted_terms_version || null,
     notes: row.notes || null,
     scheduled_start: row.scheduled_start,
     scheduled_end: row.scheduled_end,
@@ -144,6 +152,16 @@ exports.sendProposal = async (req, res) => {
     const proposalAmount = amount(req.body?.amount);
     const scope = text(req.body?.scope, 3000);
     const materials = text(req.body?.materials, 2000);
+    const conditions = {};
+    for (const [key, label] of Object.entries(conditionLabels)) {
+      const value = req.body?.conditions?.[key];
+      if (typeof value !== 'string' || !value.trim() || value.length > 350) {
+        return res.status(422).json({ code: 'PROPOSAL_CONDITIONS_REQUIRED',
+          error: `Preencha “${label}” (até 350 caracteres). Se não aparecer, envie a proposta pelo site atualizado.` });
+      }
+      conditions[key] = value.trim();
+    }
+    if (!materials) return res.status(422).json({ error: 'Informe quem fornece os materiais ou se não se aplica.' });
     const notes = text(req.body?.notes, 2000);
     const scheduledStart = date(req.body?.scheduled_start);
     const scheduledEnd = date(req.body?.scheduled_end);
@@ -173,12 +191,15 @@ exports.sendProposal = async (req, res) => {
 
     const proposalResult = await db.query(
       `INSERT INTO service_proposals (
-         service_request_id, installer_id, amount, scope, materials, notes, scheduled_start, scheduled_end, status, sent_at, updated_at
-       ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'sent', NOW(), NOW())
+         service_request_id, installer_id, amount, scope, materials, notes, scheduled_start, scheduled_end,
+         status, sent_at, updated_at, conditions, revision
+       ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'sent', NOW(), NOW(), $9, 1)
        ON CONFLICT (service_request_id) DO UPDATE
        SET amount = EXCLUDED.amount,
            scope = EXCLUDED.scope,
            materials = EXCLUDED.materials,
+           conditions = EXCLUDED.conditions,
+           revision = service_proposals.revision + 1,
            notes = EXCLUDED.notes,
            scheduled_start = EXCLUDED.scheduled_start,
            scheduled_end = EXCLUDED.scheduled_end,
@@ -190,7 +211,7 @@ exports.sendProposal = async (req, res) => {
            updated_at = NOW()
        WHERE service_proposals.status IN ('sent', 'change_requested', 'rejected', 'canceled')
        RETURNING *`,
-      [requestId, req.userId, proposalAmount, scope, materials || null, notes || null, scheduledStart, scheduledEnd]
+      [requestId, req.userId, proposalAmount, scope, materials, notes || null, scheduledStart, scheduledEnd, JSON.stringify(conditions)]
     );
     const proposal = proposalResult.rows[0];
     if (!proposal) {
@@ -305,6 +326,11 @@ exports.respondToProposal = async (req, res) => {
     }
 
     if (decision === 'accept') {
+      if (proposal.revision > 0 && (req.body.revision !== proposal.revision || req.body.terms_version !== terms.version)) {
+        await db.query('ROLLBACK');
+        return res.status(409).json({ code: 'PROPOSAL_CHANGED',
+          error: 'A proposta ou os termos mudaram. Atualize a página e confira as condições antes de aceitar.' });
+      }
       if (new Date(proposal.scheduled_start) <= new Date()) {
         await db.query(`UPDATE service_proposals SET status = 'change_requested', client_response_message = $2, responded_at = NOW(), updated_at = NOW() WHERE id = $1`, [proposal.id, 'O horário da proposta já passou. Envie uma nova opção.']);
         await db.query("UPDATE service_requests SET status = 'selected', updated_at = NOW() WHERE id = $1", [requestId]);
@@ -359,8 +385,13 @@ exports.respondToProposal = async (req, res) => {
         [requestId, proposal.id, proposal.installer_id, proposal.scheduled_start, proposal.scheduled_end]
       );
       await db.query(
-        `UPDATE service_proposals SET status = 'accepted', client_response_message = $2, responded_at = NOW(), accepted_at = NOW(), updated_at = NOW() WHERE id = $1`,
-        [proposal.id, message || null]
+        `UPDATE service_proposals SET status = 'accepted', client_response_message = $2,
+          responded_at = NOW(), accepted_at = NOW(), updated_at = NOW(), accepted_terms_version = $3,
+          accepted_snapshot = jsonb_build_object('revision', revision, 'amount', amount, 'scope', scope,
+            'materials', materials, 'conditions', conditions, 'notes', notes,
+            'scheduled_start', scheduled_start, 'scheduled_end', scheduled_end)
+          WHERE id = $1`,
+        [proposal.id, message || null, req.body.terms_version === terms.version ? terms.version : null]
       );
       await db.query(`UPDATE service_requests SET status = 'scheduled', updated_at = NOW() WHERE id = $1`, [requestId]);
     } else {
