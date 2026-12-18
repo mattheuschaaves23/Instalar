@@ -79,7 +79,7 @@ async function claimDeliveries({ limit, onlyDeliveryId }) {
        SET status = 'processing', attempts = attempts + 1, locked_at = NOW(), updated_at = NOW()
        FROM candidate
        WHERE d.id = candidate.id
-       RETURNING d.*`,
+       RETURNING d.*, FLOOR(EXTRACT(EPOCH FROM NOW() - d.next_attempt_at))::int AS wait_seconds`,
       [limit, onlyDeliveryId || null]
     );
     await client.query('COMMIT');
@@ -126,6 +126,7 @@ async function processEmailDeliveries({ limit = 20, onlyDeliveryId = null, timeB
   let claimed = 0;
   let sent = 0;
   let failed = 0;
+  let longestWait = 0;
 
   // Claim only the message about to be sent. The rest stays available to other
   // workers and does not consume an attempt if this serverless call times out.
@@ -133,6 +134,7 @@ async function processEmailDeliveries({ limit = 20, onlyDeliveryId = null, timeB
     const [delivery] = await claimDeliveries({ limit: 1, onlyDeliveryId });
     if (!delivery) break;
     claimed += 1;
+    longestWait = Math.max(longestWait, delivery.wait_seconds);
     try {
       await sendEmailMessage({ to: delivery.recipient, ...delivery.payload, timeoutMs: Math.min(12000, Math.max(1, deadline - Date.now() - 1000)) });
       await pool.query(
@@ -148,17 +150,24 @@ async function processEmailDeliveries({ limit = 20, onlyDeliveryId = null, timeB
     }
   }
 
-  return { claimed, sent, failed };
+  return { claimed, sent, failed, max_wait_seconds: longestWait };
 }
 
 async function deliverySummary() {
   const result = await pool.query(
-    `SELECT status, COUNT(*)::int AS count
+    `SELECT status, COUNT(*)::int AS count,
+       GREATEST(0, FLOOR(EXTRACT(EPOCH FROM NOW() - MIN(CASE
+         WHEN status = 'pending' THEN next_attempt_at
+         WHEN status = 'processing' THEN COALESCE(locked_at, updated_at)
+       END))))::int AS wait_seconds
      FROM outbound_deliveries
-     WHERE created_at > NOW() - INTERVAL '30 days'
+     WHERE created_at > NOW() - INTERVAL '30 days' OR status IN ('pending', 'processing')
      GROUP BY status`
   );
-  return result.rows.reduce((summary, row) => ({ ...summary, [row.status]: row.count }), {
+  return result.rows.reduce((summary, row) => ({
+    ...summary, [row.status]: row.count, max_wait_seconds: Math.max(summary.max_wait_seconds, row.wait_seconds),
+  }), {
+    max_wait_seconds: 0,
     pending: 0,
     processing: 0,
     sent: 0,

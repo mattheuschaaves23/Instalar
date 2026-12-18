@@ -32,13 +32,13 @@ test('fila reserva uma mensagem por vez e deixa o restante intacto ao acabar o p
       assert.equal(params[0], 1);
       claims += 1;
       const id = waiting.shift();
-      return { rows: id ? [{ id, recipient: 'qa@example.test', payload: { subject: 'QA' }, attempts: 1, max_attempts: 5 }] : [] };
+      return { rows: id ? [{ id, recipient: 'qa@example.test', payload: { subject: 'QA' }, attempts: 1, max_attempts: 5, wait_seconds: 63 }] : [] };
     }
     return { rows: [] };
   }, release() {} };
   t.mock.method(pool, 'connect', async () => client);
   t.mock.method(pool, 'query', async (_sql, params) => { sent.push(params[0]); return { rows: [] }; });
-  assert.deepEqual(await processEmailDeliveries({ limit: 20, timeBudgetMs: 2000 }), { claimed: 1, sent: 1, failed: 0 });
+  assert.deepEqual(await processEmailDeliveries({ limit: 20, timeBudgetMs: 2000 }), { claimed: 1, sent: 1, failed: 0, max_wait_seconds: 63 });
   assert.equal(claims, 1);
   assert.deepEqual(waiting, [2, 3]);
   assert.deepEqual(sent, [1]);
