@@ -102,6 +102,34 @@ it.each(['salvo', 'e-mail', 'nova aba', 'conta'])('escolhe diretamente no perfil
   expect(api.post).toHaveBeenCalledWith('/public/service-requests/32/interests/7/select', {}, { headers });
 });
 
+it('em outro aparelho, só envia os dados ao confirmar o endereço e não pede login', async () => {
+  const signature = 's'.repeat(43);
+  const headers = { 'X-Guest-Choice': '42', 'X-WhatsApp-Choice': signature };
+  api.get.mockResolvedValueOnce({ data: { installer, guest_choice: {
+    request_id: 32, installer_id: 42, interest_id: 7, status: 'open', requires_address: true,
+  } } });
+  api.post.mockRejectedValueOnce({ response: { data: { error: 'Confira os dois dados.' } } })
+    .mockResolvedValueOnce({ data: {} });
+  openProfile('/installers/42?pedido=32#escolha=' + signature);
+  const [choose] = await screen.findAllByRole('button', { name: 'Escolher este instalador' });
+  expect(api.get).toHaveBeenCalledWith('/public/installers/42', expect.objectContaining({ headers, params: { pedido: 32 } }));
+  expect(api.get).toHaveBeenCalledTimes(1);
+  fireEvent.click(choose);
+  const dialog = within(screen.getByRole('dialog', { name: 'Confirme o endereço' }));
+  expect(api.post).not.toHaveBeenCalled();
+  fireEvent.change(dialog.getByLabelText('CEP'), { target: { value: '88130-000' } });
+  const number = dialog.getByLabelText('Número da casa');
+  fireEvent.change(number, { target: { value: '9' } });
+  fireEvent.click(dialog.getByText('Confirmar escolha'));
+  expect((await dialog.findByRole('alert')).textContent).toBe('Confira os dois dados.');
+  fireEvent.change(number, { target: { value: '123' } });
+  fireEvent.click(dialog.getByText('Confirmar escolha'));
+  expect(await screen.findByText(/Instalador escolhido\. Ele já foi avisado/)).toBeTruthy();
+  expect(api.post).toHaveBeenLastCalledWith('/public/service-requests/32/interests/7/select',
+    { zip_code: '88130-000', house_number: '123' }, { headers });
+  expect(screen.queryByRole('dialog')).toBeNull();
+});
+
 it.each(['perfil restrito', 'sem acesso', 'outro pedido', 'outro instalador', 'expirado', 'já escolhido'])(
   'não abre confirmação nem permite escolher por engano: %s', async (mode) => {
     const choice = { request_id: mode === 'outro pedido' ? 33 : 32, installer_id: mode === 'outro instalador' ? 43 : 42,

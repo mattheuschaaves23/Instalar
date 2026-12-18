@@ -36,6 +36,16 @@ const serviceRequestLimiter = createRateLimiter({
   message: 'Muitas solicitações em sequência. Aguarde alguns minutos para publicar outra.',
 });
 
+// Per signed link as well as per IP. Reopening a conversation or sending a
+// quote uses the same signature and cannot reset the confirmation quota.
+const addressChoiceLimiter = createRateLimiter({
+  bucket: 'whatsapp-choice',
+  keyGenerator: (req) => req.headers['x-whatsapp-choice'],
+  windowMs: 30 * 60 * 1000,
+  max: 5,
+  message: 'Muitas tentativas neste link. Aguarde 30 minutos ou abra o pedido no navegador original.',
+});
+
 const clientErrorLimiter = createRateLimiter({
   windowMs: 10 * 60 * 1000,
   max: 12,
@@ -67,7 +77,9 @@ router.get('/service-requests/mine', authMiddleware, publicSearchLimiter, servic
 router.post('/service-requests/forget-choice', publicSearchLimiter, serviceRequestController.forgetGuestChoice);
 router.post('/service-requests/:id/claim', authMiddleware, serviceRequestLimiter, serviceRequestController.claimServiceRequest);
 router.get('/service-requests/:id/interests', publicSearchLimiter, optionalAuthMiddleware, serviceRequestController.getPublicServiceRequestInterests);
-router.post('/service-requests/:id/interests/:interestId/select', serviceRequestLimiter, optionalAuthMiddleware, serviceRequestController.selectServiceRequestInterest);
+router.post('/service-requests/:id/interests/:interestId/select', serviceRequestLimiter,
+  (req, res, next) => req.headers['x-whatsapp-choice'] ? addressChoiceLimiter(req, res, next) : next(),
+  optionalAuthMiddleware, serviceRequestController.selectServiceRequestInterest);
 router.get('/service-requests/:id/proposal', publicSearchLimiter, optionalAuthMiddleware, marketplaceFlowController.getClientProposal);
 router.post('/service-requests/:id/proposal/respond', serviceRequestLimiter, optionalAuthMiddleware, marketplaceFlowController.respondToProposal);
 router.patch('/service-requests/:id/status', serviceRequestLimiter, optionalAuthMiddleware, serviceRequestController.updateClientServiceRequestStatus);

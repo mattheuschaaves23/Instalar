@@ -1,6 +1,6 @@
 const crypto = require('crypto');
 const pool = require('../config/database');
-const { readProof, matchesRequest } = require('../utils/guestChoice');
+const { readProof, choiceMethod } = require('../utils/guestChoice');
 const { buildAvailableDates } = require('../utils/installerAvailability');
 const { SQL_LOCAL_TODAY, sqlLocal } = require('../utils/appTimeZone');
 const reverseGeocode = require('../utils/reverseGeocode');
@@ -729,16 +729,20 @@ async function guestProfileChoice(req, requestId, installerId) {
   const proof = readProof(req, requestId);
   if (proof?.installerId !== installerId) return null;
   const { rows: [order] } = await pool.query(
-    `SELECT sr.id, sr.client_access_token, sr.status, sr.expires_at, sri.id AS interest_id
+    `SELECT sr.id, sr.client_access_token, sr.client_user_id, sr.status, sr.expires_at,
+            sr.direct_installer_id, sr.whatsapp_contact_consent_at, sri.id AS interest_id
      FROM service_requests sr
      JOIN service_request_interests sri ON sri.request_id = sr.id
-     WHERE sr.id = $1 AND sri.installer_id = $2 AND sr.client_user_id IS NULL
+     WHERE sr.id = $1 AND sri.installer_id = $2 AND (sr.client_user_id IS NULL OR $3::boolean)
        AND sr.moderation_hidden_at IS NULL
+       AND ${activeModerationProfileSql('sr.client_user_id')}
+       AND ${blockPairAllowedSql('sr.client_user_id', 'sri.installer_id')}
        AND ((sr.status = 'open' AND sri.status = 'interested' AND (sr.expires_at IS NULL OR sr.expires_at > NOW()))
          OR (sr.status = 'selected' AND sri.status = 'selected' AND sr.selected_installer_id = $2))`,
-    [requestId, installerId]
+    [requestId, installerId, Boolean(proof.whatsapp)]
   );
-  return matchesRequest(proof, order) ? order : null;
+  const method = choiceMethod(proof, order, order?.interest_id);
+  return method ? { ...order, method } : null;
 }
 
 exports.getInstallerProfile = async (req, res) => {
@@ -849,7 +853,7 @@ exports.getInstallerProfile = async (req, res) => {
                   WHERE sri.installer_id = u.id AND sr.id = $3
                     AND sri.status IN ('interested', 'selected')
                     AND (sr.client_access_token = NULLIF($4, '') OR sr.client_user_id = $5)
-                    AND (NOT $8::boolean OR sr.client_user_id IS NULL)
+                    AND (NOT $8::boolean OR sr.client_user_id IS NOT DISTINCT FROM $9::integer)
                     AND (sr.selected_installer_id = u.id OR (
                       sr.moderation_hidden_at IS NULL
                       AND ${blockPairAllowedSql('sr.client_user_id', 'u.id')}
@@ -860,7 +864,7 @@ exports.getInstallerProfile = async (req, res) => {
             )
         `,
         [installerId, ownInstallerPreview, requestId, requestToken || choice?.client_access_token || '',
-          clientId, hasInvite, viewerId, Boolean(choice)]
+          clientId, hasInvite, viewerId, Boolean(choice), choice?.client_user_id ?? null]
       ),
       pool.query(
         `
@@ -914,6 +918,7 @@ exports.getInstallerProfile = async (req, res) => {
         guest_choice: {
           request_id: requestId, installer_id: installerId, interest_id: choice.interest_id,
           status: choice.status, expires_at: choice.expires_at,
+          requires_address: choice.method === 'whatsapp' && choice.status === 'open',
         },
       } : {}),
       installer: (() => {

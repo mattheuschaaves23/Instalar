@@ -1,5 +1,6 @@
 const { normalizeBrazilianWhatsApp } = require('./installerEligibility');
 const generateWhatsAppLink = require('./whatsapp');
+const { whatsAppSignature } = require('./guestChoice');
 
 function getPublicAppUrl(req) {
   const configured = String(process.env.FRONTEND_URL || process.env.APP_URL || '').trim();
@@ -53,7 +54,8 @@ function buildInterestWhatsAppLink(req, installer, request, quote = '') {
   const region = [installer.city, installer.state].filter(Boolean).join('/') || installer.service_region;
   const intro = installerName ? ` Sou ${installerName}${region ? `, de ${region}` : ''}.` : '';
   const service = request.service_label || 'Instalação de papel de parede';
-  const profileUrl = `${baseUrl}${interestedProfilePath(request.id, installer.id)}`;
+  const signature = whatsAppSignature(request, installer.id, request.interest_id ?? request.my_interest_id);
+  const profileUrl = `${baseUrl}${interestedProfilePath(request.id, installer.id)}${signature ? '#escolha=' + signature : ''}`;
   return generateWhatsAppLink(phone, [
     `Olá!${intro} ${quote ? 'Preparei uma proposta para o seu' : 'Vi o seu'} pedido #${request.id} na InstalarPro.`,
     quote || `*${service}*\nTenho disponibilidade para a instalação. Podemos conversar sobre os detalhes por aqui?`,

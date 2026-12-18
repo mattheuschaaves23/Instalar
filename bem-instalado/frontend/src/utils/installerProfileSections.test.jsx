@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readClientRequestTrackingHash } from './clientRequest';
-import { buildProfileSectionHash, readInstallerLinkTokenFromHash, readProfileSection } from './installerProfileSections';
+import { buildProfileSectionHash, readChoiceFromHash, readInstallerLinkTokenFromHash, readProfileSection } from './installerProfileSections';
 
 describe('abas do perfil do instalador', () => {
   it.each(['projetos', 'agenda', 'avaliacoes', 'informacoes', 'avaliar-instalador'])('preserva o link direto para %s', (section) => {
@@ -21,6 +21,16 @@ describe('abas do perfil do instalador', () => {
   it('ignora fragmentos desconhecidos', () => {
     expect(readProfileSection('#outro')).toBe('');
     expect(buildProfileSectionHash('outro')).toBe('#projetos');
+  });
+
+  it('mantém somente a assinatura da escolha ao ver a agenda em outro celular', () => {
+    const key = 'b'.repeat(43);
+    const agenda = buildProfileSectionHash('agenda', `#escolha=${key}`);
+    expect(readProfileSection(agenda)).toBe('agenda');
+    expect(readChoiceFromHash(agenda)).toBe(key);
+    expect(readClientRequestTrackingHash(agenda)).toBeNull();
+    expect(readInstallerLinkTokenFromHash(agenda)).toBe('');
+    expect(readChoiceFromHash('#escolha=curto')).toBe('');
   });
 
   it('mantém o convite do perfil não listado ao alternar abas', () => {

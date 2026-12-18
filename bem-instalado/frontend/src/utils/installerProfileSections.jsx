@@ -20,9 +20,14 @@ export function readInstallerLinkTokenFromHash(hash) {
   return linkTokenPattern.test(token) ? token : '';
 }
 
+export function readChoiceFromHash(hash) {
+  const value = new URLSearchParams(String(hash || '').replace(/^#/, '')).get('escolha') || '';
+  return /^[A-Za-z0-9_-]{43}$/.test(value) ? value : '';
+}
+
 export function readProfileSection(hash) {
   const fragment = String(hash || '').replace(/^#/, '');
-  const section = readClientRequestTrackingHash(hash) || readInstallerLinkTokenFromHash(hash)
+  const section = readClientRequestTrackingHash(hash) || readInstallerLinkTokenFromHash(hash) || readChoiceFromHash(hash)
     ? new URLSearchParams(fragment).get('secao')
     : fragment;
   return isSection(section) ? section : '';
@@ -33,6 +38,8 @@ export function buildProfileSectionHash(section, hash = '') {
   const invite = readInstallerLinkTokenFromHash(hash);
   if (invite) return `#${new URLSearchParams({ [linkContract.fragmentKey]: invite, secao: target })}`;
   const tracking = readClientRequestTrackingHash(hash);
+  const choice = readChoiceFromHash(hash);
+  if (choice && !tracking) return `#${new URLSearchParams({ escolha: choice, secao: target })}`;
   if (!tracking) return `#${target}`;
   return `#${new URLSearchParams({
     pedido: String(tracking.id),
