@@ -13,6 +13,7 @@ import { loadPanelRead } from '../../utils/panelReads';
 import AppointmentDialog from '../Agenda/AppointmentDialog';
 import Icone from '../Layout/Icone';
 import './Dashboard.css';
+import './ChartColors.css';
 import './Inicio.css';
 
 const REFRESH_INTERVAL = 30_000;
@@ -205,7 +206,7 @@ function SalesChart({ series }) {
       <div className="do-chart-inner" aria-hidden="true">
         <div className="do-chart-plot">
           <div className="do-chart-grid" />
-          <strong className="do-chart-value">{formatCurrency(points.at(-1).revenue)}</strong>
+          <strong className={`do-chart-value${points.slice(-Math.ceil(points.length / 2)).some((point) => point.y < 34) ? ' is-above' : ''}`}>{formatCurrency(points.at(-1).revenue)}</strong>
           <svg viewBox="-6 0 512 168" preserveAspectRatio="none">
             <defs>
               <linearGradient id={areaId} x1="0" x2="0" y1="0" y2="1" gradientUnits="objectBoundingBox">
@@ -223,7 +224,8 @@ function SalesChart({ series }) {
         </div>
         <div className="do-chart-months">
           {points.map((point, index) => (
-            <span className={index % 2 === 1 && index < points.length - 1 && points.length > 6 ? 'do-chart-skip' : undefined} key={point.month}>
+            <span style={{ left: `${((point.x + 6) / 512) * 100}%` }}
+              className={points.length > 6 && index !== points.length - 1 && (index % 2 === 1 || index === points.length - 2) ? 'do-chart-skip' : undefined} key={point.month}>
               {capitalize(shortMonthFormatter.format(monthDate(point.month)).replace('.', ''))}
             </span>
           ))}
@@ -266,13 +268,6 @@ function ProposalChart({ data }) {
           </span>
         ))}
       </div>
-      {total > 0 && <div className="do-proposal-bar" aria-hidden="true">
-        {segments.filter((s) => s.count > 0).map((s) => (
-          <span key={s.key} className={`is-${s.key}`} style={{ flexBasis: `${s.share * 100}%` }}>
-            {s.share >= 0.16 ? percentFormatter.format(s.share) : ''}
-          </span>
-        ))}
-      </div>}
       <ul className="do-proposal-legend" aria-label="Propostas por situação">
         {segments.map((s) => (
           <li key={s.key}><i className={`is-${s.key}`} aria-hidden="true" /><span>{s.name}</span>
@@ -338,21 +333,24 @@ function DashboardContent({ primeiroNome, user }) {
       <div className="ini-colunas">
         <section aria-labelledby="ini-atencao" className="tl-cartao ini-bloco">
           <h2 className="tl-bloco-titulo" id="ini-atencao">Precisa de atenção</h2>
-          {opportunities ? (
-            atencao.length ? (
-              <div className="ini-linhas">
-                {atencao.map((item) => (
-                  <Link className="tl-linha" data-tom={item.tom} key={item.texto} to={item.to}>
-                    <Icone className="ini-linha-icone" nome={item.icone} />
-                    <span className="tl-linha-texto"><strong>{item.texto}</strong><span className="tl-apoio">{item.apoio}</span></span>
-                    <Icone className="tl-seta" nome="seta" tamanho={18} />
-                  </Link>
-                ))}
-              </div>
-            ) : <p className="ini-vazio">Nada pendente agora. Pedidos novos e orçamentos sem resposta aparecem aqui.</p>
-          ) : opportunitiesFailed ? <p className="ini-vazio">Oportunidades indisponíveis.</p> : (
+          {atencao.length > 0 && (
+            <div className="ini-linhas">
+              {atencao.map((item) => (
+                <Link className="tl-linha" data-tom={item.tom} key={item.texto} to={item.to}>
+                  <Icone className="ini-linha-icone" nome={item.icone} />
+                  <span className="tl-linha-texto"><strong>{item.texto}</strong><span className="tl-apoio">{item.apoio}</span></span>
+                  <Icone className="tl-seta" nome="seta" tamanho={18} />
+                </Link>
+              ))}
+            </div>
+          )}
+          {opportunities && overview && !atencao.length ? (
+            <p className="ini-vazio">Nada pendente agora. Pedidos novos e orçamentos sem resposta aparecem aqui.</p>
+          ) : null}
+          {!opportunities && opportunitiesFailed && <p className="ini-vazio">Oportunidades indisponíveis.</p>}
+          {(!opportunities && !opportunitiesFailed || !overview && !overviewFailed) && (
             <div aria-busy="true" className="ini-linhas">
-              <span className="tl-so-leitor">Carregando oportunidades…</span>
+              <span className="tl-so-leitor">Carregando pendências…</span>
               <span aria-hidden="true" className="tl-osso" style={{ height: 40 }} />
               <span aria-hidden="true" className="tl-osso" style={{ height: 40 }} />
             </div>

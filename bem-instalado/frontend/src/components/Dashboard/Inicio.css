@@ -1,26 +1,25 @@
 /* Inicio (07/12/2026). Base em styles/telas.css.
    Referencia: inicio do Workiz (saudacao com o dia, "precisa de atencao", proximos trabalhos, numeros depois). */
-html:root body .ini-pagina {
-  max-width: 1080px;
-  gap: 16px;
+html:root body .tl-pagina.ini-pagina {
+  --ini-gap: clamp(12px, 1.2vw, 16px);
+  container: inicio / inline-size;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--ini-gap);
+  overflow-wrap: anywhere;
 }
 
-html:root body .ini-pagina .ini-legado {
-  display: block;
-  padding: 0;
-  border-radius: 0;
-  background: none;
+/* Anúncio e gráficos usam a mesma largura do resultado, mesmo com a lateral recolhida. */
+html:root body .tl-pagina.ini-pagina > .dashboard-overview.ini-legado {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  grid-template-columns: minmax(0, 1fr);
 }
 
 html:root body .ini-pagina .ini-legado:empty {
   display: none;
 }
 
-html:root body .ini-pagina .ini-legado .do-card {
-  border: 0;
-  border-radius: var(--tl-raio);
-  box-shadow: var(--rd-shadow);
-}
 
 html:root body .ini-pagina .ini-alerta {
   display: flex;
@@ -39,10 +38,10 @@ html:root body .ini-pagina .ini-alerta > span {
   flex: 1 1 200px;
 }
 
-html:root body .ini-pagina .ini-colunas {
+html:root body .ini-pagina :is(.ini-colunas, .do-charts) {
   display: grid;
-  gap: 16px;
-  align-items: start;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--ini-gap);
 }
 
 html:root body .ini-pagina .ini-bloco {
@@ -64,7 +63,7 @@ html:root body .ini-pagina .ini-link {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  margin-right: -4px;
+  margin-right: 0;
   padding: 0 4px;
   color: var(--rd-accent-text);
   font-size: 15px;
@@ -180,7 +179,7 @@ html:root body .ini-pagina .ini-receita {
 
 html:root body .ini-pagina .ini-receita strong {
   font-family: var(--fonte-ui);
-  font-size: 32px;
+  font-size: clamp(20px, 7cqi, 32px);
   line-height: 40px;
   font-weight: 700;
   letter-spacing: -0.02em;
@@ -248,8 +247,8 @@ html:root body .ini-pagina .ini-plano strong {
   font-weight: 600;
 }
 
-@media (min-width: 900px) {
-  html:root body .ini-pagina {
+@media (min-width: 700px) {
+  html:root body .tl-pagina.ini-pagina {
     grid-template-columns: minmax(0, 1fr) auto;
     column-gap: 24px;
   }
@@ -258,20 +257,23 @@ html:root body .ini-pagina .ini-plano strong {
   html:root body .ini-pagina > .tl-cabecalho { grid-column: 1; }
   html:root body .ini-pagina > .ini-novo { grid-column: 2; grid-row: 1; align-self: center; width: auto; padding: 0 24px; }
 
-  html:root body .ini-pagina .ini-colunas {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+@container inicio (min-width: 640px) {
+  html:root body .ini-pagina :is(.ini-colunas, .do-charts) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: stretch;
   }
 
   html:root body .ini-pagina .ini-indicadores {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
     align-items: end;
-    gap: 32px;
+    gap: clamp(16px, 3cqi, 32px);
   }
 
   html:root body .ini-pagina .ini-numeros {
     padding-top: 0;
-    padding-left: 32px;
+    padding-left: clamp(16px, 3cqi, 32px);
     border-top: 0;
     border-left: 1px solid var(--rd-border);
   }
@@ -316,24 +318,18 @@ html:root body .ini-pagina .ini-plano {
   gap: 8px 24px;
 }
 
-/* Graficos do Pro (vistos em 07/12 com conta demo Pro): mesma margem, titulo e seletor dos outros blocos do Inicio. */
-html:root body .ini-pagina .ini-legado .do-charts {
-  gap: 24px !important;
+html:root body .ini-pagina .ini-legado .do-card {
+  padding: 16px;
 }
 
-html:root body .ini-pagina .ini-legado .do-card {
-  padding: 16px !important;
-  border: 0 !important;
-  border-radius: 16px !important;
-  background: var(--rd-surface) !important;
-  box-shadow: var(--rd-shadow) !important;
+html:root body .ini-pagina .ini-legado .do-sponsor {
+  padding: clamp(8px, 1.1cqi, 12px);
 }
 
 html:root body .ini-pagina .ini-legado .do-card-heading {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center !important;
-  justify-content: space-between;
+  flex-direction: column;
+  align-items: flex-start;
   gap: 8px 12px !important;
   margin: 0 0 12px !important;
   padding: 0 !important;

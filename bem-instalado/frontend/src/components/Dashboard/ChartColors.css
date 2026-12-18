@@ -1,0 +1,14 @@
+/* Cores de dados apenas no tema claro. Controles e navegação usam a paleta da marca. */
+html[data-site-theme='light'] .ini-pagina .do-sales-chart {
+  --do-chart: #1767ef;
+  --do-callout: #b4d2ff;
+}
+
+html[data-site-theme='light'] .ini-pagina .do-proposals {
+  --do-approved: #098342;
+  --do-approved-text: #fff;
+  --do-pending: #ffae0d;
+  --do-pending-text: #2b1a06;
+  --do-rejected: #d22e3d;
+  --do-rejected-text: #fff;
+}

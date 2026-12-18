@@ -31,6 +31,14 @@ describe('paleta da marca', () => {
     expect(azul).toEqual([]);
   });
 
+  it('restringe as cores dos gráficos às séries do Início no tema claro', () => {
+    const chart = read('src/components/Dashboard/ChartColors.css').replace(/\/\*[\s\S]*?\*\//g, '');
+    const rules = chart.split('}').map((rule) => rule.trim()).filter(Boolean);
+    expect(rules).toHaveLength(2);
+    for (const rule of rules) {
+      expect(rule).toMatch(/^html\[data-site-theme='light'\] \.ini-pagina \.do-(sales-chart|proposals)\s*\{(\s*--do-[a-z-]+: #[a-f0-9]{3,6};)+$/);
+    }
+  });
   it('o editor de PDF usa as cores do tema na moldura escura, inclusive no botão principal', () => {
     const editor = read('src/components/PdfBranding/PdfBranding.css');
     const skin = editor.match(/html:root body \.quote-studio\s*\{([^}]+)\}/)?.[1] || '';
