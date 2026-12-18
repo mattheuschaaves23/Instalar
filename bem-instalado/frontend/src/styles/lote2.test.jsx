@@ -49,9 +49,9 @@ describe('Aplicativo', () => {
     render(<AppDownload />);
     expect(screen.getByRole('heading', { level: 1, name: 'Aplicativo' })).toBeTruthy();
     const android = within(screen.getByRole('region', { name: 'Android' }));
-    const baixar = await android.findByRole('link', { name: 'Baixar para Android' });
-    await vi.waitFor(() => expect(baixar.getAttribute('href')).toBe('https://exemplo.test/app.apk'));
-    expect(android.getByText(/Versão 1\.0\.35 · 33,1 MB/)).toBeTruthy();
+    const baixar = await android.findByRole('link', { name: 'Abrir na Google Play' });
+    expect(baixar.getAttribute('href')).toBe('https://play.google.com/store/apps/details?id=br.com.instalapro.instaladores');
+    expect(api.get).not.toHaveBeenCalledWith('/public/installer-app-release');
     const iphone = within(screen.getByRole('region', { name: 'iPhone' }));
     expect(iphone.getByText('Em preparação')).toBeTruthy();
     expect(iphone.queryByRole('link')).toBeNull();
@@ -62,10 +62,10 @@ describe('Aplicativo', () => {
 describe('Entrar, Cadastro e Recuperar senha no celular', () => {
   const css = ler('styles/entrada.css');
 
-  it('o preço do Pro no cadastro sai com vírgula (saía "R$ 49.90")', () => {
+  it('cadastro deixa claro que a conta não ativa o teste nem autoriza cobrança', () => {
     const jsx = ler('components/Auth/Register.jsx');
-    expect(jsx).toContain("PLAN_PRICE.toFixed(2).replace('.', ',')");
-    expect(jsx).not.toMatch(/PLAN_PRICE\.toFixed\(2\)\}/);
+    expect(jsx).toContain('não inicia um teste nem autoriza cobranças');
+    expect(jsx).not.toMatch(/permanente|sem prazo para acabar/i);
   });
 
   it('a lista do plano no cadastro fica recolhida e o rótulo é E-mail', () => {

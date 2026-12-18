@@ -5,6 +5,8 @@ import toast from 'react-hot-toast';
 import { useAuth } from '../../contexts/AuthContext';
 import { getProfileRequest } from '../../services/auth';
 import { clearAuthToken, getAuthSessionVersion, setAuthToken } from '../../utils/safeStorage';
+import { clearPublishedClientRequest } from '../../utils/clientRequest';
+import { signalSessionChange } from '../../utils/sessionBoundary';
 import { isInvalidSession } from '../../utils/authSession';
 import { isNativeStoreApp } from '../../utils/nativePlatform';
 import {
@@ -83,6 +85,8 @@ export default function OAuthCallback() {
           return;
         }
 
+        clearPublishedClientRequest();
+        if (!isNativeStoreApp()) signalSessionChange();
         setUser(profile);
         toast.success('Login realizado.');
         if (passwordRevoked) {

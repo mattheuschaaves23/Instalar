@@ -4,6 +4,7 @@ import api from '../../services/api';
 import './ClientLanding.css';
 import PageMetadata from './PageMetadata';
 import BrandImage from '../Layout/BrandImage';
+import legalDocuments from '../../../../shared/legalDocuments.json';
 
 const REQUEST_PATH = '/cliente';
 const CLIENT_LOGIN_PATH = '/cliente/entrar';
@@ -14,32 +15,6 @@ const STORE_CONTACT_URL =
 const prefersReducedMotion = () => document.documentElement.dataset.siteMotion === 'reduced'
   || window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
 
-const fallbackStores = [
-  {
-    id: 'showcase-one',
-    name: 'Sua loja aqui',
-    description: 'Apresente sua coleção para clientes que já estão planejando a instalação.',
-    image_url: '',
-    cta_label: 'Anunciar minha loja',
-    link_url: STORE_CONTACT_URL,
-  },
-  {
-    id: 'showcase-two',
-    name: 'Vitrine InstalarPro',
-    description: 'Sua marca em destaque no momento em que o projeto começa.',
-    image_url: '',
-    cta_label: 'Quero participar',
-    link_url: STORE_CONTACT_URL,
-  },
-  {
-    id: 'showcase-three',
-    name: 'Lojas recomendadas',
-    description: 'Papel de parede, curadoria e atendimento especializado.',
-    image_url: '',
-    cta_label: 'Falar com a InstalarPro',
-    link_url: STORE_CONTACT_URL,
-  },
-];
 
 function Header() {
   const [scrolled, setScrolled] = useState(false);
@@ -113,12 +88,10 @@ function Hero() {
 
 function StoreCard({ duplicate, store }) {
   const href = store.link_url || STORE_CONTACT_URL;
-  const label = store.cta_label || 'Conhecer loja';
 
   return (
     <article className="lp6-store-card">
       <a
-        aria-label={`${label}: ${store.name}`}
         href={href}
         rel="noreferrer"
         tabIndex={duplicate ? -1 : 0}
@@ -179,7 +152,8 @@ function StoreCarousel() {
   }, []);
 
   const items = useMemo(() => {
-    const source = stores.length ? stores : fallbackStores;
+    if (!stores.length) return [];
+    const source = stores;
     return Array.from(
       { length: Math.max(5, source.length) },
       (_, index) => ({ ...source[index % source.length], instance: index })
@@ -225,6 +199,7 @@ function StoreCarousel() {
     };
   }, [items]);
 
+  if (!items.length) return null;
   const renderGroup = (duplicate = false) => (
     <div
       aria-hidden={duplicate}
@@ -259,8 +234,8 @@ function Stores() {
   return (
     <section aria-labelledby="lp6-stores-title" className="lp6-stores" id="lojas">
       <div className="lp6-section-heading" data-reveal="rise">
-        <p><span>Curadoria</span> para o seu projeto</p>
-        <h2 id="lp6-stores-title">Lojas recomendadas.</h2>
+        <p><span>Publicidade</span> para lojas parceiras</p>
+        <h2 id="lp6-stores-title">Espaço para lojas.</h2>
         <a href={STORE_CONTACT_URL} rel="noreferrer" target="_blank">
           Anunciar minha loja <span aria-hidden="true">↗</span>
         </a>
@@ -333,7 +308,10 @@ function Process() {
           <Link to="/excluir-conta">Excluir conta</Link>
           <a href="mailto:instalaproo@gmail.com">Contato</a>
         </nav>
-        <span>© {new Date().getFullYear()} InstalarPro</span>
+        <span>
+          © {new Date().getFullYear()} InstalarPro
+          <small>Grupo Bem Instalado · CNPJ {legalDocuments.controller.cnpj}</small>
+        </span>
       </footer>
     </section>
   );

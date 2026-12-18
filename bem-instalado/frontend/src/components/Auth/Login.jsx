@@ -5,6 +5,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { startSocialLogin } from '../../services/auth';
 import { clearOAuthErrorFromUrl, getOAuthErrorMessage } from '../../utils/oauthMessages';
 import { getAuthRequestErrorMessage } from '../../utils/authErrorMessage';
+import AccountTerms from './AccountTerms';
 import { getNativeStorePlatform, isIosInstallerApp, isNativeStoreApp } from '../../utils/nativePlatform';
 import { hidesPlans } from '../../utils/storePlanCopy';
 import useAuthCapabilities from '../../hooks/useAuthCapabilities';
@@ -179,8 +180,8 @@ const getInstallerBenefits = (storeApp) => [
     copy: 'Acompanhe orçamentos e atendimentos no painel',
   } : {
     icon: 'chart',
-    title: 'Plano Grátis permanente',
-    copy: storeApp ? 'Comece sem cobrança, sem prazo para acabar' : 'Comece sem cobrança e evolua para o Pro quando precisar',
+    title: 'Cadastro sem cobrança',
+    copy: storeApp ? 'Organize seus serviços no aplicativo' : 'Criar uma conta não ativa uma assinatura',
   },
 ];
 
@@ -468,6 +469,7 @@ export default function Login() {
                   <span />
                 </div>
 
+                <AccountTerms />
                 <div className="installer-login-socials">
                   {canUseGoogle ? (
                     <button

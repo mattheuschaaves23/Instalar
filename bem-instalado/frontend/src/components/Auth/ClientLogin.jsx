@@ -9,6 +9,7 @@ import { getAuthRequestErrorMessage } from '../../utils/authErrorMessage';
 import useAuthCapabilities from '../../hooks/useAuthCapabilities';
 import BrandWordmark from '../Layout/BrandWordmark';
 import GoogleIcon from './GoogleIcon';
+import AccountTerms, { accountTerms } from './AccountTerms';
 
 function ClientLoginIcon({ name }) {
   const common = {
@@ -201,7 +202,12 @@ export default function ClientLogin() {
           return;
         }
 
+        if (!event.currentTarget.elements.acceptTerms.checked) {
+          toast.error('Leia e aceite os Termos de Uso para criar sua conta.');
+          return;
+        }
         await registerClient({
+          legal_acceptance: accountTerms,
           name: form.name,
           phone: form.phone,
           email: form.email.trim().toLowerCase(),
@@ -409,6 +415,7 @@ export default function ClientLogin() {
               />
             ) : null}
 
+            {isRegistering || authCapabilities.oauth.google ? <AccountTerms registration={isRegistering} /> : null}
             <button className="client-login-submit" disabled={submitting || (isRegistering && isTurnstileEnabled() && !turnstileToken)} type="submit">
               <span>{submitting ? 'Aguarde...' : submitLabel}</span>
               <ClientLoginIcon name="arrow" />
