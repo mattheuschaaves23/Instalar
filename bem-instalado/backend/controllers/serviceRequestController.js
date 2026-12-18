@@ -1138,21 +1138,20 @@ exports.selectServiceRequestInterest = async (req, res) => {
       [interest.installer_id, requestId]
     );
 
-    const draftResult = await client.query(
+    await client.query(
       `INSERT INTO budgets (user_id, source_service_request_id, status)
-       VALUES ($1, $2, 'draft')
-       RETURNING id`,
+       VALUES ($1, $2, 'draft')`,
       [interest.installer_id, requestId]
     );
-    const draftPath = `/budgets/${draftResult.rows[0].id}/complete`;
+    const orderPath = `/opportunities?pedido=${requestId}`;
 
     await client.query(
       `INSERT INTO notifications (user_id, title, message, type, read, action_path)
        VALUES ($1, 'Você foi escolhido', $2, 'success', FALSE, $3)`,
       [
         interest.installer_id,
-        `O cliente escolheu você no pedido #${requestId}. Abra o rascunho em Orçamentos para conferir as medidas e completar os valores.`,
-        draftPath,
+        `O cliente escolheu você no pedido #${requestId}. Abra o pedido para ver o contato e combinar os detalhes da instalação.`,
+        orderPath,
       ]
     );
 
@@ -1182,8 +1181,8 @@ exports.selectServiceRequestInterest = async (req, res) => {
     await sendPushToUser({
       userId: interest.installer_id,
       title: 'Você foi escolhido',
-      body: 'O cliente escolheu você. Complete o orçamento na InstalarPro.',
-      data: { route: draftPath, url: draftPath },
+      body: 'Abra o pedido para combinar os detalhes com o cliente.',
+      data: { route: orderPath, url: orderPath },
     }).catch(() => null);
 
     return res.json(selectionResponse(updatedRequest, { ...interest, status: 'selected' }, proof));

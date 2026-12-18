@@ -24,7 +24,7 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 const open = async () => {
   render(<MemoryRouter><Opportunities /></MemoryRouter>);
-  await screen.findByRole('button', { name: /Tenho interesse/ });
+  await screen.findByRole('button', { name: /Chamar no WhatsApp|Tenho interesse/ });
 };
 
 describe('interesse e abertura manual do WhatsApp', () => {
@@ -38,7 +38,7 @@ describe('interesse e abertura manual do WhatsApp', () => {
     let finish;
     api.post.mockImplementation(() => new Promise((resolve) => { finish = resolve; }));
     await open();
-    const button = screen.getByRole('button', { name: /Tenho interesse/ });
+    const button = screen.getByRole('button', { name: 'Chamar no WhatsApp' });
     fireEvent.click(button); fireEvent.click(button);
     expect(api.post).toHaveBeenCalledTimes(1);
     expect(popup.location.replace).not.toHaveBeenCalled();
@@ -55,7 +55,7 @@ describe('interesse e abertura manual do WhatsApp', () => {
       <Route path="/opportunities" element={<Opportunities />} />
       <Route path="/budgets/opportunity/42" element={<p>Orçamento do pedido 42</p>} />
     </Routes></MemoryRouter>);
-    fireEvent.click(await screen.findByRole('button', { name: 'Registrar interesse e criar orçamento' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Criar orçamento para WhatsApp' }));
     expect(await screen.findByText('Orçamento do pedido 42')).toBeTruthy();
     expect(api.post).toHaveBeenCalledOnce();
     expect(window.open).not.toHaveBeenCalled();
@@ -65,13 +65,13 @@ describe('interesse e abertura manual do WhatsApp', () => {
     render(<MemoryRouter initialEntries={['/opportunities?pedido=42']}><Opportunities /></MemoryRouter>);
     const quote = await screen.findByRole('link', { name: 'Criar orçamento para WhatsApp' });
     expect(quote.getAttribute('href')).toBe('/budgets/opportunity/42');
-    expect(screen.getByText('Reabrir WhatsApp')).toBeTruthy();
+    expect(screen.getByText('Chamar no WhatsApp')).toBeTruthy();
     expect(api.post).not.toHaveBeenCalled();
   });
   it('fecha a aba em branco quando o servidor recusa o interesse', async () => {
     api.post.mockRejectedValue({ response: { status: 403, data: { error: 'Complete seu perfil.' } } });
     await open();
-    fireEvent.click(screen.getByRole('button', { name: /Tenho interesse/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Chamar no WhatsApp' }));
     await waitFor(() => expect(popup.close).toHaveBeenCalledOnce());
     expect(popup.location.replace).not.toHaveBeenCalled();
     expect(screen.getByRole('tab', { name: /Novas/ }).getAttribute('aria-selected')).toBe('true');
@@ -81,13 +81,26 @@ describe('interesse e abertura manual do WhatsApp', () => {
     render(<MemoryRouter initialEntries={['/opportunities?pedido=42']}><Opportunities /></MemoryRouter>);
     expect((await screen.findByRole('link', { name: 'Revisar e enviar orçamento' })).getAttribute('href')).toBe('/budgets/opportunity/42');
     expect(screen.getByText(/Orçamento salvo:.*250,00/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Chamar no WhatsApp' })).toBeTruthy();
+    expect(screen.queryByText('Abrir WhatsApp com orçamento')).toBeNull();
     expect(window.open).not.toHaveBeenCalled();
+  });
+  it('confere a autorização novamente ao chamar, sem repetir o interesse', async () => {
+    const saved = { ...order, interested_by_me: true, interest_whatsapp_url: url };
+    api.get.mockResolvedValueOnce({ data: { opportunities: [saved] } })
+      .mockResolvedValue({ data: { opportunities: [{ ...saved, interest_whatsapp_url: null }] } });
+    render(<MemoryRouter initialEntries={['/opportunities?pedido=42']}><Opportunities /></MemoryRouter>);
+    fireEvent.click(await screen.findByRole('button', { name: 'Chamar no WhatsApp' }));
+    await waitFor(() => expect(popup.close).toHaveBeenCalledOnce());
+    expect(popup.location.replace).not.toHaveBeenCalled();
+    expect(api.post).not.toHaveBeenCalled();
   });
   it('sem consentimento do cliente não abre WhatsApp e continua nas três abas', async () => {
     api.get.mockResolvedValue({ data: { opportunities: [{ ...order, can_contact_on_interest: false }], eligibility: { can_express_interest: true } } });
     api.post.mockResolvedValue({ data: { opportunity: order } });
     await open();
-    expect(screen.queryByRole('button', { name: 'Registrar interesse e criar orçamento' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Criar orçamento para WhatsApp' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Chamar no WhatsApp' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /Tenho interesse/ }));
     await waitFor(() => expect(screen.getByRole('tab', { name: /Meus interesses/ }).getAttribute('aria-selected')).toBe('true'));
     expect(window.open).not.toHaveBeenCalled();

@@ -2,7 +2,6 @@ import { EstadoCarregando, EstadoErro, EstadoVazio } from '../Layout/Estado';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { Capacitor } from '@capacitor/core';
-import { Browser } from '@capacitor/browser';
 import toast from 'react-hot-toast';
 import api from '../../services/api';
 import { useAuth } from '../../contexts/AuthContext';
@@ -16,7 +15,7 @@ import MarketplaceProposal from './MarketplaceProposal';
 import { ModerationActions } from '../Moderation/Moderation';
 import { formatOpportunityDate, getLinkedBudgetAction, getOpportunityArea, getOpportunityState, getOpportunityTitle, mergeOpportunityPage } from './opportunityView';
 import { hidesPlans, iosPlanLimitMessage, planLinkLabel } from '../../utils/storePlanCopy';
-import { NativeWhatsApp, reserveWhatsAppTab } from '../../utils/budgetWhatsApp';
+import { openBudgetWhatsApp, reserveWhatsAppTab } from '../../utils/budgetWhatsApp';
 import { formatCurrency } from '../../utils/formatters';
 import './Opportunities.css';
 
@@ -54,15 +53,6 @@ export function OpportunityIcon({ name, size = 18 }) {
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name] || paths.briefcase}</svg>;
 }
 
-async function openWhatsApp(url, tab) {
-  if (tab && !tab.closed) { tab.location.replace(url); return; }
-  if (Capacitor.getPlatform() === 'android' && Capacitor.isPluginAvailable('NativeWhatsApp')) { await NativeWhatsApp.open({ url }); return; }
-  if (Capacitor.isNativePlatform()) { await Browser.open({ url }); return; }
-  const opened = window.open(url, '_blank');
-  if (opened) opened.opener = null;
-  else toast('Interesse registrado. Toque em “Reabrir WhatsApp” para continuar.');
-}
-
 function OpportunityPhoto({ src, className = '', alt = '' }) {
   const [failedSource, setFailedSource] = useState(null);
   return src && failedSource !== src
@@ -90,7 +80,7 @@ function WhatsAppAction({ href, children, primary = false }) {
   return <a className={primary ? 'opp-primary' : 'opp-secondary'} href={href} target="_blank" rel="noreferrer" onClick={(event) => {
     if (!Capacitor.isNativePlatform()) return;
     event.preventDefault();
-    void openWhatsApp(href).catch(() => toast.error('Não foi possível abrir o WhatsApp.'));
+    void openBudgetWhatsApp(href).catch(() => toast.error('Não foi possível abrir o WhatsApp.'));
   }}><OpportunityIcon name="whatsapp" size={21} />{children}</a>;
 }
 
@@ -101,6 +91,7 @@ export function OpportunityDetail({ item, eligibility, sending, onInterest, onCl
   const state = getOpportunityState(item);
   const closed = ['closed', 'completed', 'canceled', 'expired'].includes(state.key);
   const budgetAction = getLinkedBudgetAction(item);
+  const contactFirst = item.status === 'selected' && !item.is_direct && item.whatsapp_url && !item.proposal_status;
   const readinessLink = eligibility.requirement_code === 'FREE_INTEREST_LIMIT' ? '/subscription' : '/profile';
   const hidePlanLimit = readinessLink === '/subscription' && hidesPlans();
   return (
@@ -131,26 +122,35 @@ export function OpportunityDetail({ item, eligibility, sending, onInterest, onCl
         {state.key !== 'new' ? <div className={'opp-outcome opp-outcome--' + state.key}><strong>{state.label}</strong><p>{state.hint}</p></div> : null}
         {item.interaction_blocked ? <p className="opp-action-note">Novos contatos indisponíveis. O histórico do pedido continua salvo.</p> : null}
         {item.selected_by_me ? <>
-          {item.whatsapp_url ? <WhatsAppAction href={item.whatsapp_url}>Chamar no WhatsApp</WhatsAppAction> : null}
-          {budgetAction ? <Link className={budgetAction.primary ? 'opp-primary' : 'opp-secondary'} to={budgetAction.to}>{budgetAction.label}</Link> : null}
+          {item.whatsapp_url ? <WhatsAppAction href={item.whatsapp_url} primary={contactFirst}>Chamar no WhatsApp</WhatsAppAction> : null}
+          {budgetAction ? <Link className={budgetAction.primary && !contactFirst ? 'opp-primary' : 'opp-secondary'} to={budgetAction.to}>{budgetAction.label}</Link> : null}
           <MarketplaceProposal requestId={item.id} requestStatus={item.status} proposalStatus={item.proposal_status}
             interactionBlocked={item.interaction_blocked}
             onUpdated={onUpdated} triggerClassName={budgetAction?.primary || closed ? 'opp-secondary' : 'opp-primary'} />
         </> : closed || item.not_selected || item.interaction_blocked ? null : item.is_direct ? (
           <><button className="opp-primary" type="button" disabled={sending} onClick={() => onInterest(item)}><OpportunityIcon name="check" size={21} />{sending ? 'Preparando orçamento…' : 'Aceitar e montar orçamento'}</button><p className="opp-action-note">Este cliente enviou o pedido só para você. Aceitar abre um rascunho, sem enviar mensagens nem confirmar o serviço.</p></>
-        ) : item.interest_whatsapp_url ? <>
-          <WhatsAppAction href={item.interest_whatsapp_url} primary>Reabrir WhatsApp</WhatsAppAction>
-          <Link className="opp-secondary" to={`/budgets/opportunity/${item.id}`}>
-            {item.my_quote_total ? 'Revisar e enviar orçamento' : 'Criar orçamento para WhatsApp'}
-          </Link>
-          <p className="opp-action-note">{item.my_quote_total
-            ? `Orçamento salvo: ${formatCurrency(item.my_quote_total)}. Você pode alterar os valores antes de enviar.`
-            : 'Opcional. Envie o valor junto com a apresentação e o link do seu perfil.'}</p>
-        </>
-          : item.interested_by_me ? null : eligibility.can_express_interest !== false
-            ? <><button className="opp-primary" type="button" disabled={sending} onClick={() => onInterest(item)}><OpportunityIcon name={item.can_contact_on_interest ? 'whatsapp' : 'check'} size={21} />{sending ? 'Registrando interesse...' : 'Tenho interesse'}</button>
-              {item.can_contact_on_interest && <button className="opp-secondary" type="button" disabled={sending} onClick={() => onInterest(item, true)}>Registrar interesse e criar orçamento</button>}
-              <p className="opp-action-note">{item.can_contact_on_interest ? 'Abra o WhatsApp agora ou inclua um orçamento antes de enviar.' : 'Seu interesse será apresentado ao cliente.'}<br />O cliente escolhe o profissional.</p></>
+        ) : item.interest_whatsapp_url || (!item.interested_by_me && item.can_contact_on_interest && eligibility.can_express_interest !== false) ? (
+          <>
+            <button className="opp-primary" type="button" disabled={sending} onClick={() => onInterest(item)}>
+              <OpportunityIcon name="whatsapp" size={21} />Chamar no WhatsApp
+            </button>
+            {item.interest_whatsapp_url ? (
+              <Link className="opp-secondary" to={`/budgets/opportunity/${item.id}`}>
+                {item.my_quote_total ? 'Revisar e enviar orçamento' : 'Criar orçamento para WhatsApp'}
+              </Link>
+            ) : (
+              <button className="opp-secondary" type="button" disabled={sending} onClick={() => onInterest(item, true)}>
+                Criar orçamento para WhatsApp
+              </button>
+            )}
+            <p className="opp-action-note" role="status">{sending ? 'Preparando pedido…' : <>
+              {item.my_quote_total ? `Orçamento salvo: ${formatCurrency(item.my_quote_total)}. ` : ''}
+              As duas opções incluem o link do seu perfil para este pedido. Você confirma o envio no WhatsApp.
+            </>}</p>
+          </>
+        ) : item.interested_by_me ? null : eligibility.can_express_interest !== false
+            ? <><button className="opp-primary" type="button" disabled={sending} onClick={() => onInterest(item)}><OpportunityIcon name="check" size={21} />{sending ? 'Registrando interesse...' : 'Tenho interesse'}</button>
+              <p className="opp-action-note">Seu interesse será apresentado ao cliente. O cliente escolhe o profissional.</p></>
             : hidePlanLimit ? <p className="opp-action-note">{iosPlanLimitMessage('FREE_INTEREST_LIMIT')}</p>
             : <><Link className="opp-primary" to={readinessLink}>{readinessLink === '/subscription' ? planLinkLabel('Conhecer o Pro') : 'Revisar meu perfil'}</Link><p className="opp-action-note">{eligibility.message || 'Complete os dados essenciais para demonstrar interesse.'}</p></>}
       </footer>
@@ -248,9 +248,23 @@ export default function Opportunities() {
   const handleInterest = async (item, withQuote = false) => {
     if (pendingInterest.current) return;
     pendingInterest.current = true;
-    const whatsAppTab = !withQuote && !item.is_direct && item.can_contact_on_interest ? reserveWhatsAppTab() : null;
+    const reopen = Boolean(item.interest_whatsapp_url);
+    const whatsAppTab = !withQuote && !item.is_direct && (item.can_contact_on_interest || reopen) ? reserveWhatsAppTab() : null;
     setSendingId(item.id);
     try {
+      if (reopen) {
+        // Check current consent and status before opening a previously viewed request.
+        const { data } = await api.get('/opportunities', { params: { status: 'interested', request_id: item.id } });
+        const link = data.opportunities.find((row) => row.id === item.id)?.interest_whatsapp_url;
+        if (!link) {
+          whatsAppTab?.close();
+          toast.error('O contato não está mais disponível para este pedido.');
+          reload();
+          return;
+        }
+        await openBudgetWhatsApp(link, whatsAppTab);
+        return;
+      }
       const { data } = await api.post('/opportunities/' + item.id + (item.is_direct ? '/accept-direct' : '/interest'));
       notifyPanelBadgeCountsChanged();
       void refreshSubscription();
@@ -269,12 +283,13 @@ export default function Opportunities() {
         setRefresh((current) => current + 1);
       }
       if (data.opportunity?.interest_whatsapp_url) {
-        try { await openWhatsApp(data.opportunity.interest_whatsapp_url, whatsAppTab); }
-        catch { whatsAppTab?.close(); toast('Interesse registrado. Use “Reabrir WhatsApp” para continuar.'); }
+        try { await openBudgetWhatsApp(data.opportunity.interest_whatsapp_url, whatsAppTab); }
+        catch { whatsAppTab?.close(); toast('Interesse registrado. Use “Chamar no WhatsApp” para tentar novamente.'); }
       } else { whatsAppTab?.close(); toast.success('Interesse registrado. Acompanhe em “Meus interesses”.'); }
     } catch (error) {
       whatsAppTab?.close();
-      toast.error(error.response?.data?.error || (item.is_direct ? 'Não foi possível aceitar o pedido direto.' : 'Não foi possível registrar o interesse.'));
+      toast.error(error.response?.data?.error || (reopen ? 'Não foi possível abrir o WhatsApp.' :
+        item.is_direct ? 'Não foi possível aceitar o pedido direto.' : 'Não foi possível registrar o interesse.'));
     } finally { pendingInterest.current = false; if (alive.current) setSendingId(null); }
   };
 
