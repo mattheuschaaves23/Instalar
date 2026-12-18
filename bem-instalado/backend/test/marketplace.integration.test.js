@@ -286,6 +286,9 @@ test('cadastro, pagamento, proposta, contratação e conclusão com SMTP simulad
     assert.equal(chat.pathname, '/5548988888888');
     assert.match(chat.searchParams.get('text'), /Escolher este instalador/);
     assert.ok(chat.searchParams.get('text').includes(`/installers/${installerId}?pedido=${serviceRequest.id}`));
+    const profileUrl = new URL(chat.searchParams.get('text').split('\n').at(-1));
+    assert.match(profileUrl.hash, /^#escolha=[A-Za-z0-9_-]{43}$/);
+    assert.equal(profileUrl.search, '?pedido=' + serviceRequest.id);
     assert.ok(!chat.searchParams.get('text').includes(serviceRequest.client_access_token));
     assert.equal(interest.body.opportunity.address_reference, null);
     assert.equal(interest.body.opportunity.client_email, null);
@@ -304,6 +307,7 @@ test('cadastro, pagamento, proposta, contratação e conclusão com SMTP simulad
     const prepared = new URL(quoteResponse.body.link);
     assert.equal(prepared.pathname, chat.pathname);
     const message = prepared.searchParams.get('text');
+    assert.equal(message.split('\n').at(-1), profileUrl.href);
     assert.ok(message.includes(`/installers/${installerId}?pedido=${serviceRequest.id}`));
     assert.match(message, /• Sala · 3 rolos — R\$ 450,00/);
     assert.doesNotMatch(message, /rolo\(s\)|Tenho interesse|Veja meu perfil:/);
@@ -322,6 +326,12 @@ test('cadastro, pagamento, proposta, contratação e conclusão com SMTP simulad
       method: 'POST', headers: authHeaders, body: JSON.stringify({}),
     });
     assert.equal(repeatedInterest.response.status, 200, JSON.stringify(repeatedInterest.body));
+    assert.equal(repeatedInterest.body.opportunity.interest_whatsapp_url, chat.href);
+    const remoteProfile = await requestJson(baseUrl, '/api/public' + profileUrl.pathname + profileUrl.search, {
+      headers: { 'X-Guest-Choice': String(installerId), 'X-WhatsApp-Choice': new URLSearchParams(profileUrl.hash.slice(1)).get('escolha') },
+    });
+    assert.equal(remoteProfile.body.guest_choice?.requires_address, true, 'pedido de conta também aceita link sem login');
+    assert.ok(!JSON.stringify(remoteProfile.body).includes(serviceRequest.client_access_token));
     const interestMail = sentMail.filter((mail) => mail.subject.includes('Novo instalador interessado'));
     assert.equal(interestMail.length, 1);
     const profilePath = `/installers/${installerId}?pedido=${serviceRequest.id}`;
@@ -592,6 +602,62 @@ test('cadastro, pagamento, proposta, contratação e conclusão com SMTP simulad
       });
       assert.equal(forgot.response.status, 204);
       assert.match(forgot.response.headers.get('set-cookie'), /instalarpro_choice=;/);
+    });
+
+    await t.test('WhatsApp em outro navegador exige o endereço e limita os dados e tentativas', async (t) => {
+      const reset = () => pool.query("DELETE FROM api_rate_limits WHERE scope LIKE 'POST:/api/public:/service-requests%'");
+      await reset();
+      t.after(reset);
+      const created = await requestJson(baseUrl, '/api/public/service-requests', {
+        method: 'POST', body: JSON.stringify({ ...location, client_name: 'Cliente Teste', client_phone: '48988888888',
+          service: 'wallpaper', city: 'Palhoça', state: 'SC', privacy_consent: true, whatsapp_contact_consent: true }),
+      });
+      assert.equal(created.response.status, 201);
+      const order = created.body.service_request;
+      const result = await requestJson(baseUrl, `/api/opportunities/${order.id}/interest`, {
+        method: 'POST', headers: authHeaders, body: '{}',
+      });
+      const text = new URL(result.body.opportunity.interest_whatsapp_url).searchParams.get('text');
+      const link = new URL(text.split('\n').at(-1));
+      const path = '/api/public' + link.pathname + link.search;
+      const key = new URLSearchParams(link.hash.slice(1)).get('escolha');
+      const headers = { 'X-Guest-Choice': String(installerId), 'X-WhatsApp-Choice': key };
+      const profile = (extra) => requestJson(baseUrl, path, { headers: { ...headers, ...extra } });
+      const payload = (await profile()).body;
+      const choice = payload.guest_choice;
+      assert.equal(choice.requires_address, true);
+      assert.ok(!JSON.stringify(payload).includes(order.client_access_token));
+      const original = await profile({ Cookie: created.response.headers.get('set-cookie').split(';')[0] });
+      assert.equal(original.body.guest_choice.requires_address, false);
+      const altered = { 'X-WhatsApp-Choice': (key[0] === 'a' ? 'b' : 'a') + key.slice(1) };
+      for (const extra of [altered, authHeaders, { 'Sec-Fetch-Site': 'cross-site' }]) {
+        assert.equal((await profile(extra)).body.guest_choice, undefined);
+      }
+      const interests = `/api/public/service-requests/${order.id}/interests`;
+      assert.equal((await requestJson(baseUrl, interests, { headers })).response.status, 400);
+      const select = (data, extra = {}) => requestJson(baseUrl, `${interests}/${choice.interest_id}/select`, {
+        method: 'POST', headers: { ...headers, ...extra }, body: JSON.stringify(data),
+      });
+      const correct = { zip_code: '88130000', house_number: '123' };
+      assert.equal((await select(correct, altered)).response.status, 404);
+      for (const data of [{}, { ...correct, zip_code: '88130001' }, { ...correct, house_number: '124' }]) {
+        const denied = await select(data);
+        assert.equal(denied.response.status, 422);
+        assert.equal(denied.body.code, 'CHOICE_ADDRESS_MISMATCH');
+      }
+      assert.equal((await profile()).body.guest_choice.status, 'open');
+      const choices = await Promise.all([select(correct), select(correct)]);
+      for (const response of choices) {
+        assert.equal(response.response.status, 200);
+        assert.deepEqual(response.body.request, { id: order.id, status: 'selected', selected_installer_id: installerId });
+        assert.deepEqual(response.body.selected_interest, { id: choice.interest_id, installer_id: installerId, selected: true });
+      }
+      assert.equal((await select(correct)).response.status, 429);
+      assert.equal((await profile()).body.guest_choice.status, 'selected');
+      const notices = (await getAlerts(authHeaders)).body.filter(
+        (item) => item.title === 'Você foi escolhido' && item.action_path === '/opportunities?pedido=' + order.id);
+      assert.equal(notices.length, 1);
+      assert.equal((await pool.query('SELECT id FROM budgets WHERE source_service_request_id = $1', [order.id])).rowCount, 1);
     });
 
     await t.test('cliques simultâneos não duplicam interesses nem permitem dois escolhidos', async () => {

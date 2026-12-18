@@ -25,7 +25,7 @@ import {
   writePublishedClientRequest,
 } from '../../utils/clientRequest';
 import {
-  PROFILE_SECTIONS, REVIEW_FORM_ANCHOR, buildProfileSectionHash, readInstallerLinkTokenFromHash, readProfileSection,
+  PROFILE_SECTIONS, REVIEW_FORM_ANCHOR, buildProfileSectionHash, readChoiceFromHash, readInstallerLinkTokenFromHash, readProfileSection,
 } from '../../utils/installerProfileSections';
 
 const emptyReviewForm = { reviewer_name: '', reviewer_region: '', rating: 5, comment: '' };
@@ -95,9 +95,6 @@ function getClientLoginPath(nextPath) {
   return `/cliente/entrar?next=${encodeURIComponent(nextPath)}`;
 }
 
-const browserHint = 'Use o navegador em que fez o pedido. Se informou um e-mail, também pode abrir o perfil pelo aviso da InstalarPro.';
-
-
 export default function InstallerProfile({ ownerPreview = null } = {}) {
   const ensureUgcTerms = useUgcTerms();
   const params = useParams();
@@ -112,6 +109,8 @@ export default function InstallerProfile({ ownerPreview = null } = {}) {
   const [requestContext, setRequestContext] = useState(null);
   const [chosen, setChosen] = useState(null);
   const [selecting, setSelecting] = useState(false);
+  const addressDialog = useRef(null);
+  const [addressError, setAddressError] = useState('');
   const [reviewForm, setReviewForm] = useState(emptyReviewForm);
   const [sendingReview, setSendingReview] = useState(false);
   const [turnstileToken, setTurnstileToken] = useState('');
@@ -143,14 +142,19 @@ export default function InstallerProfile({ ownerPreview = null } = {}) {
   const moderationHeaders = inviteToken ? { [linkContract.authorizationHeader]: inviteToken } : undefined;
 
   const useBrowserChoice = Boolean(linkedRequest && !linkedRequest.token && !user && !loadingSession);
+  const whatsappChoice = useBrowserChoice ? readChoiceFromHash(location.hash) : '';
+  const browserHint = whatsappChoice
+    ? 'Este link não está mais disponível. Confira se o pedido ainda está aberto ou peça ao instalador um novo link.'
+    : 'Peça ao instalador que reenvie o link pelo WhatsApp ou abra o pedido pelo navegador original ou pelo e-mail da InstalarPro.';
   const requestProfile = useCallback(async (signal) => {
     const headers = linkedRequest?.token ? { 'X-Client-Request-Token': linkedRequest.token } : {};
     if (useBrowserChoice) headers['X-Guest-Choice'] = String(id);
+    if (whatsappChoice) headers['X-WhatsApp-Choice'] = whatsappChoice;
     if (inviteToken) headers[linkContract.authorizationHeader] = inviteToken;
     const params = linkedRequest ? { pedido: linkedRequest.id } : {};
     const { data } = await api.get(`/public/installers/${id}`, { headers, params, signal });
     return data;
-  }, [id, linkedRequest, inviteToken, useBrowserChoice]);
+  }, [id, linkedRequest, inviteToken, useBrowserChoice, whatsappChoice]);
 
   useEffect(() => {
     if (ownerMode || (linkedRequest && loadingSession)) return undefined;
@@ -216,14 +220,23 @@ export default function InstallerProfile({ ownerPreview = null } = {}) {
   const canChoose = Boolean(!alreadyChosen && !needsAccess && interest && !interest.interaction_blocked && request?.status === 'open'
     && (!request.expires_at || Date.parse(request.expires_at) > Date.now()));
 
-  const chooseInstaller = async () => {
+  const requiresAddress = Boolean(browserChoice?.requires_address);
+  const chooseInstaller = async (address) => {
     if (!canChoose || selecting) return;
+    if (requiresAddress && !address) {
+      setAddressError('');
+      addressDialog.current?.showModal();
+      return;
+    }
     setSelecting(true);
+    setAddressError('');
     try {
       const headers = linkedRequest.token ? { 'X-Client-Request-Token': linkedRequest.token } : {};
       if (browserChoice) headers['X-Guest-Choice'] = String(id);
-      const { data } = await api.post(`/public/service-requests/${request.id}/interests/${interest.id}/select`, {}, { headers });
+      if (requiresAddress) headers['X-WhatsApp-Choice'] = whatsappChoice;
+      const { data } = await api.post(`/public/service-requests/${request.id}/interests/${interest.id}/select`, address || {}, { headers });
       if (browserChoice) {
+        addressDialog.current?.close();
         setChosen({ requestId: requestedId, installerId: id });
         toast.success('Escolha registrada. O instalador já foi avisado.');
         return;
@@ -233,7 +246,9 @@ export default function InstallerProfile({ ownerPreview = null } = {}) {
       toast.success('Instalador escolhido e avisado para preparar o orçamento.');
       navigate(`/cliente/pedido${buildClientRequestTrackingHash(selectedRequest)}`, { replace: true });
     } catch (error) {
-      toast.error(error.response?.data?.error || 'Não foi possível escolher o instalador.');
+      const message = error.response?.data?.error || 'Não foi possível escolher o instalador.';
+      if (requiresAddress) setAddressError(message);
+      else toast.error(message);
     } finally {
       setSelecting(false);
     }
@@ -376,7 +391,7 @@ export default function InstallerProfile({ ownerPreview = null } = {}) {
     <div className="ig-profile-decision">
       <small id={`decision-${placement}`}>Escolha definitiva. Este profissional receberá seu endereço e WhatsApp.</small>
       <button aria-describedby={`decision-${placement}`} className="ig-profile-primary-action ig-profile-choose"
-        disabled={selecting} onClick={chooseInstaller} type="button">
+        aria-haspopup={requiresAddress ? 'dialog' : undefined} disabled={selecting} onClick={() => chooseInstaller()} type="button">
         <ProfileIcon name="check" size={20} />
         {selecting ? 'Confirmando escolha…' : 'Escolher este instalador'}
       </button>
@@ -465,6 +480,35 @@ export default function InstallerProfile({ ownerPreview = null } = {}) {
           </div>
         </header>
 
+        {chooseAction && requiresAddress ? (
+          <dialog aria-labelledby="choice-address-heading" aria-describedby="choice-address-help"
+            className="ig-direct-request ig-choice-address" ref={addressDialog} key={browserChoice.interest_id}
+            onCancel={(event) => { if (selecting) event.preventDefault(); }}
+            onClose={(event) => event.currentTarget.querySelector('form')?.reset()}>
+            <div className="ig-direct-request-body">
+              <h2 id="choice-address-heading">Confirme o endereço</h2>
+              <p id="choice-address-help">Para escolher {installer.display_name} no pedido #{requestId}, informe os dados da instalação. Não precisa fazer login.</p>
+              <form onSubmit={(event) => {
+                event.preventDefault();
+                const fields = new FormData(event.currentTarget);
+                void chooseInstaller({ zip_code: fields.get('zip_code'), house_number: fields.get('house_number') });
+              }}>
+                <fieldset className="ig-direct-fields" disabled={selecting}>
+                  <label>CEP<input name="zip_code" autoComplete="postal-code" inputMode="numeric" maxLength={9}
+                    pattern="[0-9]{5}-?[0-9]{3}" placeholder="00000-000" required /></label>
+                  <label>Número da casa<input name="house_number" maxLength={20} placeholder="Ex.: 120 ou S/N" required /></label>
+                </fieldset>
+                {addressError ? <p className="ig-direct-error" role="alert">{addressError}</p> : null}
+                <div className="ig-choice-actions">
+                  <button className="ig-direct-secondary" disabled={selecting} onClick={() => addressDialog.current?.close()} type="button">Cancelar</button>
+                  <button className="ig-profile-primary-action" disabled={selecting} type="submit">
+                    {selecting ? 'Confirmando…' : 'Confirmar escolha'}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </dialog>
+        ) : null}
         {showDirectForm ? <DirectProfileRequest installer={installer} inviteToken={inviteToken} key={installer.id} onClose={() => {
           setDirectFormInstaller(null);
           directFormTrigger.current?.focus({ preventScroll: true });
@@ -545,7 +589,7 @@ export default function InstallerProfile({ ownerPreview = null } = {}) {
         </section>
 
         <section aria-labelledby="perfil-aba-agenda" className="ig-profile-panel ig-profile-agenda ig-profile-tabpanel" hidden={activeSection !== 'agenda'} id="agenda" role="tabpanel" tabIndex={0}>
-          <div className="ig-panel-heading"><div><span><ProfileIcon name="calendar" size={18} /></span><div><p>Disponibilidade</p><h2>Próximos horários livres</h2></div></div>{!directMode ? <Link to={profileActionPath}>{profileActionLabel}</Link> : null}</div>
+          <div className="ig-panel-heading"><div><span><ProfileIcon name="calendar" size={18} /></span><div><p>Disponibilidade</p><h2>Próximos horários livres</h2></div></div>{!directMode && !browserChoice && !needsAccess ? <Link to={profileActionPath}>{profileActionLabel}</Link> : null}</div>
           {slots.length ? (
             <div className="ig-slot-grid">{slots.slice(0, 4).map(([date, dateSlots]) => <article key={date}><strong>{formatLongDate(`${date}T12:00:00`)}</strong><span>{dateSlots.map((slot) => `${slot.start_time} – ${slot.end_time}`).join(' · ')}</span></article>)}</div>
           ) : installer.available_dates?.length ? (

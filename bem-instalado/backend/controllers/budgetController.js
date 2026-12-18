@@ -288,7 +288,7 @@ async function findOpportunityQuote(db, req, lock = false) {
     `SELECT sr.id, sr.service_label, sr.place_label, sr.neighborhood, sr.city, sr.state, sr.rooms,
             sr.material_label, sr.measurement_detail, sr.wall_size, sr.roll_count, sr.details,
             sr.direct_quote_details->'environments' AS request_environments,
-            sr.status, sr.expires_at, sr.client_phone, sr.whatsapp_contact_consent_at,
+            sr.status, sr.expires_at, sr.client_phone, sr.whatsapp_contact_consent_at, sr.client_user_id, sr.client_access_token,
             i.id AS interest_id, i.quote_preview, u.name, u.business_name,
             u.city AS installer_city, u.state AS installer_state
        FROM service_requests sr

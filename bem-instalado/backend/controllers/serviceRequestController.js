@@ -1,6 +1,6 @@
 const crypto = require('crypto');
 const pool = require('../config/database');
-const { clearChoices, matchesRequest, readProof, rememberChoice } = require('../utils/guestChoice');
+const { clearChoices, choiceMethod, confirmsAddress, readProof, rememberChoice } = require('../utils/guestChoice');
 const generateWhatsAppLink = require('../utils/whatsapp');
 const { getPublicAppUrl, interestedProfilePath, buildInterestWhatsAppLink } = require('../utils/interestContact');
 const { sendServiceRequestInterestEmail } = require('../services/email');
@@ -924,7 +924,9 @@ exports.expressInterest = async (req, res) => {
     return res.json({
       opportunity: serializeOpportunity({
         ...request,
-        interest_whatsapp_url: buildInterestWhatsAppLink(req, installer, request),
+        interest_whatsapp_url: buildInterestWhatsAppLink(req, installer, {
+          ...request, interest_id: interestInsert.rows[0]?.id ?? existingInterest.rows[0]?.id,
+        }),
         interested_by_me: true,
         my_interest_status: 'interested',
         my_interest_at: new Date().toISOString(),
@@ -1053,14 +1055,15 @@ exports.selectServiceRequestInterest = async (req, res) => {
         FROM service_requests
         WHERE id = $1
           AND (client_access_token = NULLIF($2, '') OR client_user_id = $3
-               OR ($4::boolean AND client_user_id IS NULL))
+               OR ($4::boolean AND (client_user_id IS NULL OR $5::boolean)))
         FOR UPDATE
       `,
-      [requestId, token, accountId, Boolean(proof)]
+      [requestId, token, accountId, Boolean(proof), Boolean(proof?.whatsapp)]
     );
     const request = requestResult.rows[0];
 
-    if (!request || (proof && !matchesRequest(proof, request))) {
+    const method = proof && choiceMethod(proof, request, interestId);
+    if (!request || (proof && !method)) {
       await client.query('ROLLBACK');
       return res.status(404).json({ error: 'Solicitação não encontrada.' });
     }
@@ -1107,6 +1110,14 @@ exports.selectServiceRequestInterest = async (req, res) => {
       return res.status(409).json({
         error: 'Este pedido já tem um instalador escolhido. A escolha final não pode ser alterada.',
         code: 'INSTALLER_ALREADY_SELECTED',
+      });
+    }
+
+    if (method === 'whatsapp' && !confirmsAddress(request, req.body)) {
+      await client.query('ROLLBACK');
+      return res.status(422).json({
+        code: 'CHOICE_ADDRESS_MISMATCH',
+        error: 'O CEP e o número da casa não conferem com o pedido. Confira os dois dados e tente novamente.',
       });
     }
 

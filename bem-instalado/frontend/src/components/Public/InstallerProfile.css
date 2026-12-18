@@ -445,6 +445,18 @@ html[data-site-theme] .ig-installer-profile .ig-profile-verified {
   color: var(--ig-ink);
 }
 .ig-direct-request[open] { display: flex; flex-direction: column; }
+.ig-direct-request.ig-choice-address {
+  width: min(27rem, calc(100% - 1.5rem));
+  height: fit-content;
+  max-height: calc(100vh - 1.5rem);
+  max-height: calc(100dvh - 1.5rem);
+  border-radius: 1rem;
+}
+.ig-choice-address h2 { margin: 0 0 .45rem; font-size: 1.25rem; font-weight: 750; }
+.ig-choice-address .ig-direct-fields { margin-top: 1rem; padding: 0; border: none; }
+.ig-choice-address .ig-direct-fields input { font-size: 1rem; }
+.ig-choice-actions { display: flex; justify-content: flex-end; gap: .6rem; flex-wrap: wrap-reverse; }
+.ig-choice-actions button { min-height: 44px; flex: 1 0 auto; font-size: .85rem; }
 .ig-direct-request::backdrop { background: rgb(11 19 26 / 66%); }
 html:has(.ig-direct-request[open]) { overflow: hidden; }
 .ig-direct-request-header {
