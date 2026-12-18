@@ -19,7 +19,8 @@ const env = {
 const sale = { plan: 'yearly', reference: 'instalapro-fixture', customer_id: 'cus_fixture' };
 const noPool = new Proxy({}, { get() { assert.fail('nenhuma consulta ao banco esperada'); } });
 const noProvider = async () => assert.fail('nenhuma requisição ao provedor esperada');
-const consent = { accepted: true, consent_version: 'asaas-pilot-v1', amount_cents: 53892 };
+const consent = { accepted: true, consent_version: 'asaas-pilot-v2', amount_cents: 53892,
+  first_charge_on: require('../scripts/asaasTrialSandbox').firstChargeDate() };
 
 test('piloto de produção é isolado do Preview e bloqueia chaves de teste ou do contrato antigo', () => {
   assert.equal(typeof getBillingConfig, 'function', 'Configuração de piloto ainda não existe');
@@ -28,6 +29,21 @@ test('piloto de produção é isolado do Preview e bloqueia chaves de teste ou d
   assert.equal(getBillingConfig({ ...env, ASAAS_NEXT_API_KEY: '$aact_hmlg_fixture_key_test_only' }), null);
   assert.equal(getBillingConfig({ ...env, ASAAS_API_KEY: env.ASAAS_NEXT_API_KEY }), null);
   assert.equal(getBillingConfig({ ...env, ASAAS_PILOT_RECEIVER_ENABLED: 'false' }), null);
+});
+
+test('mais de um piloto exige primeiro pagamento conferido, lista restrita e configuração inequívoca', () => {
+  const { canStartManagedTrial } = require('../services/managedAsaasTrial');
+  const expanded = { ...env, ASAAS_PILOT_INSTALLER_ID: undefined, ASAAS_PILOT_INSTALLER_IDS: '42, 43',
+    ASAAS_PILOT_FIRST_PAYMENT_VERIFIED: 'true' };
+  const config = getBillingConfig(expanded);
+  assert.ok(canStartManagedTrial(config, 42));
+  assert.ok(canStartManagedTrial(config, 43));
+  assert.equal(canStartManagedTrial(config, 44), false);
+  for (const changes of [
+    { ASAAS_PILOT_FIRST_PAYMENT_VERIFIED: 'false' }, { ASAAS_PILOT_INSTALLER_ID: '42' },
+    { ASAAS_PILOT_INSTALLER_IDS: '42,*' }, { ASAAS_PILOT_INSTALLER_IDS: '42,42' },
+    { ASAAS_PILOT_INSTALLER_IDS: Array.from({ length: 21 }, (_, i) => i + 1).join(',') },
+  ]) assert.equal(getBillingConfig({ ...expanded, ...changes }).enrollment, false);
 });
 
 test('sem aprovação da homologação, webhook continua ativo mas nenhum checkout real começa', async () => {
@@ -41,6 +57,7 @@ test('produção exige o instalador autorizado e aceite do valor e da recorrênc
   await assert.rejects(startTrial(noPool, config, 43, 'yearly', consent, 49.9, noProvider), { status: 403 });
   await assert.rejects(startTrial(noPool, config, 42, 'yearly', { ...consent, amount_cents: 4990 }, 49.9, noProvider), { status: 409 });
   await assert.rejects(startTrial(noPool, config, 42, 'yearly', true, 49.9, noProvider), { status: 409 });
+  await assert.rejects(startTrial(noPool, config, 42, 'yearly', { ...consent, first_charge_on: '2000-01-01' }, 49.9, noProvider), { status: 409 });
 });
 
 test('a carteira esperada é conferida antes de qualquer tentativa; uma chave de outra conta não pode cobrar', async () => {

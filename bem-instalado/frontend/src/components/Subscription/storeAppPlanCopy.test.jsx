@@ -101,9 +101,9 @@ describe('site continua vendendo o Pro', () => {
     expect(text).toContain('Pix mensal');
   });
 
-  it('cadastro e uso do plano no navegador mantem o convite ao Pro', () => {
+  it('cadastro sem contratação e convite para conhecer o Pro separado', () => {
     fixtures.storeApp = false;
-    expect(visibleText(render(() => <Register />))).toContain('assine o Pro por R$ 49,90 por mês');
+    expect(visibleText(render(() => <Register />))).toContain('Cadastro sem cobrança');
     expect(visibleText(render(() => <PlanUsage usageKey="clients" />))).toContain('Conhecer o Pro');
   });
 });

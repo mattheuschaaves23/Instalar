@@ -21,12 +21,16 @@ function getPlan(plan, monthlyPrice) {
   throw new Error('Informe o plano mensal ou anual.');
 }
 
-function makeCheckout(plan, now = new Date(), reference = `instalapro-trial-sandbox-${randomUUID()}`, monthlyPrice) {
-  const { cents, cycle } = getPlan(plan, monthlyPrice);
+function firstChargeDate(now = new Date()) {
   // O Asaas pode executar em qualquer hora do dia informado. Avance para
   // o dia seguinte ao fim do teste mais tardio possível, no fuso da cobrança.
   const latestTrialEnd = now.getTime() + TIMEOUT_MS + CHECKOUT_MINUTES * 60000 + TRIAL_DAYS * DAY_MS;
-  const firstChargeOn = dateFormatter.format(new Date(latestTrialEnd + DAY_MS));
+  return dateFormatter.format(new Date(latestTrialEnd + DAY_MS));
+}
+
+function makeCheckout(plan, now = new Date(), reference = `instalapro-trial-sandbox-${randomUUID()}`, monthlyPrice) {
+  const { cents, cycle } = getPlan(plan, monthlyPrice);
+  const firstChargeOn = firstChargeDate(now);
   return {
     externalReference: reference,
     billingTypes: ['CREDIT_CARD'],
@@ -219,4 +223,4 @@ if (require.main === module) {
     });
 }
 
-module.exports = { getPlan, makeCheckout, parseCheckoutLink, sandboxClient, run };
+module.exports = { firstChargeDate, getPlan, makeCheckout, parseCheckoutLink, sandboxClient, run };

@@ -97,6 +97,19 @@ it('com o estado guardado, uma falha de rede não derruba o Pro da tela', async 
   expect(screen.getByText('Instalador Pro')).toBeTruthy();
 });
 
+it('não restaura o resumo do plano guardado há mais de cinco minutos', async () => {
+  await visitaAnterior(true);
+  const clock = vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 301000);
+  try {
+    api.get.mockReturnValue(pendente().promise);
+    render(tela());
+    expect(screen.getByText('Consultando plano')).toBeTruthy();
+    expect(JSON.stringify({ ...localStorage })).not.toContain('is_pro');
+  } finally {
+    clock.mockRestore();
+  }
+});
+
 it('não usa o estado guardado de um Pro já vencido nem o de outra conta', async () => {
   await visitaAnterior(true, { expires_at: '2020-01-01T00:00:00Z' });
   api.get.mockReturnValue(pendente().promise);

@@ -23,6 +23,7 @@ test(`${environment}: identidade única, replay, débito posterior, estorno e ca
         INSERT INTO subscriptions(user_id, plan, status) VALUES (1,'free','active');
       `);
       await db.exec(readFileSync(path.join(__dirname, '../db/migrations/030_asaas_managed_trial.sql'), 'utf8'));
+      await db.exec(readFileSync(path.join(__dirname, '../db/migrations/035_managed_trial_consent.sql'), 'utf8'));
 
       const accountId = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
       const walletId = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
@@ -40,7 +41,8 @@ test(`${environment}: identidade única, replay, débito posterior, estorno e ca
       const config = production ? getBillingConfig(liveEnv) : {
         environment, accountId, webhookToken, identityKey, returnOrigin: 'https://preview.example.com',
       };
-      const consent = production ? { accepted: true, consent_version: 'asaas-pilot-v1', amount_cents: 4990 } : true;
+      const consent = production ? { accepted: true, consent_version: 'asaas-pilot-v2', amount_cents: 4990,
+        first_charge_on: require('../scripts/asaasTrialSandbox').firstChargeDate() } : true;
       // CPF generated for this fixture, not a customer record. Never call an external provider here.
       const cpf = '00000000191';
       let createCount = 0;
@@ -113,6 +115,7 @@ test(`${environment}: identidade única, replay, débito posterior, estorno e ca
       assert.equal(createCount, 0);
       customer = { ...validCustomer };
       const checkout = await startTrial(pool, config, 1, 'monthly', consent, 49.9, request);
+      assert.equal((await getTrial(pool, config, 1)).consent_version, production ? consent.consent_version : null);
       assert.equal(checkout.url, `https://${production ? '' : 'sandbox.'}asaas.com/checkoutSession/show?id=co_fixture`);
       await assert.rejects(startTrial(pool, config, 1, 'monthly', consent, 49.9, request), { status: 409 });
       assert.equal(createCount, 1);

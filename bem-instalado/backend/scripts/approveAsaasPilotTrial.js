@@ -8,7 +8,8 @@ async function main() {
   }
   pool = require('../config/database');
   const config = getBillingConfig(process.env);
-  if (config?.environment !== 'production' || !config.installerId || config.enrollment ||
+  if (config?.environment !== 'production' || !config.installerIds.length ||
+      process.env.ASAAS_PILOT_ENROLLMENT_ENABLED === 'true' ||
       process.env.ASAAS_PILOT_SANDBOX_VERIFIED !== 'true') {
     throw new BillingError(400, 'Aprovação de piloto exige homologação concluída, uma conta autorizada e adesões ainda pausadas.');
   }

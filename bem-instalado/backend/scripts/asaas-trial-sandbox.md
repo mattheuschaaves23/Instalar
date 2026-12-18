@@ -162,3 +162,16 @@ referência e horário do aceite no banco, sem guardar o CPF ou os dados do cart
    expirar; a flag não cancela contratos nem revoga links já emitidos. Em
    incidente, conferir os registros no painel e tratar cada contrato afetado
    antes de remover o webhook ou credenciais.
+
+### Segundo lote opcional — nunca habilitar no primeiro teste
+
+Só após conciliar o primeiro pagamento e repasse, com aprovação registrada:
+pausar novas adesões, confirmar titularidade de cada convidado e remover
+`ASAAS_PILOT_INSTALLER_ID` antes de configurar `ASAAS_PILOT_INSTALLER_IDS`
+(até 20 IDs distintos separados por vírgula, sem curingas). Registrar
+`ASAAS_PILOT_FIRST_PAYMENT_VERIFIED=true` somente com a evidência acima.
+Executar a aprovação individual com as adesões pausadas. A lista não substitui
+a aprovação do CPF, o aceite individual, a verificação de ambiente e carteira,
+nem os controles anteriores. Qualquer ambiguidade pausa as novas adesões.
+Aplicar a migração 035 antes do servidor: o aceite v2 registra versão, data,
+plano e centavos. Não atribuir esse aceite a contratos anteriores.
