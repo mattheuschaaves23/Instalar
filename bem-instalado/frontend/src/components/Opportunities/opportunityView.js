@@ -45,9 +45,11 @@ export function getOpportunityState(item) {
         ? ['Proposta recusada', 'Confira a resposta do cliente antes de decidir se envia outra proposta.']
         : item.status === 'proposal_sent'
           ? ['Proposta enviada', 'Agora é a vez do cliente responder à proposta.']
-          : item.linked_budget_status === 'draft'
-            ? ['Orçamento a completar', 'O rascunho já tem os dados do pedido. Confira os dados e preencha os valores.']
-            : ['Instalador escolhido', 'Envie uma proposta pelo site com valor e horário. Salvar um PDF não envia a proposta.']);
+          : item.status === 'selected' && !item.is_direct && item.whatsapp_url && !item.interaction_blocked
+            ? ['Você foi escolhido', 'Fale com o cliente para combinar os detalhes da instalação.']
+            : item.linked_budget_status === 'draft'
+              ? ['Orçamento a completar', 'O rascunho já tem os dados do pedido. Confira os dados e preencha os valores.']
+              : ['Instalador escolhido', 'Envie uma proposta pelo site com valor e horário. Salvar um PDF não envia a proposta.']);
     return { key: 'selected', label, hint };
   }
   if (item.interested_by_me) return { key: 'waiting', label: 'Aguardando cliente', hint: 'Seu interesse foi registrado. A contratação depende da escolha do cliente.' };

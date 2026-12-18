@@ -455,11 +455,12 @@ test('cadastro, pagamento, proposta, contratação e conclusão com SMTP simulad
     assert.equal((await requestJson(baseUrl, draftPath, { headers: secondInstallerHeaders })).response.status, 404);
     assert.equal((await requestJson(baseUrl, draftPath, { headers: clientHeaders })).response.status, 403);
     const getAlerts = (headers) => requestJson(baseUrl, '/api/notifications', { headers });
-    const draftActionPath = `/budgets/${draft.id}/complete`;
-    const alerts = (await getAlerts(authHeaders)).body.filter((item) => item.action_path === draftActionPath);
+    const orderActionPath = `/opportunities?pedido=${serviceRequest.id}`;
+    const alerts = (await getAlerts(authHeaders)).body.filter((item) => item.action_path === orderActionPath);
     assert.equal(alerts.length, 1);
+    assert.equal(alerts[0].title, 'Você foi escolhido');
     assert.equal(alerts[0].read, false);
-    assert.equal((await getAlerts(secondInstallerHeaders)).body.some((item) => item.action_path === draftActionPath), false);
+    assert.equal((await getAlerts(secondInstallerHeaders)).body.some((item) => item.action_path === orderActionPath), false);
     assert.equal((await requestJson(baseUrl, `/api/budgets/${draft.id}/pdf`, { headers: authHeaders })).response.status, 409);
     assert.equal((await requestJson(baseUrl, `/api/budgets/${draft.id}/whatsapp`, { headers: authHeaders })).response.status, 409);
     assert.equal((await requestJson(baseUrl, `/api/budgets/${draft.id}/approve`, { method: 'PUT', headers: authHeaders, body: '{}' })).response.status, 409);
@@ -576,6 +577,16 @@ test('cadastro, pagamento, proposta, contratação e conclusão com SMTP simulad
       assert.equal(selected.response.status, 200);
       assert.deepEqual(selected.body.request, { id: guest.id, status: 'selected', selected_installer_id: secondInstallerId });
       assert.equal((await requestJson(baseUrl, path, { headers })).body.guest_choice.status, 'selected');
+      const destination = `/opportunities?pedido=${guest.id}`;
+      const inbox = (await getAlerts(secondInstallerHeaders)).body;
+      assert.equal(inbox.filter((item) => item.title === 'Você foi escolhido' && item.action_path === destination).length, 1);
+      const chosenOrder = await requestJson(baseUrl, `/api/opportunities?status=all&request_id=${guest.id}`,
+        { headers: secondInstallerHeaders });
+      const [opportunity] = chosenOrder.body.opportunities;
+      assert.equal(opportunity.id, guest.id);
+      assert.equal(opportunity.selected_by_me, true);
+      assert.equal(new URL(opportunity.whatsapp_url).pathname, '/5548988888888');
+      assert.equal(opportunity.linked_budget_status, 'draft');
       const forgot = await requestJson(baseUrl, '/api/public/service-requests/forget-choice', {
         method: 'POST', headers: { ...headers, 'X-Guest-Choice': 'forget' },
       });

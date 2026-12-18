@@ -26,7 +26,7 @@ export const PERGUNTAS = [
   { id: 'excluir', assunto: 'conta', pergunta: 'Como vejo meus dados ou excluo minha conta?',
     resposta: 'Em Configurações, no bloco “Privacidade da conta”, ficam “Meus dados” e “Exclusão da conta”.', para: '/settings', rotulo: 'Abrir Configurações' },
   { id: 'interesse', assunto: 'pedidos', pergunta: 'Como recebo pedidos de clientes?',
-    resposta: 'Os pedidos da sua região aparecem em Oportunidades. Abra o pedido e toque em “Tenho interesse”. Quem escolhe o profissional é o cliente; quando ele escolher você, o pedido passa para a aba “Escolheram você”.', para: '/opportunities', rotulo: 'Abrir Oportunidades' },
+    resposta: 'Abra o pedido em Oportunidades. Se o cliente autorizou o contato, escolha “Chamar no WhatsApp” ou “Criar orçamento para WhatsApp”. As duas mensagens incluem seu perfil. Sem essa permissão, toque em “Tenho interesse”. Quando o cliente escolher você, o aviso “Você foi escolhido” abrirá o pedido para combinar os detalhes.', para: '/opportunities', rotulo: 'Abrir Oportunidades' },
   { id: 'orcamento', assunto: 'orcamentos', pergunta: 'Como crio e envio um orçamento?',
     resposta: 'Em Orçamentos, toque em “Novo orçamento” e siga as quatro etapas: cliente, cálculo, resumo e salvar. Na lista, “Baixar PDF” gera o arquivo para enviar ao cliente (em “Mais ações”, enquanto o orçamento está pendente).', para: '/budgets', rotulo: 'Abrir Orçamentos' },
   { id: 'agendar', assunto: 'agenda', pergunta: 'Como uma instalação entra na agenda?',
