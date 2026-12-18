@@ -22,6 +22,7 @@ function responseRecorder() {
     status(code) { this.statusCode = code; return this; },
     json(body) { this.body = body; return this; },
     cookie(...args) { this.cookies.push(args); return this; },
+    clearCookie(name) { this.clearedCookie = name; return this; },
     redirect(value) { this.redirects.push(value); return value; },
   };
 }

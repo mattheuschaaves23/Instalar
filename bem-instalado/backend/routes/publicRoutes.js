@@ -64,6 +64,7 @@ router.get('/installers/:id', publicSearchLimiter, optionalAuthMiddleware, contr
 router.post('/installers/:id/direct-requests', serviceRequestLimiter, requireDirectRequestTurnstile, optionalAuthMiddleware, directServiceRequestController.create);
 router.post('/service-requests', serviceRequestLimiter, requireTurnstile, optionalAuthMiddleware, serviceRequestController.createPublicServiceRequest);
 router.get('/service-requests/mine', authMiddleware, publicSearchLimiter, serviceRequestController.getMyServiceRequests);
+router.post('/service-requests/forget-choice', publicSearchLimiter, serviceRequestController.forgetGuestChoice);
 router.post('/service-requests/:id/claim', authMiddleware, serviceRequestLimiter, serviceRequestController.claimServiceRequest);
 router.get('/service-requests/:id/interests', publicSearchLimiter, optionalAuthMiddleware, serviceRequestController.getPublicServiceRequestInterests);
 router.post('/service-requests/:id/interests/:interestId/select', serviceRequestLimiter, optionalAuthMiddleware, serviceRequestController.selectServiceRequestInterest);

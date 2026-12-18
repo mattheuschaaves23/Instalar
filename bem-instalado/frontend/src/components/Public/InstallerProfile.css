@@ -42,26 +42,16 @@ html[data-site-theme='dark'] .ig-installer-profile {
     var(--ig-page);
 }
 
-.ig-request-access {
-  width: min(27rem, calc(100% - 2rem));
-  max-height: 90dvh;
-  margin: auto;
-  padding: 1.25rem;
-  border: 1px solid var(--ig-line);
-  border-radius: 1rem;
-  background: var(--ig-surface);
-  color: var(--ig-ink);
+.ig-profile-decision { display: grid; gap: .5rem; text-align: center; }
+.ig-profile-decision small, .ig-profile-choice-note {
+  margin: 0;
+  color: var(--ig-muted);
+  font-size: .8rem;
+  line-height: 1.4;
+  text-wrap: balance;
 }
-.ig-request-access::backdrop { background: rgb(0 0 0 / .55); }
-.ig-request-access form, .ig-request-access label { display: grid; gap: .85rem; min-width: 0; }
-.ig-request-access h2 { font-size: 1.2rem; margin: 0; }
-.ig-request-access p { font-size: .9rem; margin: 0; color: var(--ig-muted); }
-.ig-request-access p[role="alert"] { color: var(--ig-accent); }
-.ig-request-access input {
-  width: 100%; min-width: 0; padding: .65rem; font-size: 1rem;
-  color: inherit; background: var(--ig-surface-soft); border: 1px solid var(--ig-muted); border-radius: .5rem;
-}
-.ig-request-access form > div { display: flex; align-items: center; gap: .75rem; justify-content: flex-end; }
+.ig-profile-hero-actions :is(.ig-profile-decision, .ig-profile-choice-note) { max-width: 17rem; }
+.ig-profile-choice-note { grid-column: 1 / -1; }
 
 .ig-profile-topbar,
 .ig-profile-shell { width: min(100%, 88rem); margin-inline: auto; }
@@ -313,6 +303,9 @@ html[data-site-theme='dark'] .ig-profile-primary-action { color: #12100d; }
 
 @media (max-width: 720px) {
   .ig-installer-profile { padding: 0 .65rem 5.7rem; }
+  .ig-installer-profile:has(.ig-profile-decision) { padding-bottom: calc(8.5rem + env(safe-area-inset-bottom, 0px)); }
+  .ig-profile-hero-actions .ig-profile-decision { display: none; }
+  .ig-profile-hero-actions .ig-profile-choice-note { max-width: none; text-align: center; }
   .ig-profile-topbar { min-height: 3.65rem; padding: 0 .1rem; }
   .ig-profile-brand { font-size: 1.15rem; }
   .ig-profile-back { font-size: .66rem; }
@@ -399,12 +392,6 @@ html[data-site-theme='dark'] .ig-profile-primary-action { color: #12100d; }
 
 .ig-profile-mobile-action .ig-profile-choose {
   width: 100%;
-}
-
-@media (max-width: 720px) {
-  .ig-profile-hero-actions .ig-profile-choose {
-    display: none;
-  }
 }
 
 .ig-profile-choose:disabled {

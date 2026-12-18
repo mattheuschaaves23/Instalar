@@ -1,5 +1,6 @@
 const crypto = require('crypto');
 const pool = require('../config/database');
+const { clearChoices, matchesRequest, readProof, rememberChoice } = require('../utils/guestChoice');
 const generateWhatsAppLink = require('../utils/whatsapp');
 const { getPublicAppUrl, interestedProfilePath, buildInterestWhatsAppLink } = require('../utils/interestContact');
 const { sendServiceRequestInterestEmail } = require('../services/email');
@@ -545,6 +546,7 @@ exports.createPublicServiceRequest = async (req, res) => {
       ]
     );
 
+    rememberChoice(req, res, result.rows[0]);
     return res.status(201).json({ service_request: result.rows[0] });
   } catch (error) {
     console.error('Failed to create public service request:', error);
@@ -940,6 +942,14 @@ exports.expressInterest = async (req, res) => {
   }
 };
 
+exports.forgetGuestChoice = (req, res) => {
+  if (req.headers['x-guest-choice'] !== 'forget' || req.headers['sec-fetch-site'] === 'cross-site') {
+    return res.sendStatus(403);
+  }
+  clearChoices(res);
+  return res.sendStatus(204);
+};
+
 exports.getPublicServiceRequestInterests = async (req, res) => {
   try {
     const requestId = Number(req.params.id);
@@ -999,6 +1009,7 @@ exports.getPublicServiceRequestInterests = async (req, res) => {
       [requestId, request.client_user_id, request.selected_installer_id, !request.moderation_hidden_at, req.userId ?? null]
     );
 
+    if (token && req.headers['x-guest-choice'] === 'remember') rememberChoice(req, res, request);
     res.set('Cache-Control', 'private, no-store');
     return res.json({
       request: serializeClientRequest({ ...request, interests_count: result.rows.length }),
@@ -1009,6 +1020,16 @@ exports.getPublicServiceRequestInterests = async (req, res) => {
   }
 };
 
+function selectionResponse(request, interest, proof) {
+  if (proof) {
+    return {
+      request: { id: request.id, status: request.status, selected_installer_id: request.selected_installer_id },
+      selected_interest: { id: interest.id, installer_id: interest.installer_id, selected: true },
+    };
+  }
+  return { request: serializeClientRequest(request), selected_interest: serializeClientInterest(interest, request) };
+}
+
 exports.selectServiceRequestInterest = async (req, res) => {
   let client;
 
@@ -1018,8 +1039,9 @@ exports.selectServiceRequestInterest = async (req, res) => {
     const interestId = Number(req.params.interestId);
     const token = normalizeText(req.headers['x-client-request-token'], 80);
     const accountId = clientAccountId(req);
+    const proof = !token && !accountId ? readProof(req, requestId) : null;
 
-    if (!Number.isInteger(requestId) || requestId <= 0 || !Number.isInteger(interestId) || interestId <= 0 || (!token && !accountId)) {
+    if (!Number.isInteger(requestId) || requestId <= 0 || !Number.isInteger(interestId) || interestId <= 0 || (!token && !accountId && !proof)) {
       return res.status(400).json({ error: 'Escolha inválida.' });
     }
 
@@ -1030,14 +1052,15 @@ exports.selectServiceRequestInterest = async (req, res) => {
         SELECT *
         FROM service_requests
         WHERE id = $1
-          AND (client_access_token = NULLIF($2, '') OR client_user_id = $3)
+          AND (client_access_token = NULLIF($2, '') OR client_user_id = $3
+               OR ($4::boolean AND client_user_id IS NULL))
         FOR UPDATE
       `,
-      [requestId, token, accountId]
+      [requestId, token, accountId, Boolean(proof)]
     );
     const request = requestResult.rows[0];
 
-    if (!request) {
+    if (!request || (proof && !matchesRequest(proof, request))) {
       await client.query('ROLLBACK');
       return res.status(404).json({ error: 'Solicitação não encontrada.' });
     }
@@ -1071,7 +1094,7 @@ exports.selectServiceRequestInterest = async (req, res) => {
     );
     const interest = interestResult.rows[0];
 
-    if (!interest) {
+    if (!interest || (proof && proof.installerId !== Number(interest.installer_id))) {
       await client.query('ROLLBACK');
       return res.status(404).json({ error: 'Instalador interessado não encontrado.' });
     }
@@ -1089,10 +1112,7 @@ exports.selectServiceRequestInterest = async (req, res) => {
 
     if (request.status === 'selected') {
       await client.query('COMMIT');
-      return res.json({
-        request: serializeClientRequest(request),
-        selected_interest: serializeClientInterest(interest, request),
-      });
+      return res.json(selectionResponse(request, interest, proof));
     }
 
     await client.query(
@@ -1166,10 +1186,7 @@ exports.selectServiceRequestInterest = async (req, res) => {
       data: { route: draftPath, url: draftPath },
     }).catch(() => null);
 
-    return res.json({
-      request: serializeClientRequest(updatedRequest),
-      selected_interest: serializeClientInterest({ ...interest, status: 'selected' }, updatedRequest),
-    });
+    return res.json(selectionResponse(updatedRequest, { ...interest, status: 'selected' }, proof));
   } catch (_error) {
     await client?.query('ROLLBACK').catch(() => null);
     return res.status(500).json({ error: 'Não foi possível escolher o instalador.' });

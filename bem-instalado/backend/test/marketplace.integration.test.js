@@ -242,6 +242,9 @@ test('cadastro, pagamento, proposta, contratação e conclusão com SMTP simulad
     assert.equal(order.response.status, 201, JSON.stringify(order.body));
     const serviceRequest = order.body.service_request;
     assert.ok(serviceRequest.client_access_token);
+    const guestCookie = order.response.headers.get('set-cookie').split(';')[0];
+    assert.match(guestCookie, /^instalarpro_choice=/);
+    assert.ok(!guestCookie.includes(serviceRequest.client_access_token));
 
     const claim = await requestJson(baseUrl, `/api/public/service-requests/${serviceRequest.id}/claim`, {
       method: 'POST',
@@ -374,6 +377,7 @@ test('cadastro, pagamento, proposta, contratação e conclusão com SMTP simulad
       [privateProfile, {}],
       [linkedPrivateProfile, {}],
       [linkedPrivateProfile, authHeaders],
+      [linkedPrivateProfile, { Cookie: guestCookie, 'X-Guest-Choice': String(secondInstallerId) }], // already claimed
       [linkedPrivateProfile, { 'X-Client-Request-Token': 'invalid-token' }],
       [`${privateProfile}?pedido=${serviceRequest.id + 1}`, accessHeaders],
     ]) {
@@ -528,6 +532,56 @@ test('cadastro, pagamento, proposta, contratação e conclusão com SMTP simulad
       method: 'PUT', headers: secondInstallerHeaders, body: JSON.stringify(complete),
     });
     assert.equal(canceledDraft.response.status, 409);
+
+    await t.test('nova aba escolhe apenas o interessado do pedido anônimo, sem repassar a chave privada', async (t) => {
+      // Isolate this guest browser's quota from the other sessions sharing the test IP.
+      const resetGuestQuota = () => pool.query("DELETE FROM api_rate_limits WHERE scope LIKE 'POST:/api/public:/service-requests%'");
+      await resetGuestQuota();
+      t.after(resetGuestQuota);
+      const created = await requestJson(baseUrl, '/api/public/service-requests', {
+        method: 'POST', body: JSON.stringify({ client_name: 'Cliente sem conta', client_phone: '48988888888',
+          ...location, service: 'wallpaper', city: 'Palhoça', state: 'SC', privacy_consent: true }),
+      });
+      assert.equal(created.response.status, 201);
+      const guest = created.body.service_request;
+      const cookie = created.response.headers.get('set-cookie');
+      assert.match(cookie, /HttpOnly/);
+      assert.match(cookie, /SameSite=Strict/);
+      assert.doesNotMatch(cookie, /Expires|Max-Age/);
+      const headers = { Cookie: cookie.split(';')[0], 'X-Guest-Choice': String(secondInstallerId) };
+      const path = `${privateProfile}?pedido=${guest.id}`;
+      const orderPath = `/api/public/service-requests/${guest.id}/interests`;
+      const result = await requestJson(baseUrl, `/api/opportunities/${guest.id}/interest`, {
+        method: 'POST', headers: secondInstallerHeaders, body: '{}',
+      });
+      assert.equal(result.response.status, 200);
+      const profile = await requestJson(baseUrl, path, { headers });
+      assert.equal(profile.response.status, 200);
+      const choice = profile.body.guest_choice;
+      assert.equal(choice.request_id, guest.id);
+      assert.equal(choice.status, 'open');
+      assert.ok(!JSON.stringify(profile.body).includes(guest.client_access_token));
+      assert.equal((await requestJson(baseUrl, orderPath, { headers })).response.status, 400);
+      const select = (extra) => requestJson(baseUrl, `${orderPath}/${choice.interest_id}/select`, {
+        method: 'POST', headers: { ...headers, ...extra }, body: '{}',
+      });
+      for (const extra of [
+        { Cookie: '' }, { Cookie: headers.Cookie + 'a' }, { 'X-Guest-Choice': '' },
+        { 'X-Guest-Choice': String(installerId) }, { 'Sec-Fetch-Site': 'cross-site' }, secondInstallerHeaders,
+      ]) {
+        assert.equal((await requestJson(baseUrl, path, { headers: { ...headers, ...extra } })).body.guest_choice, undefined);
+        assert.ok([400, 404].includes((await select(extra)).response.status));
+      }
+      const selected = await select({});
+      assert.equal(selected.response.status, 200);
+      assert.deepEqual(selected.body.request, { id: guest.id, status: 'selected', selected_installer_id: secondInstallerId });
+      assert.equal((await requestJson(baseUrl, path, { headers })).body.guest_choice.status, 'selected');
+      const forgot = await requestJson(baseUrl, '/api/public/service-requests/forget-choice', {
+        method: 'POST', headers: { ...headers, 'X-Guest-Choice': 'forget' },
+      });
+      assert.equal(forgot.response.status, 204);
+      assert.match(forgot.response.headers.get('set-cookie'), /instalarpro_choice=;/);
+    });
 
     await t.test('cliques simultâneos não duplicam interesses nem permitem dois escolhidos', async () => {
       const created = await requestJson(baseUrl, '/api/public/service-requests', {

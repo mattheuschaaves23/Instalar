@@ -13,6 +13,7 @@ const {
   sendPasswordResetEmail,
 } = emailService;
 const { clearCsrfCookie } = require('../middleware/csrfMiddleware');
+const { clearChoices } = require('../utils/guestChoice');
 const adminMfa = require('../utils/adminMfa');
 
 const REGISTER_PLAN_PRICE = Number(process.env.SUBSCRIPTION_PRICE || 49.9);
@@ -52,6 +53,7 @@ function signToken(user) {
 }
 
 function setSessionCookie(res, token, remember = true) {
+  clearChoices(res);
   res.cookie(SESSION_COOKIE_NAME, token, {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
@@ -62,6 +64,7 @@ function setSessionCookie(res, token, remember = true) {
 }
 
 function clearSessionCookie(res) {
+  clearChoices(res);
   res.clearCookie(SESSION_COOKIE_NAME, {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',

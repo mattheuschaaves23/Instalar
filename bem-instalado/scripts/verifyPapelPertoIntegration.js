@@ -48,7 +48,9 @@ assert.match(requestStages, /className="request-summary-grid"/, 'A confirmação
 assert.match(home, /className="client-app-result-overview/, 'Após preencher, o cliente deve ver um resumo curto do pedido.');
 assert.match(home, /className="client-app-results-filters/, 'Filtros avançados devem ficar recolhidos após a busca.');
 assert.match(home, /Publique para os instaladores da região/, 'A publicação deve explicar que os profissionais próximos receberão o pedido.');
-assert.match(home, /Chamar este instalador/, 'O cliente deve escolher quem chamar somente entre os interessados.');
+const interestCard = home.match(/requestInterests\.map\(\(interest\) => \(([\s\S]*?)<\/article>/)?.[1] || '';
+assert.match(interestCard, /onClick=\{\(\) => selectInterestedInstaller\(interest\)\}[\s\S]*?Escolher este instalador[\s\S]*?<\/button>/,
+  'A escolha deve estar no cartão do interessado e usar o próprio interesse do pedido.');
 assert.doesNotMatch(home, /className="client-app-request-receipt/, 'O resumo do pedido não deve ser repetido após a busca.');
 assert.doesNotMatch(home, /className="client-app-finder-intro/, 'A introdução dos resultados não deve duplicar informações já confirmadas.');
 assert.match(home, /placeholder="CEP, rua, bairro ou cidade"/, 'A localização deve oferecer busca rápida por CEP.');
