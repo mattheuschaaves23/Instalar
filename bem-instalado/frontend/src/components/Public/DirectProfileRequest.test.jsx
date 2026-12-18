@@ -67,44 +67,55 @@ beforeEach(() => {
 });
 afterEach(() => { cleanup(); clearPublishedClientRequest(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
-it.each(['salvo', 'outro navegador', 'perfil restrito'])('escolhe sem login com o acesso do pedido: %s', async (mode) => {
+it.each(['salvo', 'e-mail', 'nova aba', 'conta'])('escolhe diretamente no perfil, sem pedir código: %s', async (mode) => {
   const request = { id: 32, status: 'open', client_access_token: accessCode };
   if (mode === 'salvo') writePublishedClientRequest(request);
+  if (mode === 'conta') state.user = { id: 5, account_type: 'client' };
+  const browser = mode === 'nova aba';
+  const headers = browser ? { 'X-Guest-Choice': '42' }
+    : mode === 'conta' ? {} : { 'X-Client-Request-Token': accessCode };
   api.get.mockImplementation(async (url, config) => {
     if (url === '/public/installers/42') {
-      if (mode === 'perfil restrito' && !config.headers['X-Client-Request-Token']) {
-        throw { response: { status: 404 } };
-      }
-      return { data: { installer } };
+      expect(config.headers).toEqual(headers);
+      expect(config.params).toEqual({ pedido: 32 });
+      return { data: { installer, guest_choice: browser
+        ? { request_id: 32, installer_id: 42, interest_id: 7, status: 'open' } : undefined } };
     }
-    if (url !== '/public/service-requests/32/interests' || config.headers['X-Client-Request-Token'] !== accessCode) {
-      throw { response: { status: 404 } };
-    }
+    if (browser || url !== '/public/service-requests/32/interests') throw new Error('Unexpected GET');
     return { data: { request, interests: [{ id: 7, installer_id: 42, display_name: installer.display_name }] } };
   });
-  api.post.mockResolvedValueOnce({ data: { request: { ...request, status: 'selected' } } });
-  openProfile('/installers/42?pedido=32');
-  const choose = () => screen.findAllByRole('button', { name: 'Escolher este instalador' });
-  if (mode !== 'salvo') {
-    fireEvent.click(mode === 'perfil restrito' ? await screen.findByText('Acessar com o link do pedido') : (await choose())[0]);
-    const access = screen.getByLabelText('Link privado ou código do pedido');
-    fireEvent.change(access, { target: { value: '#pedido=33&acesso=' + accessCode } });
-    fireEvent.click(screen.getByText('Continuar'));
-    expect(screen.getByRole('alert').textContent).toContain('pedido #32');
-    fireEvent.change(access, { target: { value: 'a'.repeat(48) } });
-    fireEvent.click(screen.getByText('Continuar'));
-    expect(await screen.findByText(/Código inválido/)).toBeTruthy();
-    fireEvent.change(access, { target: { value: mode === 'perfil restrito' ? accessCode : 'https://instalarpro.com.br/cliente/pedido#pedido=32&acesso=' + accessCode } });
-    fireEvent.click(screen.getByText('Continuar'));
-    await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-  }
+  api.post.mockResolvedValueOnce({ data: { request: { id: 32, status: 'selected', selected_installer_id: 42 } } });
+  openProfile('/installers/42?pedido=32' + (mode === 'e-mail' ? '#pedido=32&acesso=' + accessCode : ''));
+  const [choose] = await screen.findAllByRole('button', { name: 'Escolher este instalador' });
+  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(screen.getAllByText(/Escolha definitiva/).length).toBeGreaterThan(0);
   expect(api.post).not.toHaveBeenCalled();
-  fireEvent.click((await choose())[0]);
-  expect(await screen.findByText('Acompanhar meu pedido')).toBeTruthy();
-  expect(api.post).toHaveBeenCalledWith('/public/service-requests/32/interests/7/select', {}, {
-    headers: { 'X-Client-Request-Token': accessCode },
-  });
+  fireEvent.click(choose);
+  if (browser) {
+    expect(await screen.findByText(/Instalador escolhido\. Ele já foi avisado/)).toBeTruthy();
+    expect(api.get).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('button', { name: 'Escolher este instalador' })).toBeNull();
+  } else {
+    expect(await screen.findByText('Acompanhar meu pedido')).toBeTruthy();
+  }
+  expect(api.post).toHaveBeenCalledTimes(1);
+  expect(api.post).toHaveBeenCalledWith('/public/service-requests/32/interests/7/select', {}, { headers });
 });
+
+it.each(['perfil restrito', 'sem acesso', 'outro pedido', 'outro instalador', 'expirado', 'já escolhido'])(
+  'não abre confirmação nem permite escolher por engano: %s', async (mode) => {
+    const choice = { request_id: mode === 'outro pedido' ? 33 : 32, installer_id: mode === 'outro instalador' ? 43 : 42,
+      interest_id: 7, status: mode === 'já escolhido' ? 'selected' : 'open',
+      expires_at: mode === 'expirado' ? '2020-01-01T00:00:00Z' : null };
+    if (mode === 'perfil restrito') api.get.mockRejectedValueOnce({ response: { status: 404 } });
+    else api.get.mockResolvedValueOnce({ data: { installer, guest_choice: mode === 'sem acesso' ? undefined : choice } });
+    openProfile('/installers/42?pedido=32');
+    await screen.findByRole('heading', { name: mode === 'perfil restrito' ? 'Abra o perfil pelo seu pedido' : /Instalador QA/ });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.queryByText('Link privado ou código do pedido')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Escolher este instalador' })).toBeNull();
+    expect(api.post).not.toHaveBeenCalled();
+  });
 
 it('mostra 2,5 como nota inicial sem contar uma avaliação de cliente', async () => {
   openProfile('/installers/42#avaliacoes');

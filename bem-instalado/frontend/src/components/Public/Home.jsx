@@ -1107,7 +1107,10 @@ function ClientHome({ onForget }) {
 
     try {
       const response = await api.get(`/public/service-requests/${request.id}/interests`, {
-        headers: { 'X-Client-Request-Token': request.client_access_token },
+        headers: {
+          'X-Client-Request-Token': request.client_access_token,
+          ...(version === 1 && !request.is_direct ? { 'X-Guest-Choice': 'remember' } : {}),
+        },
       });
       if (!isCurrent()) return;
       const nextInterests = response.data?.interests || [];
@@ -1332,13 +1335,13 @@ function ClientHome({ onForget }) {
     }
   };
 
-  const clearTrackedRequest = () => {
+  const clearTrackedRequest = (cleared = true) => {
     setWhatsAppContactConsent(false);
     clearPublishedClientRequest();
     resetTrackingDetails(null);
     setPublishedRequest(null);
     setHasGuidedRequest(false);
-    toast('Pedido removido deste aparelho. Ele continua salvo no sistema.');
+    if (cleared) toast('Pedido removido deste aparelho. Ele continua salvo no sistema.');
   };
 
   const updateClientRequestStatus = async (request, status) => {
@@ -1391,11 +1394,7 @@ function ClientHome({ onForget }) {
       return;
     }
 
-    const confirmed = await confirm(
-      `Chamar ${interest.display_name}? Essa escolha é final e libera seu WhatsApp e o endereço completo somente para esse instalador.`
-    );
-    if (!confirmed) return;
-
+    if (selectingInterestId) return;
     setSelectingInterestId(interest.id);
 
     try {
@@ -2909,15 +2908,21 @@ function ClientHome({ onForget }) {
                     </label>
                     <span>{rememberRequest
                       ? 'Quem usar este navegador poderá acessar seu pedido.'
-                      : 'O acesso fica nesta aba. Copie o link privado antes de sair.'}</span>
-                    <button className="client-app-ghost-button" type="button" onClick={() => {
-                      clearTrackedRequest();
+                      : 'O acompanhamento fica nesta aba. Guarde o link privado para voltar depois.'}</span>
+                    <button className="client-app-ghost-button" type="button" onClick={async () => {
+                      clearTrackedRequest(false);
                       onForget();
+                      try {
+                        await api.post('/public/service-requests/forget-choice', {}, { headers: { 'X-Guest-Choice': 'forget' } });
+                        toast('Pedido removido deste aparelho. Ele continua salvo no sistema.');
+                      } catch {
+                        toast.error('Acompanhamento removido. Para apagar a sessão de escolha, limpe os cookies deste site.');
+                      }
                     }}>Esquecer neste aparelho</button>
                   </>
                 )}
                 {!publishedRequest.is_direct && publishedRequest.status === 'open' && !user ? (
-                  <span>Guarde o link privado para escolher o instalador em outro navegador sem fazer login. Não compartilhe esse link.</span>
+                  <span>Você pode escolher o instalador em outra aba deste navegador por até 24 horas. Não compartilhe o link privado.</span>
                 ) : null}
                 <div className="client-app-tracking-actions">
                   {user?.account_type === 'client' && ['closed', 'completed'].includes(publishedRequest.status) && publishedRequest.selected_installer_id ? (
@@ -3052,7 +3057,7 @@ function ClientHome({ onForget }) {
                 <span>
                   {selectedInterest
                     ? 'Você e o profissional escolhido já podem conversar pelo WhatsApp.'
-                    : publishedRequest.is_direct ? 'O pedido foi enviado somente ao profissional do link.' : 'Veja os perfis e chame somente um instalador quando estiver pronto.'}
+                    : publishedRequest.is_direct ? 'O pedido foi enviado somente ao profissional do link.' : 'A escolha é definitiva. O instalador escolhido receberá seu endereço e WhatsApp.'}
                 </span>
               </div>
               <button className="client-app-ghost-button" disabled={loadingInterests || loadingProposal} onClick={() => { void loadRequestInterests(); void loadServiceProposal(); }} type="button">
@@ -3097,11 +3102,11 @@ function ClientHome({ onForget }) {
                       ) : (
                         <button
                           className="gold-button"
-                          disabled={Boolean(selectedInterest) || selectingInterestId === interest.id}
+                          disabled={Boolean(selectedInterest) || Boolean(selectingInterestId)}
                           onClick={() => selectInterestedInstaller(interest)}
                           type="button"
                         >
-                            {selectingInterestId === interest.id ? 'Liberando contato...' : 'Chamar este instalador'}
+                          {selectingInterestId === interest.id ? 'Confirmando escolha…' : 'Escolher este instalador'}
                         </button>
                       )}
                       {user?.account_type === 'client' ? <ModerationActions targetType="profile" targetId={interest.installer_id}

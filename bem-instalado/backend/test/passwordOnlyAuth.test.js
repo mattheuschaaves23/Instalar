@@ -19,6 +19,7 @@ function responseRecorder() {
     status(code) { this.statusCode = code; return this; },
     json(body) { this.body = body; return this; },
     cookie(...args) { this.cookies.push(args); return this; },
+    clearCookie(name) { this.clearedCookie = name; return this; },
   };
 }
 
@@ -45,6 +46,7 @@ for (const accountType of ['client', 'installer']) {
     assert.equal(Object.hasOwn(res.body, 'twoFactorRequired'), false);
     assert.equal(Object.hasOwn(res.body.user, 'two_factor_enabled'), false);
     assert.equal(Object.hasOwn(res.body.user, 'two_factor_secret'), false);
+    assert.equal(res.clearedCookie, 'instalarpro_choice');
     assert.equal(res.cookies[0][0], 'instalapro_session');
     assert.equal(res.cookies[0][2].httpOnly, true);
     const session = jwt.verify(res.cookies[0][1], process.env.JWT_SECRET);

@@ -84,6 +84,7 @@ function requireCsrfForCookieSession(req, res, next) {
 module.exports = {
   clearCsrfCookie,
   issueCsrfToken,
+  readCookie,
   requireCsrfForCookieSession,
   setCsrfCookie,
 };
