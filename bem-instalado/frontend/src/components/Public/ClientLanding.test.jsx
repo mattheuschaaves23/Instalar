@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { MemoryRouter, Route, Routes } from 'react-router';
 import api from '../../services/api';
 import ClientLanding from './ClientLanding';
+import legalDocuments from '../../../../shared/legalDocuments.json';
 
 vi.mock('../../services/api', () => ({ default: { get: vi.fn() } }));
 
@@ -35,7 +36,8 @@ describe('landing preta e dourada', () => {
     expect(screen.getByRole('heading', { level: 1 }).textContent).toMatch(/Encontre instaladores.*papel de parede.*sua região/);
     expect(screen.getByRole('img', { name: /instalador finalizando/i }).getAttribute('src'))
       .toBe('/landing/hero-home-panoramico-v2.jpg');
-    expect(screen.getByRole('heading', { level: 2, name: /lojas recomendadas/i })).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 2, name: /espaço para lojas/i })).toBeTruthy();
+    expect(screen.queryByText('Sua loja aqui')).toBeNull();
     expect(screen.getByRole('heading', { name: /do pedido.*à parede/i })).toBeTruthy();
     await waitFor(() => expect(api.get).toHaveBeenCalledWith('/public/recommended-stores'));
   });
@@ -47,6 +49,7 @@ describe('landing preta e dourada', () => {
     expect(screen.getByRole('link', { name: 'Privacidade' }).getAttribute('href')).toBe('/privacidade');
     expect(screen.getByRole('link', { name: 'Termos' }).getAttribute('href')).toBe('/termos');
     expect(screen.getByRole('link', { name: 'Excluir conta' }).getAttribute('href')).toBe('/excluir-conta');
+    expect(screen.getByText(`Grupo Bem Instalado · CNPJ ${legalDocuments.controller.cnpj}`).closest('footer')).toBeTruthy();
     fireEvent.click(screen.getByRole('link', { name: /encontrar instaladores/i }));
     expect(await screen.findByRole('heading', { name: 'Pedido do cliente' })).toBeTruthy();
   });
@@ -67,7 +70,7 @@ describe('landing preta e dourada', () => {
       { id: 2, name: 'Loja desativada', is_active: false },
     ] } });
     const { container } = abrir();
-    const region = screen.getByRole('region', { name: /carrossel/i });
+    const region = await screen.findByRole('region', { name: /carrossel/i });
     const links = await within(region).findAllByRole('link', { name: /casa do papel/i });
     expect(links.every((link) => link.getAttribute('href') === 'https://example.com/loja')).toBe(true);
     expect(region.textContent).not.toContain('Loja desativada');
@@ -79,8 +82,8 @@ describe('landing preta e dourada', () => {
     abrir();
     await waitFor(() => expect(api.get).toHaveBeenCalled());
     expect(screen.getByRole('link', { name: /encontrar instaladores/i })).toBeTruthy();
-    const region = screen.getByRole('region', { name: /carrossel/i });
-    expect(within(region).getAllByRole('link', { name: /anunciar minha loja/i }).length).toBeGreaterThan(0);
+    expect(screen.queryByRole('region', { name: /carrossel/i })).toBeNull();
+    expect(screen.getByRole('link', { name: /anunciar minha loja/i })).toBeTruthy();
   });
 
   it('não força animação quando a pessoa reduziu o movimento', async () => {

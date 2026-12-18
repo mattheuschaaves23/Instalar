@@ -198,7 +198,7 @@ function BudgetDraftLoader({ draftId, requestId }) {
 function DraftRequestDetails({ draft }) {
   const measurements = draft.direct_quote_details?.environments?.map((room) => {
     const values = [room.width && `${room.width} m de largura`, room.height && `${room.height} m de altura`,
-      room.rolls && `${room.rolls} rolo(s)`, room.removal === 'yes' && 'remoção solicitada'].filter(Boolean);
+      room.rolls && `${room.rolls} ${room.rolls === 1 ? 'rolo' : 'rolos'}`, room.removal === 'yes' && 'remoção solicitada'].filter(Boolean);
     return values.length ? `${room.name}: ${values.join(', ')}` : null;
   }).filter(Boolean).join(' · ') || [draft.wall_size, draft.roll_count].filter(Boolean).join(' · ');
   return (
@@ -333,16 +333,14 @@ function BudgetEditor({ draft = null, draftId = null, original = null, opportuni
       return;
     }
     setEnvironments((current) => {
-      const nextRoom = draft?.rooms?.find((room) => !current.some((item) => item.name === room));
+      const nextRoom = draft?.rooms?.find((room) => !current.some((item) =>
+        item.name === room || item.name?.startsWith(`${room} · Parede `)));
       return [...current, createEnvironment(nextRoom)];
     });
   };
 
-  useEffect(() => {
-    if (!isPro && !planUnknown) {
-      setEnvironments((current) => current.slice(0, 1));
-    }
-  }, [isPro, planUnknown]);
+  const exceedsRoomLimit = !noMeasures && !isPro && !planUnknown && environments.length > 1;
+  const roomLimitMessage = 'Sua conta permite um ambiente por orçamento. Mantenha somente a parede que deseja orçar. O pedido original não muda.';
 
   const removeEnvironment = (index) => {
     setEnvironments((current) => current.filter((_, currentIndex) => currentIndex !== index));
@@ -491,8 +489,8 @@ function BudgetEditor({ draft = null, draftId = null, original = null, opportuni
   const needsRollYield = !noMeasures && environmentBreakdown.some((room) => !room.hasNoDimensions);
   const canCalculate = noMeasures ? fixedPriceIsValid && (!productMode || validProducts)
     : environmentBreakdown.length > 0 && environmentBreakdown.every((room) => room.valid);
-  useEffect(() => { setStepError(null); }, [clientId, grandTotal, invalidRemovalRolls]);
-  const canSave = canCalculate && grandTotal > 0 && hasClient;
+  useEffect(() => { setStepError(null); }, [clientId, grandTotal, invalidRemovalRolls, exceedsRoomLimit]);
+  const canSave = canCalculate && !exceedsRoomLimit && grandTotal > 0 && hasClient;
 
   const visibleClients = clients.filter((client) => matchesClient(client, clientQuery));
 
@@ -506,6 +504,10 @@ function BudgetEditor({ draft = null, draftId = null, original = null, opportuni
   };
 
   const continueFromCalculation = () => {
+    if (exceedsRoomLimit) {
+      failStep('measures', roomLimitMessage);
+      return;
+    }
     if (invalidRemovalRolls) {
       failStep('removal', REMOVAL_ROLLS_ERROR);
       return;
@@ -556,7 +558,7 @@ function BudgetEditor({ draft = null, draftId = null, original = null, opportuni
 
   const handleSubmit = async (event) => {
     event.preventDefault();
-    if (saving || activeStep !== 4) return;
+    if (saving || activeStep !== 4 || exceedsRoomLimit) return;
 
     const normalizedClientId = Number(clientId);
     const normalizedPricePerRoll = Number(pricePerRoll);
@@ -916,6 +918,7 @@ function BudgetEditor({ draft = null, draftId = null, original = null, opportuni
                     </div>
                     {pricingMode === 'roll' && <p className="quote-help" id="quote-rolls-help">Preencha largura e altura para calcular os rolos. Se deixar as duas medidas em branco, informe a quantidade de rolos.</p>}
                     {pricingMode === 'square_meter' && <p className="quote-help" id="quote-area-help">Preencha largura e altura para calcular a área. Se deixar as duas medidas em branco, informe a área total em m².</p>}
+                    {exceedsRoomLimit && stepError?.where !== 'measures' && <p className="quote-help">{roomLimitMessage}</p>}
                     {stepError?.where === 'measures' && <p className="quote-field-error" id="quote-measures-error">{stepError.message}</p>}
                     {environments.map((environment, index) => {
                       const details = environmentBreakdown[index];
@@ -1003,6 +1006,7 @@ function BudgetEditor({ draft = null, draftId = null, original = null, opportuni
                 </section>
                 <section className="quote-group">
                   <div className="quote-group-head"><h2>{productMode ? 'Itens do catálogo' : noMeasures ? 'Valor do serviço' : 'Ambientes'}</h2><button className="quote-action-link" onClick={() => goToStep(2)} type="button">Editar cálculo</button></div>
+                  {exceedsRoomLimit && <p className="quote-help">{roomLimitMessage}</p>}
                   {productMode ? <ul className="quote-product-review">{productItems.map((item) => <li key={item.product_id}>{item.quantity} × {item.name}: {formatCurrency(Number(item.quantity) * Number(item.unit_price))}</li>)}</ul>
                     : noMeasures ? <p>Medidas não informadas.</p> : (
                   <div className="quote-review-rooms">

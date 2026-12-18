@@ -4,6 +4,7 @@ const jwt = require('jsonwebtoken');
 const pool = require('../config/database');
 const { jwtSecret, jwtExpiresIn } = require('../config/auth');
 const { logAudit } = require('../utils/auditLog');
+const documents = require('../../shared/legalDocuments.json');
 const { normalizeEmail } = require('../utils/adminAccess');
 const emailService = require('../services/email');
 const {
@@ -645,6 +646,15 @@ async function registerPasswordAccount(req, res, accountType) {
       return res.status(400).json({ error: 'Informe um WhatsApp válido para acompanhar seus pedidos.' });
     }
 
+    // Previously distributed native builds do not send this field. Never
+    // record their missing consent as acceptance; their UGC gate still applies.
+    const acceptance = req.body.legal_acceptance;
+    const legacyApp = acceptance === undefined && isNativeMobilePlatform(req.body.platform);
+    if (!legacyApp && (acceptance?.terms !== documents.terms.version || acceptance?.privacy !== documents.privacy.version)) {
+      return res.status(409).json({ code: 'ACCOUNT_TERMS_REQUIRED',
+        error: 'Leia e aceite os termos atuais. Se já aceitou, atualize a página e tente novamente.' });
+    }
+
     await db.query('BEGIN');
     const existingUser = await db.query(
       'SELECT id FROM users WHERE LOWER(email) = LOWER($1) AND account_type = $2',
@@ -711,6 +721,13 @@ async function registerPasswordAccount(req, res, accountType) {
       );
     }
 
+    if (!legacyApp) {
+      await db.query(`INSERT INTO audit_logs (actor_user_id, action, entity_type, entity_id, metadata)
+        VALUES ($1, 'auth.terms_accepted', 'user', $2, $3::jsonb)`, [user.id, String(user.id), JSON.stringify({
+        terms: documents.terms.version, privacy: documents.privacy.version,
+        source: 'password_registration', accountType,
+      })]);
+    }
     verificationToken = await createEmailVerificationToken(db, user.id);
 
     await db.query('COMMIT');

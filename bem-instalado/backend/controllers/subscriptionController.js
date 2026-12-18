@@ -693,6 +693,7 @@ exports.getSubscription = async (req, res) => {
       if (managedConfig.environment === 'production') {
         offer.checkout_environment = 'production';
         offer.consent_version = managedAsaas.PILOT_CONSENT;
+        offer.first_charge_on = managedAsaas.firstChargeDate();
       }
     }
 
@@ -722,7 +723,7 @@ exports.getSubscription = async (req, res) => {
         free: {
           label: 'InstalarPro Grátis',
           price: 0,
-          description: 'Use as ferramentas essenciais sem prazo para acabar.',
+          description: 'Acesso às ferramentas essenciais, sem cobrança automática.',
         },
         pro: {
           label: 'InstalarPro Pro',

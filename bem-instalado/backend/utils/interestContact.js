@@ -49,15 +49,16 @@ function buildInterestWhatsAppLink(req, installer, request, quote = '') {
   const baseUrl = getPublicAppUrl(req);
   if (!phone || !baseUrl) return null;
 
-  const installerName = installer.business_name || installer.name || 'instalador da InstalarPro';
-  const region = [installer.city, installer.state].filter(Boolean).join(' - ') || installer.service_region;
+  const installerName = installer.business_name || installer.name;
+  const region = [installer.city, installer.state].filter(Boolean).join('/') || installer.service_region;
+  const intro = installerName ? ` Sou ${installerName}${region ? `, de ${region}` : ''}.` : '';
+  const service = request.service_label || 'Instalação de papel de parede';
   const profileUrl = `${baseUrl}${interestedProfilePath(request.id, installer.id)}`;
   return generateWhatsAppLink(phone, [
-    `Olá! Sou ${installerName}${region ? `, de ${region}` : ''}, instalador da InstalarPro.`,
-    `Tenho interesse em atender seu pedido #${request.id} de ${request.service_label || 'instalação de papel de parede'}.`,
-    quote,
-    `Veja meu perfil: ${profileUrl}`,
-    'Se quiser seguir comigo, abra o perfil e toque em “Escolher este instalador”.',
+    `Olá!${intro} ${quote ? 'Preparei uma proposta para o seu' : 'Vi o seu'} pedido #${request.id} na InstalarPro.`,
+    quote || `*${service}*\nTenho disponibilidade para a instalação. Podemos conversar sobre os detalhes por aqui?`,
+    quote && 'Se tiver alguma dúvida sobre o orçamento, pode me chamar por aqui.',
+    `Para ver meu trabalho e seguir com a instalação, abra meu perfil e toque em “Escolher este instalador”:\n${profileUrl}`,
   ].filter(Boolean).join('\n\n'));
 }
 

@@ -74,5 +74,5 @@ export default function Turnstile({ action, onError, onExpire, onVerify, resetKe
   }, [resetKey]);
 
   if (!SITE_KEY) return null;
-  return <div aria-label="Verificação de segurança" className="turnstile-challenge" ref={containerRef} />;
+  return <div role="group" aria-label="Verificação de segurança" className="turnstile-challenge" ref={containerRef} />;
 }

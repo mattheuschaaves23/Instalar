@@ -23,6 +23,7 @@ const MAX_NEUTRAL_CHROMA = 0.05;
 // Telas fora da base do Dia 1: o editor do PDF mostra as cores reais dos modelos de PDF.
 export const BRAND_PALETTE_EXCLUDED = [
   'components/PdfBranding/PdfBranding.css',
+  'components/Dashboard/ChartColors.css', // séries dos gráficos, restritas ao tema claro
 ];
 export const BRAND_PALETTE_EXTRA_FILES = ['utils/sitePreferences.jsx'];
 

@@ -1,3 +1,5 @@
+import quoteLimits from '../../../../shared/directQuoteDetails.json';
+
 function Choice({ label, icon, selected, onClick, Icon }) {
   return (
     <button
@@ -22,9 +24,60 @@ const MEASUREMENT_ICONS = { unknown: 'pencil-ruler', known: 'ruler', visit: 'wor
 const URGENCY_ICONS = { urgent: 'bolt', week: 'calendar', days: 'calendar', quote: 'clock' };
 const CONTACT_ICONS = { whatsapp: 'whatsapp', phone: 'phone', any: 'mail' };
 
+function RequestWalls({ walls, rooms, onChange }) {
+  if (!rooms.length) return <p className="request-measure-hint">Escolha um ambiente acima para informar as medidas.</p>;
+  const full = walls.length >= quoteLimits.maxEnvironments;
+  const update = (target, key, value) => onChange('walls', walls.map((wall) =>
+    wall === target ? { ...wall, [key]: value } : wall));
+  return (
+    <div className="request-walls">
+      <p className="request-measure-hint">Informe a largura e a altura de cada parede em metros. Se não souber, informe só os rolos.</p>
+      {rooms.map((room) => {
+        const group = walls.filter((wall) => wall.room === room);
+        return (
+          <div className="request-wall-group" key={room}>
+            {group.map((wall, index) => {
+              const label = `${room} · Parede ${index + 1}`;
+              return (
+                <div role="group" aria-label={label} key={index}>
+                  <div className="request-wall-heading">
+                    <strong>{label}</strong>
+                    {group.length > 1 && <button type="button" aria-label={`Remover ${label}`}
+                      onClick={() => onChange('walls', walls.filter((item) => item !== wall))}>Remover</button>}
+                  </div>
+                  <div className="request-measure-fields">
+                    <label className="request-editable-field">
+                      <span>Largura (m)</span>
+                      <input inputMode="decimal" placeholder="Ex.: 3,20" value={wall.width ?? ''}
+                        onChange={(event) => update(wall, 'width', event.target.value)} />
+                    </label>
+                    <label className="request-editable-field">
+                      <span>Altura (m)</span>
+                      <input inputMode="decimal" placeholder="Ex.: 2,60" value={wall.height ?? ''}
+                        onChange={(event) => update(wall, 'height', event.target.value)} />
+                    </label>
+                    <label className="request-editable-field">
+                      <span>Rolos</span>
+                      <input inputMode="numeric" placeholder="Opcional" value={wall.rolls ?? ''}
+                        onChange={(event) => update(wall, 'rolls', event.target.value)} />
+                    </label>
+                  </div>
+                </div>
+              );
+            })}
+            {!full && <button type="button" aria-label={`Adicionar parede: ${room}`}
+              onClick={() => onChange('walls', [...walls, { room }])}>+ Adicionar parede</button>}
+          </div>
+        );
+      })}
+      {full && <p className="request-measure-hint">Limite de {quoteLimits.maxEnvironments} paredes por pedido. Remova uma para adicionar outra.</p>}
+    </div>
+  );
+}
+
 export function RequestDetails({
   request, rooms, roomOptions, materialOptions, measurementOptions,
-  onToggleRoom, onChange, onMeasurementChange, Icon, children,
+  onToggleRoom, onChange, onMeasurementChange, wallError, Icon, children,
 }) {
   return (
     <div className="client-app-request-panel client-app-request-panel--details">
@@ -61,18 +114,10 @@ export function RequestDetails({
           ))}
         </div>
         {request.measurementStatus === 'known' ? (
-          <div className="request-measure-fields">
-            <label className="request-editable-field">
-              <span>Medida aproximada</span>
-              <input onChange={(event) => onChange('wallSize', event.target.value)}
-                placeholder="Ex.: 3 m x 2,6 m" value={request.wallSize} />
-            </label>
-            <label className="request-editable-field">
-              <span>Quantidade de rolos</span>
-              <input inputMode="numeric" onChange={(event) => onChange('rollCount', event.target.value)}
-                placeholder="Ex.: 4" value={request.rollCount} />
-            </label>
-          </div>
+          <>
+            <RequestWalls rooms={rooms} walls={request.walls} onChange={onChange} />
+            {wallError && <p className="request-address-error" role="alert">{wallError}</p>}
+          </>
         ) : request.measurementStatus ? (
           <p className="request-measure-hint">
             {request.measurementStatus === 'visit'

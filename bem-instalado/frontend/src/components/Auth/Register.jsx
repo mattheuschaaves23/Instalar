@@ -5,7 +5,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import AuthShell from '../Layout/AuthShell';
 import PasswordField from './PasswordField';
 import Turnstile, { isTurnstileEnabled } from '../Security/Turnstile';
-import { isNativeStoreApp } from '../../utils/nativePlatform';
+import AccountTerms, { accountTerms } from './AccountTerms';
 import { hidesPlans } from '../../utils/storePlanCopy';
 
 const highlights = [
@@ -26,7 +26,6 @@ const highlights = [
   },
 ];
 
-const PLAN_PRICE = Number(process.env.REACT_APP_SUBSCRIPTION_PRICE || 49.9);
 const IS_INSTALLER_APP = process.env.REACT_APP_INSTALLER_APP === 'true';
 const planBenefits = [
   'Dashboard com os números essenciais do mês.',
@@ -111,6 +110,11 @@ export default function Register() {
       return;
     }
 
+    if (!event.currentTarget.elements.acceptTerms.checked) {
+      toast.error('Leia e aceite os Termos de Uso para criar sua conta.');
+      focusField('acceptTerms');
+      return;
+    }
     if (isTurnstileEnabled() && !turnstileToken) {
       toast.error('Conclua a verificação de segurança antes de criar sua conta.');
       return;
@@ -124,10 +128,11 @@ export default function Register() {
         password: form.password,
         phone: form.phone,
         account_type: 'installer',
+        legal_acceptance: accountTerms,
         turnstile_token: turnstileToken,
       });
 
-      toast.success(hidesPlans() ? 'Conta criada.' : 'Conta criada. Seu plano Grátis permanente já está ativo.');
+      toast.success('Conta criada. Confira seu e-mail para confirmar o cadastro.');
       navigate('/dashboard');
     } catch (error) {
       setTurnstileToken('');
@@ -145,7 +150,7 @@ export default function Register() {
       highlights={highlights}
       title="Crie sua conta de instalador."
     >
-      <form className="space-y-4" onSubmit={handleSubmit}>
+      <form className="space-y-4" noValidate onSubmit={handleSubmit}>
         <label className="block">
           <span className="field-label">Nome<span aria-hidden="true" className="field-obrigatorio"> *</span></span>
           <input aria-describedby={fieldErrors.name ? 'name-erro' : undefined} aria-invalid={fieldErrors.name ? true : undefined} autoComplete="name" className="field-input" name="name" onChange={handleChange} placeholder="Seu nome" value={form.name} />
@@ -221,11 +226,9 @@ export default function Register() {
         <section className="auth-plan-box">
           {hidesPlans() ? null : <>
           <p className="field-label">Plano do instalador</p>
-          <p className="mt-1 text-lg font-semibold text-[var(--gold-strong)]">Grátis, sem prazo para acabar</p>
+          <p className="mt-1 text-lg font-semibold text-[var(--gold-strong)]">Cadastro sem cobrança</p>
           <p className="mt-1 text-sm text-[var(--muted)]">
-            {isNativeStoreApp()
-              ? 'Comece sem cobrança.'
-              : `Comece sem cobrança. Quando precisar de mais volume, assine o Pro por R$ ${PLAN_PRICE.toFixed(2).replace('.', ',')} por mês.`}
+            Criar a conta não inicia um teste nem autoriza cobranças automáticas.
           </p>
           </>}
           <details className="auth-plan-detalhe">
@@ -238,6 +241,7 @@ export default function Register() {
           </details>
         </section>
 
+        <AccountTerms registration />
         <Turnstile
           action="installer_register"
           onExpire={() => setTurnstileToken('')}

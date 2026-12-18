@@ -16,8 +16,11 @@ export default defineConfig(({ mode, command }) => {
     plugins: [
       react(),
       legacy({
-        // Match the CSS/browser requirements of Tailwind 4, including WebViews.
-        targets: ['Chrome >= 111', 'ChromeAndroid >= 111', 'Safari >= 16.4', 'iOS >= 16.4', 'Firefox >= 128'],
+        // The supported browsers already run modules. Keep polyfills for
+        // them without the CSP-blocked data: probe and second SystemJS app.
+        renderLegacyChunks: false,
+        modernPolyfills: true,
+        modernTargets: ['Chrome >= 111', 'ChromeAndroid >= 111', 'Safari >= 16.4', 'iOS >= 16.4', 'Firefox >= 128'],
       }),
     ],
     define: {

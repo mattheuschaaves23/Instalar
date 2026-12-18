@@ -13,6 +13,7 @@ const { clientFacingRequestStatus, expireOpenServiceRequests } = require('../uti
 const { getOpportunityListing, normalizeListingOptions, parseOpportunityId } = require('../services/opportunityListing');
 const { getInstallerReadiness, normalizeBrazilianWhatsApp } = require('../utils/installerEligibility');
 const { BRAZIL_STATES, normalizePostalCode } = require('../utils/postalAddress');
+const quoteLimits = require('../../shared/directQuoteDetails.json');
 const { blockPairAllowedSql, activeModerationProfileSql } = require('../services/moderationAccess');
 const {
   getInstallerPlanAccess,
@@ -364,6 +365,15 @@ exports.createPublicServiceRequest = async (req, res) => {
     const latitude = normalizeCoordinate(req.body.latitude, -90, 90);
     const longitude = normalizeCoordinate(req.body.longitude, -180, 180);
     const rooms = normalizeRooms(req.body.rooms || req.body.room);
+    let measured;
+    if (req.body.wall_measurements !== undefined) {
+      if (req.body.measurement_status !== 'known') {
+        return res.status(400).json({ error: 'Selecione “Tenho as medidas” para informar as paredes.' });
+      }
+      const { prepareWalls } = await import('../../shared/requestWalls.mjs');
+      measured = prepareWalls(req.body.wall_measurements, rooms, quoteLimits);
+      if (measured.error) return res.status(400).json({ error: measured.error });
+    }
     const photoNames = normalizePhotoNames(req.body.photo_names);
     const photoUrls = normalizePhotoUrls(req.body.photo_urls);
     const accessToken = createAccessToken();
@@ -506,9 +516,9 @@ exports.createPublicServiceRequest = async (req, res) => {
         normalizeOptionalText(req.body.material_label, 90),
         normalizeOptionalText(req.body.measurement_status, 40),
         normalizeOptionalText(req.body.measurement_label, 90),
-        normalizeOptionalText(req.body.measurement_detail, 240),
-        normalizeOptionalText(req.body.wall_size, 60),
-        normalizeOptionalText(req.body.roll_count, 40),
+        measured ? measured.lines.join(' / ') : normalizeOptionalText(req.body.measurement_detail, 240),
+        measured ? null : normalizeOptionalText(req.body.wall_size, 60),
+        measured ? null : normalizeOptionalText(req.body.roll_count, 40),
         normalizeOptionalText(req.body.urgency, 40),
         normalizeOptionalText(req.body.urgency_label, 80),
         normalizeOptionalText(req.body.budget, 40),
@@ -531,7 +541,7 @@ exports.createPublicServiceRequest = async (req, res) => {
         latitude,
         longitude,
         whatsappConsent ? new Date() : null,
-        JSON.stringify({ street, house_number: houseNumber, complement }),
+        JSON.stringify({ street, house_number: houseNumber, complement, environments: measured?.environments }),
       ]
     );
 

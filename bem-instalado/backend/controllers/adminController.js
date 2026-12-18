@@ -1102,7 +1102,7 @@ exports.deleteUser = async (req, res) => {
 
     const outcome = await withAdminMutationLock(async (db) => {
       const targetResult = await db.query(
-        `SELECT id, email, name, is_admin FROM users WHERE id = $1 AND deleted_at IS NULL`,
+        `SELECT id, email, name, is_admin FROM users WHERE id = $1 AND deleted_at IS NULL FOR UPDATE`,
         [targetUserId]
       );
       const target = targetResult.rows[0];
@@ -1116,6 +1116,19 @@ exports.deleteUser = async (req, res) => {
           status: 400,
           body: { error: 'Não é possível remover o último administrador do sistema.' },
         };
+      }
+
+      // Archiving is reversible; it must never silently terminate a paid contract.
+      const billing = await db.query(`
+        SELECT 1 FROM asaas_managed_trials WHERE user_id = $1 AND state NOT IN ('eligible','abandoned','cancelled')
+        UNION ALL
+        SELECT 1 FROM subscriptions WHERE user_id = $1 AND provider = 'asaas'
+          AND provider_subscription_id IS NOT NULL AND status IN ('active','pending')
+        LIMIT 1
+      `, [targetUserId]);
+      if (billing.rowCount) {
+        return { status: 409, body: { code: 'ACCOUNT_BILLING_REVIEW_REQUIRED',
+          error: 'Confirme o cancelamento da assinatura ou do checkout antes de arquivar a conta.' } };
       }
 
       await db.query(

@@ -1036,6 +1036,15 @@
   text-transform: uppercase;
 }
 
+.lp6-footer small {
+  display: block;
+  margin-top: 0.25rem;
+  font-size: 0.625rem;
+  line-height: 1.4;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
 /* Desktop reveal and ambient motion */
 
 @media (min-width: 821px) {

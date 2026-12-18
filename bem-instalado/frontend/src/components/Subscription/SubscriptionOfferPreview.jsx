@@ -46,7 +46,7 @@ export default function SubscriptionOfferPreview({
 }) {
   const { monthly, yearly } = offer.options;
   const [plan, setPlan] = useState('monthly');
-  const [accepted, setAccepted] = useState(false);
+  const [acceptedOffer, setAcceptedOffer] = useState(null);
   const [checkout, setCheckout] = useState(null);
   const [checkoutBusy, setCheckoutBusy] = useState(false);
   const [error, setError] = useState('');
@@ -56,13 +56,17 @@ export default function SubscriptionOfferPreview({
   const managedTrial = offer.managed_trial;
   const isProduction = offer.checkout_environment === 'production';
   const amount = plan === 'yearly' ? yearly.amount : monthly.amount;
+  const consentKey = JSON.stringify([plan, amount, isProduction, offer.consent_version, offer.first_charge_on]);
+  const firstCharge = /^\d{4}-\d{2}-\d{2}$/.test(offer.first_charge_on || '')
+    ? offer.first_charge_on.split('-').reverse().join('/') : null;
+  const accepted = acceptedOffer === consentKey && (!isProduction || Boolean(firstCharge));
   const checkoutUrl = managedTrial?.state === 'pending'
     ? trustedCheckoutUrl(managedTrial.checkout_url, isProduction)
     : null;
 
   function choosePlan(next) {
     setPlan(next);
-    setAccepted(false);
+    setAcceptedOffer(null);
   }
 
   async function prepareCheckout(event) {
@@ -71,8 +75,13 @@ export default function SubscriptionOfferPreview({
     setError('');
     setCheckoutBusy(true);
     try {
-      const terms = isProduction ? { consent_version: offer.consent_version, amount_cents: Math.round(amount * 100) } : {};
+      const terms = isProduction ? { consent_version: offer.consent_version, amount_cents: Math.round(amount * 100), first_charge_on: offer.first_charge_on } : {};
       const { data } = await api.post('/subscriptions/trial-checkout', { plan, accepted, ...terms });
+      if (isProduction && (data?.first_charge_on !== offer.first_charge_on || data?.amount !== amount)) {
+        setAcceptedOffer(null);
+        setError('A data ou o preço mudou. Atualize a página e confira a assinatura antes de continuar.');
+        return;
+      }
       setCheckout(validatedCheckout(data, isProduction));
     } catch (requestError) {
       setError(requestError.response?.data?.error || 'Não foi possível preparar o checkout no Asaas.');
@@ -180,12 +189,19 @@ export default function SubscriptionOfferPreview({
               Anual — {formatCurrency(yearly.amount)}
             </label>
             <label>
-              <input checked={accepted} onChange={(event) => setAccepted(event.target.checked)} type="checkbox" />
+              <input checked={accepted} disabled={isProduction && !firstCharge}
+                onChange={(event) => setAcceptedOffer(event.target.checked ? consentKey : null)} type="checkbox" />
               {isProduction
                 ? `Autorizo a cobrança recorrente de ${formatCurrency(amount)} ${plan === 'yearly' ? 'por ano' : 'por mês'} após os 7 dias grátis, se eu não cancelar antes.`
                 : 'Entendi que este checkout é só para teste e não devo usar um cartão real.'}
             </label>
           </fieldset>
+          {isProduction && <p className="tl-apoio">
+            <strong>{firstCharge ? `Primeira cobrança: ${firstCharge}. ` : 'Data indisponível. Atualize a página. '}</strong>
+            BEM INSTALADO HOME DECOR LTDA · CNPJ 55.445.091/0001-60. Cancele em Assinatura antes da primeira cobrança.
+            {' '}<a href="/termos" target="_blank" rel="noopener noreferrer">Termos de Uso</a>
+            {' · '}<a href="/privacidade" target="_blank" rel="noopener noreferrer">Privacidade e contato</a>
+          </p>}
           {checkout ? (
             <>
               <p role="status">{isProduction ? 'Primeira cobrança prevista:' : 'Primeira cobrança de teste:'} {formatCurrency(checkout.amount)} em {checkout.firstCharge}.</p>

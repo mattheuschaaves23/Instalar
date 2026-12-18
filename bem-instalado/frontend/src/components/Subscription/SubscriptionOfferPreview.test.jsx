@@ -41,9 +41,10 @@ it('distingue o piloto real do Sandbox e exige consentimento do valor escolhido'
     first_charge_on: '2026-12-05', amount: 538.92,
   } });
   render(<SubscriptionOfferPreview offer={{ ...offer, checkout_available: true, checkout_environment: 'production',
-    consent_version: 'asaas-pilot-v1', managed_trial: { state: 'eligible' },
+    consent_version: 'asaas-pilot-v2', first_charge_on: '2026-12-05', managed_trial: { state: 'eligible' },
   }} features={[]} />);
   screen.getByText('Piloto de produção.');
+  screen.getByText(/Primeira cobrança: 05\/12\/2026/);
   expect(screen.queryByText(/Use somente o cartão fictício/)).toBeNull();
   fireEvent.click(screen.getByRole('radio', { name: /Anual/ }));
   const accept = screen.getByRole('checkbox', { name: /cobrança recorrente de R\$\s*538,92 por ano/ });
@@ -51,6 +52,19 @@ it('distingue o piloto real do Sandbox e exige consentimento do valor escolhido'
   fireEvent.click(screen.getByRole('button', { name: 'Preparar checkout no Asaas' }));
   expect(await screen.findByRole('link', { name: 'Continuar para o checkout do Asaas' })).toBeTruthy();
   expect(api.post).toHaveBeenCalledExactlyOnceWith('/subscriptions/trial-checkout', {
-    plan: 'yearly', accepted: true, consent_version: 'asaas-pilot-v1', amount_cents: 53892,
+    plan: 'yearly', accepted: true, consent_version: 'asaas-pilot-v2', amount_cents: 53892, first_charge_on: '2026-12-05',
   });
+});
+
+it('descarta o aceite se a data da primeira cobrança mudar durante a leitura', () => {
+  const view = date => <SubscriptionOfferPreview offer={{
+    ...offer, checkout_available: true, checkout_environment: 'production',
+    consent_version: 'asaas-pilot-v2', first_charge_on: date, managed_trial: { state: 'eligible' },
+  }} features={[]} />;
+  const { rerender } = render(view('2026-12-05'));
+  fireEvent.click(screen.getByRole('checkbox'));
+  expect(screen.getByRole('checkbox').checked).toBe(true);
+  rerender(view('2026-12-06'));
+  expect(screen.getByRole('checkbox').checked).toBe(false);
+  expect(screen.getByRole('button', { name: 'Preparar checkout no Asaas' }).disabled).toBe(true);
 });

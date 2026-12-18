@@ -1,6 +1,7 @@
 const pool = require('../config/database');
 const { deliverySummary, processEmailDeliveries } = require('../services/outboundDelivery');
 const { sendOperationsHeartbeat } = require('../services/betterStack');
+const { notifyOperationalAlert } = require('../services/operationalAlerts');
 const { logApplicationError } = require('../utils/errorMonitoring');
 
 function batchSize() {
@@ -13,7 +14,16 @@ exports.run = async (_req, res) => {
     await pool.query('SELECT 1');
     const email = await processEmailDeliveries({ limit: batchSize() });
     const deliveries = await deliverySummary();
-    const heartbeat = await sendOperationsHeartbeat();
+    const delay = Math.max(deliveries.max_wait_seconds, email.max_wait_seconds);
+    const overdue = delay >= 15 * 60;
+    if (overdue) {
+      await notifyOperationalAlert({
+        source: 'outbound-email', severity: 'warning',
+        message: 'A fila de e-mails teve atraso de pelo menos 15 minutos.',
+        metadata: { max_wait_seconds: delay, pending: deliveries.pending, processing: deliveries.processing },
+      });
+    }
+    const heartbeat = overdue ? { sent: false, reason: 'email_queue_delayed' } : await sendOperationsHeartbeat();
     res.set('Cache-Control', 'no-store');
     return res.json({
       ok: true,

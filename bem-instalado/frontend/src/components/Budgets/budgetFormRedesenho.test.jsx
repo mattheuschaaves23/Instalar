@@ -8,16 +8,18 @@ import { MemoryRouter, Routes, Route } from 'react-router';
 import toast from 'react-hot-toast';
 import BudgetForm from './BudgetForm';
 import api from '../../services/api';
+import { useSubscription } from '../../contexts/SubscriptionContext';
 
 vi.mock('react-hot-toast', () => ({ default: { error: vi.fn(), success: vi.fn() } }));
 vi.mock('../../contexts/SubscriptionContext', () => ({
-  useSubscription: () => ({ isPro: true, refreshSubscription: vi.fn() }),
+  useSubscription: vi.fn(),
 }));
 vi.mock('../Layout/panelBadgeCounts', () => ({ notifyPanelBadgeCountsChanged: vi.fn() }));
 vi.mock('../../services/api', () => ({ default: { get: vi.fn(), post: vi.fn(), put: vi.fn() } }));
 
 beforeEach(() => {
   vi.resetAllMocks();
+  useSubscription.mockReturnValue({ isPro: true, refreshSubscription: vi.fn() });
   api.get.mockImplementation(async (url) => {
     if (url === '/clients') return { data: [{ id: 7, name: 'Cliente QA' }] };
     if (url === '/users/profile') return { data: { default_price_per_roll: 80, default_removal_price: 50 } };
@@ -43,6 +45,50 @@ const irParaCalculo = async () => {
 };
 
 describe('novo orçamento, redesenho 05/12', () => {
+  it.each(['Por rolo', 'Por m²'])('importa e mantém editáveis as paredes do pedido em %s', async (mode) => {
+    api.get.mockResolvedValueOnce({ data: { request: {
+      id: 42, rooms: ['Sala', 'Quarto'], direct_quote_details: { environments: [
+        { name: 'Sala · Parede 1', width: 3.2, height: 2.6, rolls: 2 },
+        { name: 'Sala · Parede 2', width: 1, height: 2.6, rolls: null },
+        { name: 'Quarto', width: 2, height: 2.8, rolls: null },
+      ] },
+    } } });
+    render(<MemoryRouter initialEntries={['/budgets/opportunity/42']}><Routes>
+      <Route path="/budgets/opportunity/:requestId" element={<BudgetForm />} />
+    </Routes></MemoryRouter>);
+    await screen.findByText('Orçamento da oportunidade');
+    click('Continuar para o cálculo');
+    fireEvent.click(screen.getByRole('button', { name: new RegExp('^' + mode) }));
+    const widths = screen.getAllByLabelText('Largura (m)');
+    expect(widths.map((el) => el.value)).toEqual(['3.2', '1', '2']);
+    expect(screen.getAllByLabelText('Altura (m)').map((el) => el.value)).toEqual(['2.6', '2.6', '2.8']);
+    if (mode === 'Por rolo') expect(screen.getAllByLabelText('Rolos (opcional)')[0].value).toBe('2');
+    fireEvent.change(widths[1], { target: { value: '1.8' } });
+    expect(widths.map((el) => el.value)).toEqual(['3.2', '1.8', '2']);
+  });
+
+  it('não descarta paredes em silêncio quando a conta permite só uma', async () => {
+    useSubscription.mockReturnValue({ isPro: false, planAccess: { limits: { budgets: 5 }, usage: { budgets: 0 } }, refreshSubscription: vi.fn() });
+    api.get.mockResolvedValueOnce({ data: { request: {
+      id: 42, rooms: ['Sala'], direct_quote_details: { environments: [
+        { name: 'Sala · Parede 1', width: 3, height: 2 },
+        { name: 'Sala · Parede 2', width: 4, height: 2 },
+      ] },
+    } } });
+    render(<MemoryRouter initialEntries={['/budgets/opportunity/42']}><Routes>
+      <Route path="/budgets/opportunity/:requestId" element={<BudgetForm />} />
+    </Routes></MemoryRouter>);
+    await screen.findByText('Orçamento da oportunidade');
+    click('Continuar para o cálculo');
+    fireEvent.click(screen.getByRole('button', { name: /^Por rolo/ }));
+    expect(screen.getByText(/Sua conta permite um ambiente/)).toBeTruthy();
+    click('Revisar orçamento');
+    expect(screen.getByRole('alert').textContent).toMatch(/uma? ambiente/);
+    click('Remover ambiente 1');
+    expect(screen.queryByText(/Sua conta permite um ambiente/)).toBeNull();
+    expect(screen.getByLabelText('Largura (m)').value).toBe('4');
+  });
+
   it('retoma a prévia da oportunidade no resumo com preço, quantidade e pagamento preservados', async () => {
     api.get.mockResolvedValueOnce({ data: { request: {
       id: 42, client_name: 'Cliente do pedido #42', rooms: ['Sala'], quote_preview: {

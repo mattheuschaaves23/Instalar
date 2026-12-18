@@ -424,7 +424,7 @@ describe.each(['android', 'web'])('%s, conta Grátis: plano continua visível co
 
   it('cadastro e login falam do plano Grátis', () => {
     expect(visible(staticMarkup(<Register />))).toContain('Plano do instalador');
-    expect(visible(staticMarkup(<Login />))).toContain('Plano Grátis permanente');
+    expect(visible(staticMarkup(<Login />))).toContain('Cadastro sem cobrança');
   });
 
   it('suporte com o assunto "Plano e limites" e a pergunta que leva à Assinatura', () => {

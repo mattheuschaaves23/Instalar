@@ -1,4 +1,5 @@
 const pool = require('../config/database');
+const { cancelForAccountDeletion } = require('../services/managedAsaasTrial');
 const fs = require('node:fs/promises');
 const { normalizePdfBranding } = require('../utils/pdfBranding');
 const { sample: pdfSample, productsSample } = require('../../shared/pdfBranding.json');
@@ -113,30 +114,15 @@ exports.deleteOwnAccount = async (req, res) => {
   let db;
 
   try {
-    const [userResult, subscriptionResult] = await Promise.all([
-      pool.query(
-        `
-          SELECT id, is_admin, asaas_customer_id
-          FROM users
-          WHERE id = $1 AND deleted_at IS NULL
-          LIMIT 1
-        `,
-        [req.userId]
-      ),
-      pool.query(
-        `
-          SELECT DISTINCT provider_subscription_id
-          FROM subscriptions
-          WHERE user_id = $1
-            AND provider = 'asaas'
-            AND COALESCE(provider_subscription_id, '') <> ''
-        `,
-        [req.userId]
-      ),
-    ]);
-    const account = userResult.rows[0];
+    db = await pool.connect();
+    await db.query('BEGIN');
+    const { rows: [account] } = await db.query(
+      'SELECT id, is_admin, asaas_customer_id FROM users WHERE id = $1 AND deleted_at IS NULL FOR UPDATE',
+      [req.userId]
+    );
 
     if (!account) {
+      await db.query('ROLLBACK');
       return res.status(404).json({
         error: 'Conta não encontrada.',
         code: 'ACCOUNT_NOT_FOUND',
@@ -144,14 +130,34 @@ exports.deleteOwnAccount = async (req, res) => {
     }
 
     if (account.is_admin) {
+      await db.query('ROLLBACK');
       return res.status(409).json({
         error: 'Contas administrativas precisam transferir a administração antes da exclusão.',
         code: 'ACCOUNT_ADMIN_TRANSFER_REQUIRED',
       });
     }
 
-    for (const subscription of subscriptionResult.rows) {
-      await cancelRecurringSubscription(subscription.provider_subscription_id);
+    try {
+      await cancelForAccountDeletion(db, req.userId);
+      const { rows } = await db.query(`
+        SELECT DISTINCT provider_subscription_id FROM subscriptions
+        WHERE user_id = $1 AND provider = 'asaas' AND COALESCE(provider_subscription_id, '') <> ''
+      `, [req.userId]);
+      for (const subscription of rows) {
+        await cancelRecurringSubscription(subscription.provider_subscription_id);
+      }
+    } catch (error) {
+      await db.query('ROLLBACK');
+      console.warn('Exclusão interrompida na confirmação da cobrança.', error?.status || 'unavailable');
+      // Keep the failed request traceable after the rollback without storing
+      // customer, payment or provider response details.
+      await db.query(`INSERT INTO audit_logs (actor_user_id, action, entity_type, entity_id, metadata)
+        VALUES ($1, 'account.deletion_billing_pending', 'user', $2, '{}'::jsonb)`,
+      [req.userId, String(req.userId)]).catch(() => console.warn('Não foi possível registrar a pendência de exclusão.'));
+      return res.status(502).json({
+        error: 'Sua conta foi mantida. Não foi possível confirmar o cancelamento no Asaas. Tente novamente ou fale com o suporte.',
+        code: 'ACCOUNT_DELETE_BILLING_CLEANUP_FAILED',
+      });
     }
 
     if (account.asaas_customer_id) {
@@ -165,9 +171,6 @@ exports.deleteOwnAccount = async (req, res) => {
     }
 
     await deleteProfileAssetsForUser(req.userId);
-
-    db = await pool.connect();
-    await db.query('BEGIN');
     await db.query('DELETE FROM service_requests WHERE client_user_id = $1', [req.userId]);
     await db.query('DELETE FROM installer_reviews WHERE reviewer_user_id = $1', [req.userId]);
     await db.query('DELETE FROM audit_logs WHERE actor_user_id = $1', [req.userId]);
@@ -202,8 +205,7 @@ exports.deleteOwnAccount = async (req, res) => {
       });
     }
 
-    console.error('Falha ao excluir conta do usuário.');
-    console.error(error);
+    console.error('Falha ao excluir conta do usuário.', error?.code || 'unknown');
     return res.status(500).json({
       error: 'Não foi possível excluir a conta agora. Tente novamente.',
       code: 'ACCOUNT_DELETE_FAILED',

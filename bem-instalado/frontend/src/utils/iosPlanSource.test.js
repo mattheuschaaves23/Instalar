@@ -24,8 +24,8 @@ const GATE = /\bhidesPlans\(|\bisIosHiddenPath\(/;
 // legal:  texto legal (privacidade e exclusao de conta), mantido de proposito.
 const INVENTORY = {
   'App.jsx': ['iphone', 2],
-  'components/Auth/Login.jsx': ['iphone', 2],
-  'components/Auth/Register.jsx': ['iphone', 5],
+  'components/Auth/Login.jsx': ['iphone', 1],
+  'components/Auth/Register.jsx': ['iphone', 2],
   'components/Budgets/BudgetForm.jsx': ['iphone', 4],
   'components/Budgets/Budgets.jsx': ['iphone', 2],
   'components/Clients/Clients.jsx': ['iphone', 2],
@@ -48,15 +48,15 @@ const INVENTORY = {
   'components/Layout/Sidebar.jsx': ['fora', 2],
   'components/Public/EntryPortal.jsx': ['fora', 1],
   'components/Subscription/Subscription.jsx': ['fora', 35],
-  'components/Subscription/SubscriptionOfferPreview.jsx': ['fora', 19],
+  'components/Subscription/SubscriptionOfferPreview.jsx': ['fora', 21],
   'components/Layout/Layout.jsx': ['dado', 1],
   'components/Products/Products.jsx': ['dado', 1],
   'components/Notifications/notificationView.js': ['dado', 1],
   'contexts/SubscriptionContext.jsx': ['dado', 3],
   'utils/routeModules.js': ['dado', 1],
-  'utils/panelListCache.js': ['dado', 5],
+  'utils/panelListCache.js': ['dado', 6],
   'components/Public/AccountDeletionPage.jsx': ['legal', 2],
-  'components/Public/LegalPage.jsx': ['legal', 4],
+  'components/Public/LegalPage.jsx': ['legal', 7],
 };
 
 function sourceFiles(dir) {

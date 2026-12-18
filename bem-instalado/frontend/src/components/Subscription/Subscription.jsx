@@ -345,7 +345,7 @@ export default function Subscription() {
             <span>Seu plano agora: <strong>{isPro ? 'Pro' : 'Grátis'}</strong></span>
             <span className="tl-status" data-tom="bom">
               <Icone nome="certoCirculo" tamanho={16} />
-              {isPro ? 'Todos os recursos liberados' : 'Acesso permanente, sem cobrança'}
+              Acesso atual sem cobrança
             </span>
           </p>}
         </div>
@@ -435,7 +435,7 @@ export default function Subscription() {
           </header>
           <p className="pl-preco">
             <strong>R$ 0</strong>
-            <span>para sempre</span>
+            <span>no acesso atual</span>
           </p>
           <p className="pl-descricao">
             O necessário para receber oportunidades e organizar os primeiros serviços.

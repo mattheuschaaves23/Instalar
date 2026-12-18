@@ -144,6 +144,10 @@ html[data-site-theme] .client-request-redesign .client-app-request-head p {
   color: var(--muted) !important;
 }
 
+html[data-site-theme='light'] .client-request-redesign .client-app-request-head p {
+  color: #5a564f !important;
+}
+
 html[data-site-theme] .client-request-redesign .request-new-badge {
   flex: 0 0 auto;
   padding: 10px 20px;
@@ -433,7 +437,12 @@ html[data-site-theme] .client-request-redesign .request-choice-grid--rooms .requ
 .client-request-redesign .request-choice-grid--rooms .request-choice-icon { width: 30px; height: 30px; flex-basis: 30px; }
 html[data-site-theme] .client-request-redesign .request-choice .request-choice-check { top: 8px; right: 8px; width: 22px; height: 22px; }
 .client-request-redesign .request-choice-check :is(svg, .request-image-icon) { width: 20px; height: 20px; stroke-width: 2; }
-.client-request-redesign .request-measure-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; margin-top: 12px; }
+.client-request-redesign .request-wall-group { margin-top: 14px; padding: 0 16px 4px; border-radius: 12px; border: 1px solid var(--request-line); background: var(--request-surface); }
+.client-request-redesign .request-wall-group > [role="group"] + [role="group"] { margin-top: 12px; border-top: 1px solid var(--request-line); }
+.client-request-redesign .request-wall-heading { display: flex; align-items: center; justify-content: space-between; min-height: 46px; gap: 8px; }
+html[data-site-theme] .client-request-redesign .request-wall-group button { min-height: 44px; padding: 0; color: var(--request-accent) !important; background: none !important; border: 0 !important; box-shadow: none; font-size: 14px; font-weight: 600; }
+.client-request-redesign .request-wall-group button:hover { text-decoration: underline; }
+.client-request-redesign .request-measure-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 8px; }
 .client-request-redesign .request-editable-field { display: grid; gap: 6px; min-width: 0; }
 html[data-site-theme] .client-request-redesign .request-editable-field > :is(span, label) { font-size: 16px; color: var(--muted) !important; font-weight: 400; }
 html[data-site-theme] .client-request-redesign .request-editable-field input,
@@ -537,7 +546,7 @@ html[data-site-theme] .client-request-redesign .request-map-caption a { color: v
 .client-request-redesign .request-summary-item > div { flex: 1; min-width: 0; }
 html[data-site-theme] .client-request-redesign .request-summary-item dt { font-size: 14px; font-weight: 400; color: var(--muted) !important; }
 .client-request-redesign .request-summary-item dd { display: grid; gap: 3px; margin: 4px 0 0; line-height: 1.4; overflow-wrap: anywhere; }
-.client-request-redesign .request-summary-item dd strong { font-size: 17px; font-weight: 650; }
+.client-request-redesign .request-summary-item dd strong { font-size: 17px; font-weight: 650; white-space: pre-line; }
 html[data-site-theme] .client-request-redesign .request-summary-item dd span { font-size: 15px; color: var(--muted) !important; }
 html[data-site-theme] .client-request-redesign :is(.request-summary-item, .request-review-extras) button { min-height: 44px; flex-shrink: 0; padding: 8px 0 8px 10px; border: 0 !important; background: transparent !important; color: var(--request-accent) !important; box-shadow: none; font-size: 14px; font-weight: 500; }
 .client-request-redesign .request-review-extras { display: grid; justify-items: start; padding-top: 12px; border-top: 1px solid var(--request-line); }
@@ -583,7 +592,9 @@ html[data-site-theme] .client-request-redesign .request-review-extras p { margin
   .client-request-redesign .request-choice-grid--rooms .request-choice-icon { width: 26px; height: 26px; flex-basis: 26px; }
   .client-request-redesign .request-choice strong { font-size: 14px; }
   .client-request-redesign .request-choice-grid--urgency .request-choice { flex-direction: column; align-items: flex-start; gap: 10px; }
-  .client-request-redesign .request-measure-fields { grid-template-columns: 1fr; gap: 12px; }
+  .client-request-redesign .request-wall-group { padding-inline: 12px; }
+  .client-request-redesign .request-measure-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .client-request-redesign .request-measure-fields label:last-child { grid-column: 1 / -1; }
   .client-request-redesign .request-form-section + .request-form-section { margin-top: 20px; }
   html[data-site-theme] .client-request-redesign .client-app-optional-details summary { font-size: 14px; gap: 10px; }
   .client-request-redesign .client-app-optional-details summary small { display: none; }

@@ -27,6 +27,12 @@ export function readLastKnown(path, scope) {
   if (!scope || !isCurrentVersion(scope)) return null;
   try {
     const saved = JSON.parse(safeLocalStorage.getItem(LAST_KNOWN_KEY));
+    if (!saved) return null;
+    const age = Date.now() - saved.time;
+    if (!Number.isFinite(saved.time) || age < 0 || age >= MAX_AGE_MS) {
+      safeLocalStorage.removeItem(LAST_KNOWN_KEY);
+      return null;
+    }
     return saved?.path === path && saved.owner === ownerOf(scope) && saved.data ? saved.data : null;
   } catch (_error) {
     return null;
@@ -115,7 +121,9 @@ export async function loadPanelResource(path, scope, request, {
     if (owner !== undefined) {
       currentEntry.data = data;
       currentEntry.time = Date.now();
-      if (remember) safeLocalStorage.setItem(LAST_KNOWN_KEY, JSON.stringify({ path, owner: ownerOf(scope), data: remember(data) }));
+      if (remember) safeLocalStorage.setItem(LAST_KNOWN_KEY, JSON.stringify({
+        path, time: currentEntry.time, owner: ownerOf(scope), data: remember(data),
+      }));
     }
     return data;
   }).catch((error) => {
@@ -151,6 +159,7 @@ export function invalidatePanelListsForWrite(config) {
     || !/^(post|put|patch|delete)$/i.test(config.method)) return;
   const route = config.url?.startsWith('/budgets/opportunity/') ? '/budgets/opportunity' : config.url?.match(/^\/[^/?#]+/)?.[0];
   for (const path of writeImpact[route] || []) {
+    if (path === '/subscriptions') safeLocalStorage.removeItem(LAST_KNOWN_KEY);
     for (const key of entries.keys()) {
       if (key === path || key.startsWith(`${path}?`)) entries.delete(key);
     }

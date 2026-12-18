@@ -135,11 +135,16 @@ test('PostgreSQL isolado: horario digitado em Sao Paulo volta igual com o servid
     await marketplace.sendProposal({
       userId,
       params: { id: request.rows[0].id },
-      body: { amount: 350, scope: 'Instalacao ficticia', scheduled_start: '2030-01-11T09:00', scheduled_end: '2030-01-11T11:00' },
+      body: {
+        amount: '350,90', scope: 'Instalacao ficticia', materials: 'Cliente',
+        conditions: { payment: 'Pix', warranty: 'Um ano', cancellation: 'Estorno', visit: 'Inclusa', rescheduling: 'Avisar antes' },
+        scheduled_start: '2030-01-11T09:00', scheduled_end: '2030-01-11T11:00',
+      },
       headers: {},
       get: () => '',
     }, proposal);
     assert.equal(proposal.statusCode, 201, JSON.stringify(proposal.body));
+    assert.equal(proposal.body.proposal.amount, 350.90);
     assert.equal(inSaoPaulo(proposal.body.proposal.scheduled_start), '11/01/2030, 09:00');
     assert.equal(inSaoPaulo(proposal.body.proposal.scheduled_end), '11/01/2030, 11:00');
 

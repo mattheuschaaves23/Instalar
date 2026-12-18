@@ -14,7 +14,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  APP_URL: https://instalar-sigma.vercel.app
+  APP_URL: https://instalarpro.com.br
   HEALTH_ALERT_TITLE: '🚨 InstalaPro indisponível'
   OPERATIONS_ALERT_TITLE: '🚨 InstalaPro: rotina operacional falhou'
 

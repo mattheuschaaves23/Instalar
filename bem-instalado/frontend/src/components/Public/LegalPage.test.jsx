@@ -15,7 +15,8 @@ describe('documentos legais atuais', () => {
     open();
     expect(screen.getByText(/BEM INSTALADO HOME DECOR LTDA/)).toBeTruthy();
     expect(screen.getByText(/55\.445\.091\/0001-60/)).toBeTruthy();
-    expect(screen.getByText(/Versão 2026-11-27/)).toBeTruthy();
+    expect(screen.getByText(/Versão 2026-12-17/)).toBeTruthy();
+    expect(screen.getByText(/45 dias/)).toBeTruthy();
     expect(screen.getByRole('link', { name: 'instalaproo@gmail.com' }).getAttribute('href')).toBe('mailto:instalaproo@gmail.com');
   });
   it('explica WhatsApp manual, GPS externo, armazenamento e exercício de direitos', () => {
@@ -34,9 +35,10 @@ describe('documentos legais atuais', () => {
     expect(document.title).toContain(title);
     expect(document.head.querySelector('link[rel="canonical"]').href).toBe(`${window.location.origin}${path}`);
   });
-  it('não muda retroativamente a versão dos termos ao atualizar somente a privacidade', () => {
+  it('mostra a versão da contratação e as regras de cancelamento', () => {
     open('terms');
-    expect(screen.getByText(/Versão 2026-11-27-moderacao-1/)).toBeTruthy();
+    expect(screen.getByText(/Versão 2026-12-17/)).toBeTruthy();
+    expect(screen.getByText(/primeira cobrança/i)).toBeTruthy();
     expect(screen.getByRole('heading', { name: /Denúncias e bloqueios/ })).toBeTruthy();
   });
   it('a página de exclusão também publica seu próprio título e endereço', () => {

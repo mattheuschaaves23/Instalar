@@ -4,6 +4,8 @@ import { clearAuthToken, getAuthSessionVersion, getAuthToken, hydrateAuthToken, 
 import { registerNativePushNotifications, resetNativePushRegistration } from '../services/pushNotifications';
 import { clearCsrfToken, refreshCsrfToken } from '../services/csrf';
 import { isInvalidSession } from '../utils/authSession';
+import { clearPublishedClientRequest } from '../utils/clientRequest';
+import { signalSessionChange, watchSessionBoundary } from '../utils/sessionBoundary';
 import { isNativeStoreApp } from '../utils/nativePlatform';
 
 const AuthContext = createContext(null);
@@ -34,6 +36,7 @@ export function AuthProvider({ children }) {
       }
       const profile = await getProfileRequest();
       if (!isCurrent()) return null;
+      if (profile?.id) clearPublishedClientRequest();
       setUser(profile);
       return profile;
     } catch (error) {
@@ -62,6 +65,10 @@ export function AuthProvider({ children }) {
     };
   }, [loadProfile]);
 
+  useEffect(() => {
+    if (!isNativeStoreApp()) return watchSessionBoundary();
+  }, []);
+
   const userId = user?.id;
   useEffect(() => {
     if (userId) {
@@ -81,6 +88,8 @@ export function AuthProvider({ children }) {
     if (version !== getAuthSessionVersion() || (isNativeStoreApp() && !getAuthToken())) {
       throw nativeSessionError('O acesso foi interrompido. Tente entrar novamente.');
     }
+    clearPublishedClientRequest();
+    if (!isNativeStoreApp()) signalSessionChange();
     setUser(result.user);
     setAuthError('');
     setLoading(false);
@@ -101,8 +110,10 @@ export function AuthProvider({ children }) {
 
   const logout = useCallback(async () => {
     profileAttempt.current += 1;
+    clearPublishedClientRequest();
     resetNativePushRegistration();
     if (!isNativeStoreApp()) await logoutRequest().catch(() => null);
+    if (!isNativeStoreApp()) signalSessionChange();
     const clearing = clearAuthToken();
     clearCsrfToken();
     setUser(null);
