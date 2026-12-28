@@ -8,6 +8,12 @@ import legalDocuments from '../../../../shared/legalDocuments.json';
 
 vi.mock('../../services/api', () => ({ default: { get: vi.fn() } }));
 
+HTMLDialogElement.prototype.showModal ??= function showModal() { this.open = true; };
+HTMLDialogElement.prototype.close ??= function close() {
+  this.open = false;
+  this.dispatchEvent(new Event('close'));
+};
+
 function abrir() {
   return render(
     <MemoryRouter initialEntries={['/']}>
@@ -64,26 +70,51 @@ describe('landing preta e dourada', () => {
     expect(api.get).not.toHaveBeenCalled();
   });
 
-  it('liga cada capa local ao Reel correspondente da Bem Instalado em uma nova aba', () => {
+  it('abre cada Reel na própria página e remove o player ao fechar o vídeo', () => {
     const { container } = abrir();
     const galeria = within(container.querySelector('#instalacoes'));
-    const links = galeria.getAllByRole('link', { name: /^Assistir/i });
-    expect(galeria.getAllByRole('link')).toHaveLength(links.length);
-    expect(galeria.queryByText(/@beminstaladohd/i)).toBeNull();
-    expect(new Set(links.map((link) => link.href)).size).toBeGreaterThan(1);
-    for (const link of links) {
-      const reel = link.href.match(/^https:\/\/www\.instagram\.com\/beminstaladohd\/reel\/([\w-]+)\/$/);
-      expect(reel).toBeTruthy();
-      expect(link.target).toBe('_blank');
-      expect([...link.relList]).toEqual(expect.arrayContaining(['noopener', 'noreferrer']));
-      const capa = link.querySelector('img');
-      expect(capa.getAttribute('src')).toBe(`/landing/reels/${reel[1]}.webp`);
+    const videos = galeria.getAllByRole('button', { name: /^Assistir:/ });
+    expect(galeria.queryByRole('link')).toBeNull();
+    expect(document.querySelector('iframe')).toBeNull();
+    expect(new Set(videos.map((video) => video.querySelector('img').src)).size).toBe(videos.length);
+    for (const video of videos) {
+      expect(video.getAttribute('aria-haspopup')).toBe('dialog');
+      const capa = video.querySelector('img');
+      const [, id] = capa.getAttribute('src').match(/^\/landing\/reels\/([\w-]+)\.webp$/);
       expect(capa.getAttribute('loading')).toBe('lazy');
+      fireEvent.click(video);
+      const dialog = screen.getByRole('dialog');
+      const player = dialog.querySelector('iframe');
+      expect(player.src).toBe(`https://www.instagram.com/reel/${id}/embed/`);
+      const permissoes = player.getAttribute('sandbox');
+      expect(permissoes.split(/\s+/)).toEqual(expect.arrayContaining(['allow-scripts', 'allow-same-origin']));
+      expect(permissoes).not.toMatch(/allow-popups|allow-top-navigation/);
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Fechar vídeo' }));
+      expect(document.querySelector('dialog, iframe')).toBeNull();
     }
   });
 
-  it('permite pausar e retomar o carrossel de instalações', () => {
+  it('mantém a navegação circular pelo teclado mesmo com movimento reduzido', () => {
+    document.documentElement.dataset.siteMotion = 'reduced';
     abrir();
+    const videos = screen.getAllByRole('button', { name: /^Assistir:/ });
+    const primeiro = videos[0];
+    const ultimo = videos.at(-1);
+    const atalhos = primeiro.getAttribute('aria-keyshortcuts').split(/\s+/);
+    expect(atalhos).toEqual(expect.arrayContaining(['ArrowLeft', 'ArrowRight']));
+    expect(videos.filter((video) => video.tabIndex === 0)).toEqual([primeiro]);
+    fireEvent.keyDown(primeiro, { key: 'ArrowLeft' });
+    expect(document.activeElement).toBe(ultimo);
+    expect(ultimo.tabIndex).toBe(0);
+    fireEvent.keyDown(ultimo, { key: 'ArrowRight' });
+    expect(document.activeElement).toBe(primeiro);
+    expect(primeiro.tabIndex).toBe(0);
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('permite pausar e retomar o carrossel de instalações sem exibir botões de seta', () => {
+    abrir();
+    expect(screen.queryAllByRole('button', { name: /Vídeo anterior|Próximo vídeo/i })).toHaveLength(0);
     fireEvent.click(screen.getByRole('button', { name: 'Pausar carrossel' }));
     fireEvent.click(screen.getByRole('button', { name: 'Reproduzir carrossel' }));
     expect(screen.getByRole('button', { name: 'Pausar carrossel' })).toBeTruthy();
@@ -105,7 +136,7 @@ describe('landing preta e dourada', () => {
       expect(document.documentElement.dataset.siteMotion).toBe('reduced');
       expect(container.querySelectorAll('[data-reveal]:not(.is-visible)')).toHaveLength(0);
       expect(screen.queryByRole('button', { name: /^(Pausar|Reproduzir) carrossel$/i })).toBeNull();
-      expect(screen.getAllByRole('link', { name: /^Assistir/i }).length).toBeGreaterThan(1);
+      expect(screen.getAllByRole('button', { name: /^Assistir:/ }).length).toBeGreaterThan(1);
       expect(rAF).not.toHaveBeenCalled();
     } finally {
       rAF.mockRestore();

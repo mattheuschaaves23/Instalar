@@ -1,0 +1,98 @@
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render } from '@testing-library/react';
+import InstallationReels from './InstallationReels';
+
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+  delete document.documentElement.dataset.siteMotion;
+});
+
+function carousel(pointerType = 'mouse') {
+  const queue = new Map();
+  let id = 0;
+  vi.spyOn(window.performance, 'now').mockReturnValue(0);
+  vi.stubGlobal('requestAnimationFrame', (cb) => { queue.set(++id, cb); return id; });
+  vi.stubGlobal('cancelAnimationFrame', (key) => queue.delete(key));
+  const { container } = render(<InstallationReels />);
+  const track = container.querySelector('.lp6-reels-track');
+  const buttons = Array.from(track.children);
+  const first = buttons[0];
+  Object.defineProperty(first, 'offsetWidth', { value: 160 });
+
+  function pointer(type, x, time, y = 50) {
+    const event = new PointerEvent(type, {
+      pointerId: 1, pointerType, isPrimary: true, button: 0, clientX: x, clientY: y, bubbles: true,
+    });
+    Object.defineProperty(event, 'timeStamp', { value: 1000 + time });
+    fireEvent(first, event);
+  }
+
+  function frame(time) {
+    const jobs = [...queue.values()];
+    queue.clear();
+    jobs.forEach((cb) => cb(time));
+  }
+
+  return {
+    first, pointer, frame, queue, buttons,
+    slot: (index) => Number(buttons[index].style.getPropertyValue('--slot')),
+  };
+}
+
+describe('arraste das instalações', () => {
+  it('acompanha o mouse, perde velocidade até alinhar e não abre vídeo no fim do arraste', () => {
+    const { pointer, first, frame, slot, queue, buttons } = carousel();
+    pointer('pointerdown', 400, 0);
+    pointer('pointermove', 216, 90);
+    expect(slot(1)).toBeCloseTo(0);
+    pointer('pointerup', 216, 92);
+    expect(fireEvent.click(first, { detail: 1 })).toBe(false);
+    expect(document.querySelector('dialog')).toBeNull();
+    frame(100);
+    const a = slot(1);
+    frame(200);
+    const b = slot(1);
+    expect(a).toBeLessThan(0);
+    expect(b).toBeLessThan(a);
+    expect(a - b).toBeLessThan(-a);
+    frame(1100);
+    expect(slot(4)).toBe(0);
+    expect(buttons[4].tabIndex).toBe(0);
+    expect(queue.size).toBe(0);
+  });
+
+  it('interrompe a inércia ao tocar de novo e não lança a faixa depois de segurar', () => {
+    const { pointer, frame, slot, queue } = carousel('touch');
+    pointer('pointerdown', 120, 0);
+    pointer('pointermove', 304, 80);
+    pointer('pointerup', 304, 90);
+    frame(120);
+    const held = slot(0);
+    expect(held).toBeGreaterThan(1);
+    pointer('pointerdown', 250, 210);
+    expect(queue.size).toBe(0);
+    pointer('pointermove', 66, 255);
+    expect(slot(0)).toBeCloseTo(held - 1);
+    pointer('pointerup', 66, 510);
+    frame(320);
+    expect(slot(0)).toBe(Math.round(held - 1));
+    expect(queue.size).toBe(0);
+  });
+
+  it('mantém a rolagem vertical livre e aceita gestos para trás sem animar no modo reduzido', () => {
+    document.documentElement.dataset.siteMotion = 'reduced';
+    const { pointer, slot, queue, buttons } = carousel('touch');
+    pointer('pointerdown', 120, 0);
+    pointer('pointermove', 128, 40, 110);
+    pointer('pointercancel', 128, 60, 120);
+    expect(slot(0)).toBe(0);
+    pointer('pointerdown', 110, 100);
+    pointer('pointermove', 294, 145);
+    pointer('pointerup', 294, 152);
+    expect(slot(buttons.length - 1)).toBe(0);
+    expect(queue.size).toBe(0);
+  });
+});
