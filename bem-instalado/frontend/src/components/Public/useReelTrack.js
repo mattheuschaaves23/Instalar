@@ -2,7 +2,31 @@ import { useEffect, useRef, useState } from 'react';
 
 const dragThreshold = 6;
 const sampleWindow = 100; // ms: only the final flick should affect the release.
-const motion = { snap: 220, advance: 850, glide: 810, maxTravel: 5 };
+const motion = {
+  snap: 220, advance: 850,
+  minSpeed: 2, maxSpeed: 18, // covers per second
+  baseGlide: 600, glidePerSpeed: 75, // milliseconds
+};
+
+function release(drag, here, time) {
+  const first = drag.samples[0];
+  const last = drag.samples.at(-1);
+  const held = time - last.time;
+  if (held >= sampleWindow) return null;
+  // A long press before the first move doesn't count as time spent swiping.
+  const elapsed = Math.max(16, Math.min(sampleWindow, last.time - first.time) + held);
+  const velocity = (first.x - last.x) / drag.pitch * 1000 / elapsed;
+  const speed = Math.min(motion.maxSpeed, Math.abs(velocity));
+  if (speed < motion.minSpeed) return null;
+
+  // Limit peak speed, not distance: a harder flick should coast for longer.
+  // Cubic ease-out starts at 3 × distance / duration. Match that speed
+  // again after rounding to a whole cover so the glide ends without a snap.
+  const duration = motion.baseGlide + speed * motion.glidePerSpeed;
+  const distance = speed * duration / 3000;
+  const target = Math.round(here + Math.sign(velocity) * distance);
+  return { target, duration: 3000 * Math.abs(target - here) / speed };
+}
 
 export function useReelTrack(count, reduced, paused, setPaused) {
   const track = useRef(null);
@@ -15,7 +39,7 @@ export function useReelTrack(count, reduced, paused, setPaused) {
   const [hovered, setHovered] = useState(false);
 
   function stop() {
-    if (frame.current !== null) cancelAnimationFrame(frame.current);
+    if (frame.current !== null) cancelAnimationFrame(frame.current.id);
     frame.current = null;
   }
 
@@ -29,7 +53,7 @@ export function useReelTrack(count, reduced, paused, setPaused) {
     }
   }
 
-  function settle(target, duration) {
+  function settle(target, duration, gliding = false) {
     stop();
     const start = position.current;
     const end = ((target % count) + count) % count;
@@ -40,13 +64,15 @@ export function useReelTrack(count, reduced, paused, setPaused) {
     }
     if (reduced || target === start || !duration) return finish();
     const since = window.performance.now();
+    const animation = { gliding };
     function tick(now) {
       const t = Math.max(0, (now - since) / duration);
       if (t >= 1 || document.hidden) return finish();
       paint(start + (target - start) * (1 - (1 - t) ** 3));
-      frame.current = requestAnimationFrame(tick);
+      animation.id = requestAnimationFrame(tick);
     }
-    frame.current = requestAnimationFrame(tick);
+    animation.id = requestAnimationFrame(tick);
+    frame.current = animation;
   }
 
   useEffect(() => {
@@ -76,8 +102,9 @@ export function useReelTrack(count, reduced, paused, setPaused) {
 
   function begin(event) {
     if (event.button !== 0 || event.isPrimary === false || gesture.current) return;
+    // A tap during a fling is a brake, not a request to open a moving cover.
+    blockClick.current = !!frame.current?.gliding;
     stop();
-    blockClick.current = false;
     const button = event.target.closest('button');
     (button || track.current).setPointerCapture?.(event.pointerId);
     gesture.current = {
@@ -108,24 +135,14 @@ export function useReelTrack(count, reduced, paused, setPaused) {
   function end(event) {
     const drag = gesture.current;
     if (!drag || drag.id !== event.pointerId) return;
+    const released = event.type === 'pointerup';
+    if (released && event.clientX !== drag.samples.at(-1).x) move(event);
     gesture.current = null;
     delete track.current.dataset.dragging;
     const here = position.current;
-    let target = Math.round(here);
-    let duration = motion.snap;
-    if (drag.active && event.type === 'pointerup' && !reduced) {
-      const first = drag.samples[0];
-      const last = drag.samples.at(-1);
-      const elapsed = Math.max(16, event.timeStamp - first.time);
-      const velocity = (first.x - event.clientX) / drag.pitch / elapsed;
-      if (event.timeStamp - last.time < sampleWindow && Math.abs(velocity) > 0.001) {
-        // The initial slope of the cubic ease-out is 3. Match it to release speed.
-        const travel = Math.min(motion.maxTravel, Math.abs(velocity) * motion.glide / 3);
-        target = Math.round(here + Math.sign(velocity) * travel);
-        duration = Math.max(motion.snap, Math.min(1000, 3 * Math.abs((target - here) / velocity)));
-      }
-    }
-    settle(target, duration);
+    const glide = drag.active && released && !reduced ? release(drag, here, event.timeStamp) : null;
+    if (glide) settle(glide.target, glide.duration, true);
+    else settle(Math.round(here), motion.snap);
   }
 
   function navigate(event, index) {
