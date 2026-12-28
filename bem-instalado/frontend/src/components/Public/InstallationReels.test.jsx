@@ -3,6 +3,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render } from '@testing-library/react';
 import InstallationReels from './InstallationReels';
 
+HTMLDialogElement.prototype.showModal ??= function showModal() { this.open = true; };
+HTMLDialogElement.prototype.close ??= function close() { this.open = false; };
+
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
@@ -58,10 +61,49 @@ describe('arraste das instalações', () => {
     expect(a).toBeLessThan(0);
     expect(b).toBeLessThan(a);
     expect(a - b).toBeLessThan(-a);
-    frame(1100);
-    expect(slot(4)).toBe(0);
-    expect(buttons[4].tabIndex).toBe(0);
+    frame(2200);
+    const centered = buttons.findIndex((button) => button.tabIndex === 0);
+    expect(centered).toBeGreaterThan(1);
+    expect(slot(centered)).toBe(0);
     expect(queue.size).toBe(0);
+  });
+
+  for (const [device, direction] of [['mouse', 1], ['touch', -1]]) {
+    it(`desacelera gradualmente após um impulso rápido e dá a volta com ${device}`, () => {
+      const { pointer, frame, slot, buttons, queue } = carousel(device);
+      pointer('pointerdown', 350, 0);
+      pointer('pointermove', 350 - direction * 184, 20);
+      pointer('pointerup', 350 - direction * 184, 22);
+
+      let previous = slot(0);
+      let speed = Infinity;
+      let distance = 0;
+      for (let time = 100; time <= 1400; time += 100) {
+        frame(time);
+        const delta = direction * (previous - slot(0));
+        // Unwrap the loop to measure the distance per 100 ms, including the seam.
+        const step = delta - buttons.length * Math.round(delta / buttons.length);
+        expect(step).toBeGreaterThan(0);
+        expect(step).toBeLessThan(speed);
+        distance += step;
+        speed = step;
+        previous = slot(0);
+      }
+      expect(distance).toBeGreaterThan(buttons.length);
+      frame(2200);
+      expect(queue.size).toBe(0);
+      expect(slot(buttons.findIndex((button) => button.tabIndex === 0))).toBe(0);
+    });
+  }
+
+  it('usa o último trecho do gesto mesmo quando só chega ao soltar', () => {
+    const { pointer, frame, slot } = carousel();
+    pointer('pointerdown', 400, 0);
+    pointer('pointermove', 354, 70);
+    pointer('pointerup', 216, 88);
+    expect(slot(1)).toBeCloseTo(0);
+    frame(100);
+    expect(slot(1)).toBeLessThan(0);
   });
 
   it('interrompe a inércia ao tocar de novo e não lança a faixa depois de segurar', () => {
@@ -80,6 +122,34 @@ describe('arraste das instalações', () => {
     frame(320);
     expect(slot(0)).toBe(Math.round(held - 1));
     expect(queue.size).toBe(0);
+  });
+
+  it('mantém o impulso após segurar parado e arrastar em um único movimento', () => {
+    const { pointer, frame, slot } = carousel('touch');
+    pointer('pointerdown', 320, 0);
+    pointer('pointermove', 136, 950);
+    pointer('pointerup', 136, 955);
+    frame(150);
+    expect(slot(1)).toBeLessThan(0);
+  });
+
+  it('um toque durante a desaceleração só freia, o próximo abre o vídeo', () => {
+    const { pointer, first, frame, queue } = carousel('touch');
+    pointer('pointerdown', 320, 0);
+    pointer('pointermove', 136, 40);
+    pointer('pointerup', 136, 45);
+    frame(200);
+    expect(queue.size).toBe(1);
+    pointer('pointerdown', 140, 245);
+    pointer('pointerup', 140, 275);
+    expect(fireEvent.click(first, { detail: 1 })).toBe(false);
+    expect(document.querySelector('dialog')).toBeNull();
+    frame(500);
+    expect(queue.size).toBe(0);
+    pointer('pointerdown', 140, 720);
+    pointer('pointerup', 140, 760);
+    fireEvent.click(first, { detail: 1 });
+    expect(document.querySelector('dialog')?.open).toBe(true);
   });
 
   it('mantém a rolagem vertical livre e aceita gestos para trás sem animar no modo reduzido', () => {
