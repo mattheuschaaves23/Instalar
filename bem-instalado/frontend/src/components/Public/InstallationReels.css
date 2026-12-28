@@ -135,6 +135,20 @@
   cursor: pointer;
 }
 
+.lp6-reels-glide {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: auto;
+  height: auto;
+  min-height: 46px;
+  padding: 0.625rem 1rem;
+  color: var(--lp6-gold-light);
+  border-radius: 999px;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
 .lp6-reels-toggle svg {
   width: 20px;
   fill: none;
