@@ -1,0 +1,188 @@
+.lp6-reels {
+  --phone: max(8.75vw, 8.5rem);
+  --curve: 0.029;
+  --tilt: 7deg;
+  position: relative;
+  padding: clamp(2.5rem, 4.5vw, 5rem) 0;
+  text-align: center;
+  background: radial-gradient(ellipse at 50% 55%, #211a10 0%, transparent 69%), var(--lp6-black);
+}
+
+.lp6-reels h2 {
+  position: relative;
+  z-index: 1;
+  margin: 0;
+  font-size: clamp(2rem, 4vw, 5.25rem);
+  font-weight: 750;
+  letter-spacing: -0.06em;
+  line-height: 1.08;
+  color: var(--lp6-text);
+  pointer-events: none;
+}
+
+.lp6-reels h2 em {
+  font-family: 'Playfair Display', Georgia, serif;
+  color: var(--lp6-gold-light);
+  font-weight: 470;
+}
+
+.lp6-reels-track {
+  position: relative;
+  height: calc(3.26 * var(--phone));
+  margin-block: calc(-0.18 * var(--phone)) calc(-0.26 * var(--phone));
+  overflow: clip;
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+  -webkit-user-select: none;
+  mask-image: linear-gradient(90deg, transparent, black 7%, black 93%, transparent);
+}
+
+.lp6-reels .lp6-reel {
+  /* Spread the phones further apart as they grow towards the edges. */
+  --growth: min(0.8, var(--curve) * var(--bend));
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: var(--phone);
+  aspect-ratio: 9 / 16;
+  border-radius: calc(0.135 * var(--phone));
+  perspective: calc(2.7 * var(--phone));
+  transform:
+    translate(-50%, -50%)
+    translateX(calc(var(--slot) * (115% + 25% * var(--growth))))
+    scale(calc(1 + var(--growth)));
+  transition: transform 950ms cubic-bezier(0.3, 0.02, 0.22, 1);
+}
+
+.lp6-reel-screen {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  isolation: isolate;
+  background: #211c15;
+  border-radius: inherit;
+  border: 3px solid #191918;
+  box-shadow: 0 0 0 1px #87795f, 0 12px 26px #0008;
+  transform: rotateY(clamp(-36deg, -1 * var(--slot) * var(--tilt), 36deg));
+  transition: inherit;
+}
+
+.lp6-reels .lp6-reel[data-edge],
+:root[data-site-motion='reduced'] .lp6-reel {
+  transition: none;
+}
+
+.lp6-reel img {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  width: 100%;
+  object-fit: cover;
+}
+
+.lp6-reel-screen::after {
+  content: '';
+  position: absolute;
+  inset: 3% 35% auto;
+  height: 3.2%;
+  background: #111;
+  border-radius: 20px;
+}
+
+.lp6-reel-caption {
+  padding: 0.6rem;
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+
+.lp6-reel-play {
+  position: absolute;
+  bottom: 5%;
+  left: 8%;
+  display: grid;
+  place-items: center;
+  width: 24%;
+  aspect-ratio: 1;
+  border: 1px solid #fffc;
+  border-radius: 50%;
+  background: #0009;
+  color: white;
+}
+
+.lp6-reel-play svg {
+  width: 54%;
+}
+
+.lp6-reels-controls {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+}
+
+.lp6-reels-controls button {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  color: var(--lp6-text);
+  background: #13120f;
+  border: 1px solid var(--lp6-line);
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.lp6-reels-controls svg {
+  width: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.lp6-reels-controls button:is(:hover, :focus-visible),
+.lp6-reel:is(:hover, :focus-visible) .lp6-reel-play {
+  background: var(--lp6-gold-light);
+  border-color: var(--lp6-gold-light);
+  color: var(--lp6-black);
+}
+
+@media (max-width: 1100px) {
+  .lp6-reels {
+    --curve: 0.05;
+    --tilt: 10deg;
+  }
+
+  .lp6-reels-track {
+    margin-block: 0;
+    height: calc(3 * var(--phone));
+  }
+}
+
+@media (max-width: 760px) {
+  .lp6-reels {
+    --phone: clamp(8rem, 39vw, 10rem);
+    --curve: 0.09;
+    --tilt: 14deg;
+  }
+
+  .lp6-reels-track {
+    height: calc(2.7 * var(--phone));
+    mask-image: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .lp6-reels-track {
+    height: calc(2.4 * var(--phone));
+  }
+
+  .lp6-reels h2 {
+    font-size: 8.7vw;
+  }
+}

@@ -1,20 +1,17 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
-import api from '../../services/api';
 import './ClientLanding.css';
 import PageMetadata from './PageMetadata';
+import InstallationReels from './InstallationReels';
 import BrandImage from '../Layout/BrandImage';
 import legalDocuments from '../../../../shared/legalDocuments.json';
 
 const REQUEST_PATH = '/cliente';
 const CLIENT_LOGIN_PATH = '/cliente/entrar';
 const INSTALLER_LOGIN_PATH = '/instalador/entrar';
-const STORE_CONTACT_URL =
-  'https://api.whatsapp.com/send?phone=5548999816000&text=Ol%C3%A1%2C%20quero%20anunciar%20minha%20loja%20na%20InstalarPro.';
 
 const prefersReducedMotion = () => document.documentElement.dataset.siteMotion === 'reduced'
   || window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
-
 
 function Header() {
   const [scrolled, setScrolled] = useState(false);
@@ -33,7 +30,6 @@ function Header() {
       </Link>
 
       <nav aria-label="Navegação principal" className="lp6-nav">
-        <a href="#lojas">Lojas</a>
         <a href="#como-funciona">Como funciona</a>
         <Link to={INSTALLER_LOGIN_PATH}>Sou instalador</Link>
       </nav>
@@ -69,9 +65,8 @@ function Hero() {
           <span>na <em>sua região</em></span>
         </h1>
         <p className="lp6-hero-summary">
-          A InstalarPro conecta clientes, lojas e instaladores. Solicite atendimento
-          gratuitamente e encontre profissionais da sua região com mais praticidade
-          e segurança.
+          Conte o que você precisa, compare os perfis dos instaladores e escolha
+          quem vai atender seu pedido. Publicar é grátis.
         </p>
         <div className="lp6-hero-actions">
           <Link className="lp6-primary-cta" to={REQUEST_PATH}>
@@ -81,167 +76,6 @@ function Hero() {
             Ver como funciona
           </a>
         </div>
-      </div>
-    </section>
-  );
-}
-
-function StoreCard({ duplicate, store }) {
-  const href = store.link_url || STORE_CONTACT_URL;
-
-  return (
-    <article className="lp6-store-card">
-      <a
-        href={href}
-        rel="noreferrer"
-        tabIndex={duplicate ? -1 : 0}
-        target="_blank"
-      >
-        <div className={`lp6-store-visual${store.image_url ? '' : ' is-empty'}`}>
-          {store.image_url ? (
-            <img
-              alt=""
-              loading="lazy"
-              onError={(event) => {
-                event.currentTarget.parentElement.classList.add('is-empty');
-                event.currentTarget.remove();
-              }}
-              src={store.image_url}
-            />
-          ) : null}
-          <div className="lp6-store-monogram" aria-hidden="true">
-            <span>{store.name?.slice(0, 1) || 'I'}</span>
-          </div>
-          <small>Seleção InstalarPro</small>
-        </div>
-        <div className="lp6-store-copy">
-          <div>
-            <h3>{store.name}</h3>
-            <p>{store.description || 'Papel de parede e atendimento especializado.'}</p>
-          </div>
-          <span className="lp6-store-arrow" aria-hidden="true">↗</span>
-        </div>
-      </a>
-    </article>
-  );
-}
-
-function StoreCarousel() {
-  const [stores, setStores] = useState([]);
-  const groupRef = useRef(null);
-  const trackRef = useRef(null);
-
-  useEffect(() => {
-    let active = true;
-
-    api.get('/public/recommended-stores')
-      .then((response) => {
-        if (!active) return;
-        const nextStores = Array.isArray(response.data?.stores)
-          ? response.data.stores.filter((store) => store?.is_active !== false).slice(0, 20)
-          : [];
-        setStores(nextStores);
-      })
-      .catch(() => {
-        if (active) setStores([]);
-      });
-
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  const items = useMemo(() => {
-    if (!stores.length) return [];
-    const source = stores;
-    return Array.from(
-      { length: Math.max(5, source.length) },
-      (_, index) => ({ ...source[index % source.length], instance: index })
-    );
-  }, [stores]);
-
-  useEffect(() => {
-    const track = trackRef.current;
-    const group = groupRef.current;
-    if (!track || !group || prefersReducedMotion()) return undefined;
-
-    let animationFrame;
-    let previousTime = performance.now();
-    let offset = 0;
-    const region = track.parentElement;
-    let observedInView = !window.IntersectionObserver;
-    const visibility = window.IntersectionObserver && new window.IntersectionObserver(([entry]) => {
-      observedInView = entry.isIntersecting;
-    });
-    visibility?.observe(region);
-
-    const moveCarousel = (currentTime) => {
-      const elapsed = Math.min(50, currentTime - previousTime);
-      previousTime = currentTime;
-      animationFrame = window.requestAnimationFrame(moveCarousel);
-      if (!observedInView || document.hidden || region.matches(':hover, :focus-within')) return;
-
-      const gap = Number.parseFloat(window.getComputedStyle(track).columnGap) || 0;
-      const loopDistance = group.getBoundingClientRect().width + gap;
-
-      if (loopDistance > 0) {
-        offset = (offset + elapsed * 0.026) % loopDistance;
-        track.style.transform = `translate3d(${-offset}px, 0, 0)`;
-      }
-    };
-
-    animationFrame = window.requestAnimationFrame(moveCarousel);
-
-    return () => {
-      visibility?.disconnect();
-      window.cancelAnimationFrame(animationFrame);
-      track.style.removeProperty('transform');
-    };
-  }, [items]);
-
-  if (!items.length) return null;
-  const renderGroup = (duplicate = false) => (
-    <div
-      aria-hidden={duplicate}
-      className="lp6-store-group"
-      ref={duplicate ? undefined : groupRef}
-    >
-      {items.map((store) => (
-        <StoreCard
-          duplicate={duplicate}
-          key={`${duplicate ? 'copy' : 'main'}-${store.id}-${store.instance}`}
-          store={store}
-        />
-      ))}
-    </div>
-  );
-
-  return (
-    <div
-      aria-label="Carrossel automático de lojas recomendadas"
-      className="lp6-carousel"
-      role="region"
-    >
-      <div className="lp6-carousel-track" ref={trackRef}>
-        {renderGroup(false)}
-        {renderGroup(true)}
-      </div>
-    </div>
-  );
-}
-
-function Stores() {
-  return (
-    <section aria-labelledby="lp6-stores-title" className="lp6-stores" id="lojas">
-      <div className="lp6-section-heading" data-reveal="rise">
-        <p><span>Publicidade</span> para lojas parceiras</p>
-        <h2 id="lp6-stores-title">Espaço para lojas.</h2>
-        <a href={STORE_CONTACT_URL} rel="noreferrer" target="_blank">
-          Anunciar minha loja <span aria-hidden="true">↗</span>
-        </a>
-      </div>
-      <div data-reveal="scale">
-        <StoreCarousel />
       </div>
     </section>
   );
@@ -386,7 +220,7 @@ export default function ClientLanding() {
       <Header />
       <main id="conteudo">
         <Hero />
-        <Stores />
+        <InstallationReels />
         <Process />
       </main>
     </div>

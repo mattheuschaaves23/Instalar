@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import api from '../../services/api';
 import ClientLanding from './ClientLanding';
@@ -19,10 +19,6 @@ function abrir() {
   );
 }
 
-beforeEach(() => {
-  api.get.mockResolvedValue({ data: { stores: [] } });
-});
-
 afterEach(() => {
   cleanup();
   vi.resetAllMocks();
@@ -31,15 +27,12 @@ afterEach(() => {
 });
 
 describe('landing preta e dourada', () => {
-  it('mostra a foto panorâmica, a vitrine de lojas e o passo a passo', async () => {
+  it('mostra a foto panorâmica e o passo a passo', () => {
     abrir();
     expect(screen.getByRole('heading', { level: 1 }).textContent).toMatch(/Encontre instaladores.*papel de parede.*sua região/);
     expect(screen.getByRole('img', { name: /instalador finalizando/i }).getAttribute('src'))
       .toBe('/landing/hero-home-panoramico-v2.jpg');
-    expect(screen.getByRole('heading', { level: 2, name: /espaço para lojas/i })).toBeTruthy();
-    expect(screen.queryByText('Sua loja aqui')).toBeNull();
     expect(screen.getByRole('heading', { name: /do pedido.*à parede/i })).toBeTruthy();
-    await waitFor(() => expect(api.get).toHaveBeenCalledWith('/public/recommended-stores'));
   });
 
   it('mantém o pedido e o login de cliente e instalador nos seus destinos atuais', async () => {
@@ -54,46 +47,65 @@ describe('landing preta e dourada', () => {
     expect(await screen.findByRole('heading', { name: 'Pedido do cliente' })).toBeTruthy();
   });
 
-  it('usa a logo de fundo escuro mesmo quando o painel está no modo claro', async () => {
+  it('usa a logo de fundo escuro mesmo quando o painel está no modo claro', () => {
     document.documentElement.dataset.siteTheme = 'light';
     abrir();
     const logos = screen.getAllByRole('img', { name: 'Logo InstalarPro' });
     expect(logos).toHaveLength(2);
     expect(logos.every((logo) => logo.dataset.brandSurface === 'dark')).toBe(true);
     expect(document.querySelector('meta[name="description"]').content).not.toMatch(/verificados|certificados/i);
-    await waitFor(() => expect(api.get).toHaveBeenCalled());
   });
 
-  it('carrega lojas ativas reais e oculta as cópias do carrossel da navegação por teclado', async () => {
-    api.get.mockResolvedValue({ data: { stores: [
-      { id: 1, name: 'Casa do Papel', link_url: 'https://example.com/loja', is_active: true },
-      { id: 2, name: 'Loja desativada', is_active: false },
-    ] } });
+  it('não exibe nem consulta as lojas recomendadas na página inicial', () => {
     const { container } = abrir();
-    const region = await screen.findByRole('region', { name: /carrossel/i });
-    const links = await within(region).findAllByRole('link', { name: /casa do papel/i });
-    expect(links.every((link) => link.getAttribute('href') === 'https://example.com/loja')).toBe(true);
-    expect(region.textContent).not.toContain('Loja desativada');
-    expect(container.querySelector('.lp6-store-group[aria-hidden="true"] a').tabIndex).toBe(-1);
+    expect(container.querySelector('#lojas, a[href="#lojas"]')).toBeNull();
+    expect(screen.queryByRole('link', { name: /anunciar minha loja/i })).toBeNull();
+    expect(container.textContent).not.toMatch(/\blojas?\b/i);
+    expect(api.get).not.toHaveBeenCalled();
   });
 
-  it('mantém a página funcional quando a vitrine está indisponível', async () => {
-    api.get.mockRejectedValue(new Error('Sem conexão'));
+  it('liga cada capa local ao Reel correspondente da Bem Instalado em uma nova aba', () => {
+    const { container } = abrir();
+    const galeria = within(container.querySelector('#instalacoes'));
+    const links = galeria.getAllByRole('link', { name: /^Assistir/i });
+    expect(galeria.getAllByRole('link')).toHaveLength(links.length);
+    expect(galeria.queryByText(/@beminstaladohd/i)).toBeNull();
+    expect(new Set(links.map((link) => link.href)).size).toBeGreaterThan(1);
+    for (const link of links) {
+      const reel = link.href.match(/^https:\/\/www\.instagram\.com\/beminstaladohd\/reel\/([\w-]+)\/$/);
+      expect(reel).toBeTruthy();
+      expect(link.target).toBe('_blank');
+      expect([...link.relList]).toEqual(expect.arrayContaining(['noopener', 'noreferrer']));
+      const capa = link.querySelector('img');
+      expect(capa.getAttribute('src')).toBe(`/landing/reels/${reel[1]}.webp`);
+      expect(capa.getAttribute('loading')).toBe('lazy');
+    }
+  });
+
+  it('permite pausar e retomar o carrossel de instalações', () => {
     abrir();
-    await waitFor(() => expect(api.get).toHaveBeenCalled());
-    expect(screen.getByRole('link', { name: /encontrar instaladores/i })).toBeTruthy();
-    expect(screen.queryByRole('region', { name: /carrossel/i })).toBeNull();
-    expect(screen.getByRole('link', { name: /anunciar minha loja/i })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Pausar carrossel' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Reproduzir carrossel' }));
+    expect(screen.getByRole('button', { name: 'Pausar carrossel' })).toBeTruthy();
   });
 
-  it('não força animação quando a pessoa reduziu o movimento', async () => {
+  it('mantém os dois atalhos para a seção Como funciona', () => {
+    const { container } = abrir();
+    expect(container.querySelector('#como-funciona')).toBeTruthy();
+    const links = screen.getAllByRole('link', { name: /como funciona/i });
+    expect(links).toHaveLength(2);
+    expect(links.every((link) => link.getAttribute('href') === '#como-funciona')).toBe(true);
+  });
+
+  it('não força animação quando a pessoa reduziu o movimento', () => {
     document.documentElement.dataset.siteMotion = 'reduced';
     const rAF = vi.spyOn(window, 'requestAnimationFrame');
     try {
       const { container } = abrir();
-      await waitFor(() => expect(api.get).toHaveBeenCalled());
       expect(document.documentElement.dataset.siteMotion).toBe('reduced');
       expect(container.querySelectorAll('[data-reveal]:not(.is-visible)')).toHaveLength(0);
+      expect(screen.queryByRole('button', { name: /^(Pausar|Reproduzir) carrossel$/i })).toBeNull();
+      expect(screen.getAllByRole('link', { name: /^Assistir/i }).length).toBeGreaterThan(1);
       expect(rAF).not.toHaveBeenCalled();
     } finally {
       rAF.mockRestore();

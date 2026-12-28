@@ -25,7 +25,7 @@ const reverseGeocoder = read('backend/utils/reverseGeocode.js');
 const reverseStreetGeocoder = read('backend/utils/reverseStreetGeocode.js');
 const requestGeolocation = read('frontend/src/utils/requestGeolocation.js');
 
-assert.match(landing, /api\.get\('\/public\/recommended-stores'/, 'A landing deve carregar as lojas recomendadas pela API.');
+assert.doesNotMatch(landing, /\/public\/recommended-stores/, 'A landing não deve consultar as lojas recomendadas.');
 assert.match(adminDashboard, /api\.post\('\/admin\/recommended-stores'/, 'O painel ADM deve permitir adicionar lojas ao carrossel.');
 assert.match(adminDashboard, /api\.patch\(`\/admin\/recommended-stores\/\$\{editingStoreId\}`/, 'O painel ADM deve permitir editar lojas do carrossel.');
 assert.match(adminRoutes, /router\.delete\('\/recommended-stores\/:id'/, 'O painel ADM deve permitir remover lojas do carrossel.');
