@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
+import { safeLocalStorage } from '../../utils/safeStorage';
 import { useReelTrack } from './useReelTrack';
 import './InstallationReels.css';
+
+const glidePreference = 'instalar-reels-glide';
 
 // Only use posts whose embedded player can play here, without an Instagram redirect.
 const reels = [
@@ -67,8 +70,17 @@ function ReelPlayer({ reel: [id, title], onClose }) {
 export default function InstallationReels() {
   const [video, setVideo] = useState(null);
   const [paused, setPaused] = useState(false);
+  const [glideEnabled, setGlideEnabled] = useState(() => safeLocalStorage.getItem(glidePreference) === '1');
   const reduced = useReducedMotion();
-  const { center, navigate, trackProps } = useReelTrack(reels.length, reduced, paused || !!video, setPaused);
+  const { center, navigate, trackProps } = useReelTrack(reels.length, {
+    reduced, allowGlide: !reduced || glideEnabled, paused: paused || !!video, setPaused,
+  });
+
+  function toggleGlide() {
+    if (glideEnabled) safeLocalStorage.removeItem(glidePreference);
+    else safeLocalStorage.setItem(glidePreference, '1');
+    setGlideEnabled(!glideEnabled);
+  }
 
   return (
     <section className="lp6-reels" id="instalacoes" aria-labelledby="lp6-reels-title" aria-roledescription="carrossel">
@@ -108,7 +120,14 @@ export default function InstallationReels() {
           );
         })}
       </div>
-      {!reduced && (
+      {reduced ? (
+        <button className="lp6-reels-toggle lp6-reels-glide" type="button" onClick={toggleGlide}>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d={glideEnabled ? 'M4 12l5 5L20 6' : 'M3 12h18m-6-6 6 6-6 6M6 7h4m-4 10h4'} />
+          </svg>
+          {glideEnabled ? 'Desativar deslize suave' : 'Ativar deslize suave'}
+        </button>
+      ) : (
         <button className="lp6-reels-toggle" type="button" aria-label={paused ? 'Reproduzir carrossel' : 'Pausar carrossel'} onClick={() => setPaused(!paused)}>
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d={paused ? 'M7 4l12 8-12 8Z' : 'M8 5v14m8-14v14'} />

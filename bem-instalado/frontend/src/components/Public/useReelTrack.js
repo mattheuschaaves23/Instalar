@@ -28,7 +28,7 @@ function release(drag, here, time) {
   return { target, duration: 3000 * Math.abs(target - here) / speed };
 }
 
-export function useReelTrack(count, reduced, paused, setPaused) {
+export function useReelTrack(count, { reduced, allowGlide, paused, setPaused }) {
   const track = useRef(null);
   const gesture = useRef(null);
   const blockClick = useRef(false);
@@ -62,7 +62,8 @@ export function useReelTrack(count, reduced, paused, setPaused) {
       paint(end);
       frame.current = null;
     }
-    if (reduced || target === start || !duration) return finish();
+    // A manual flick can be enabled separately from autoplay and keyboard motion.
+    if ((reduced && !gliding) || target === start || !duration) return finish();
     const since = window.performance.now();
     const animation = { gliding };
     function tick(now) {
@@ -88,7 +89,7 @@ export function useReelTrack(count, reduced, paused, setPaused) {
   useEffect(() => {
     if (reduced || !visible) settle(Math.round(position.current), 0);
     return stop;
-  }, [reduced, visible]);
+  }, [reduced, visible, allowGlide]);
 
   useEffect(() => {
     if (!visible || reduced || paused || hovered) return undefined;
@@ -140,7 +141,7 @@ export function useReelTrack(count, reduced, paused, setPaused) {
     gesture.current = null;
     delete track.current.dataset.dragging;
     const here = position.current;
-    const glide = drag.active && released && !reduced ? release(drag, here, event.timeStamp) : null;
+    const glide = drag.active && released && allowGlide ? release(drag, here, event.timeStamp) : null;
     if (glide) settle(glide.target, glide.duration, true);
     else settle(Math.round(here), motion.snap);
   }
