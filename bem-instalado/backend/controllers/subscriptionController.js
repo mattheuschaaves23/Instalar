@@ -706,7 +706,7 @@ exports.getSubscription = async (req, res) => {
     const paymentMode = signupsPaused && !complimentaryAccess ? 'disabled' : getPaymentMode(complimentaryAccess);
     const offer = getOfferPreview(process.env, SUBSCRIPTION_AMOUNT, adminAccess);
     if (offer && (managedTrial || canHost)) {
-      const eligible = !planAccess.is_pro && (canHost || (!hosted && managedTrial?.state === 'eligible' &&
+      const eligible = !planAccess.is_pro && (canHost || (!managedConfig.publicCheckout && !hosted && managedTrial?.state === 'eligible' &&
         managedAsaas.canStartManagedTrial(managedConfig, req.userId)));
       offer.previous_billing = eligible && (Boolean(pendingPayment) || await managedAsaas.hasEarlierBilling(pool, req.userId));
       offer.checkout_available = eligible && !offer.previous_billing;
@@ -714,7 +714,8 @@ exports.getSubscription = async (req, res) => {
       if (canHost || hosted) offer.self_service = true;
       if (managedConfig.environment === 'production' || offer.self_service) {
         offer.checkout_environment = managedConfig.environment;
-        offer.consent_version = offer.self_service ? managedAsaas.HOSTED_CONSENT : managedAsaas.PILOT_CONSENT;
+        offer.consent_version = managedConfig.publicCheckout ? managedAsaas.PUBLIC_CONSENT :
+          offer.self_service ? managedAsaas.HOSTED_CONSENT : managedAsaas.PILOT_CONSENT;
         offer.first_charge_on = managedAsaas.firstChargeDate();
       }
     }
@@ -834,7 +835,7 @@ exports.getLaunchBillingStatus = async (req, res) => {
   const destination = await checkNextAccount(process.env);
   const config = managedAsaas.getBillingConfig(process.env);
   return res.json({
-    destination, real_checkout_available: false,
+    destination, real_checkout_available: destination === 'verified_destination' && config?.publicCheckout === true,
     pilot_receiver_enabled: config?.environment === 'production',
     pilot_enrollment_configured: destination === 'verified_destination' && config?.environment === 'production' && config.enrollment,
   });

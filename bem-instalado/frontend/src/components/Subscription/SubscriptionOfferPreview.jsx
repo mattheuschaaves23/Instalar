@@ -293,7 +293,7 @@ export default function SubscriptionOfferPreview({
           <div className="tl-cartao pl-adesao pl-condicoes">
             <h2 className="tl-bloco-titulo">{offer.trial_days} dias grátis</h2>
             <p className="pl-descricao">{isProduction
-              ? 'No Asaas, use o mesmo e-mail do InstalarPro, seu próprio CPF e um cartão de crédito. O teste começa após a confirmação.'
+              ? 'Use o e-mail desta conta e seu próprio CPF. O teste é limitado a um por CPF. Os dias grátis começam após a confirmação do cartão de crédito no Asaas.'
               : 'Use o e-mail da conta de teste do InstalarPro e somente CPF e cartão fictícios no Asaas.'}</p>
             {validTerms ? (
               <>

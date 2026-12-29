@@ -10,7 +10,7 @@
     "dev": "node --watch server.js",
     "db:init": "node scripts/initDatabase.js",
     "db:migrate": "node scripts/migrateDatabase.js",
-    "db:migrate:deploy": "node scripts/migrateDatabase.js",
+    "db:migrate:deploy": "node scripts/checkPublicCheckout.js && node scripts/migrateDatabase.js",
     "admin:promote": "node scripts/promoteAdmin.js",
     "seed:demo": "node scripts/seedDemoData.js",
     "seed:demo:clear": "node scripts/seedDemoData.js --clear",

@@ -163,10 +163,32 @@ function mockSandboxOffer(t, env = configEnv) {
   return config;
 }
 
-test('instalador sem cliente no Asaas recebe oferta hospedada e envia o aceite completo no sandbox', async t => {
+test('instalador sem cliente no Asaas recebe oferta hospedada e envia o aceite completo no sandbox',
+  t => hostedOfferContract(t, mockSandboxOffer(t, { ...configEnv, ASAAS_MANAGED_TRIAL_SELF_SERVICE: 'true' })));
+
+test('site: oferta sem convite usa a versão pública e não expõe dados do recebedor', async t => {
+  const config = managed.getBillingConfig({
+    NODE_ENV: 'production', VERCEL: '1', VERCEL_ENV: 'production',
+    ASAAS_PUBLIC_CHECKOUT_ENABLED: 'true', ASAAS_PILOT_RECEIVER_ENABLED: 'true',
+    ASAAS_NEXT_API_KEY: '$aact_prod_fixture_key_for_tests_only',
+    ASAAS_NEXT_EXPECTED_WALLET_ID: '22222222-2222-4222-8222-222222222222',
+    ASAAS_PILOT_ACCOUNT_ID: configEnv.ASAAS_MANAGED_TRIAL_ACCOUNT_ID,
+    ASAAS_PILOT_WEBHOOK_TOKEN: 'prod_fixture_token_for_tests_at_least_32_chars',
+    ASAAS_PILOT_IDENTITY_KEY: 'a'.repeat(64),
+  });
+  t.mock.method(managed, 'getBillingConfig', () => config);
+  const previous = process.env.VERCEL;
+  process.env.VERCEL = '1';
+  t.after(() => {
+    if (previous == null) delete process.env.VERCEL;
+    else process.env.VERCEL = previous;
+  });
+  await hostedOfferContract(t, config);
+});
+
+async function hostedOfferContract(t, config) {
   const pool = require('../config/database');
   const { getSubscription, createTrialCheckout } = require('../controllers/subscriptionController');
-  const config = mockSandboxOffer(t, { ...configEnv, ASAAS_MANAGED_TRIAL_SELF_SERVICE: 'true' });
   const req = { userId: 17, user: { is_admin: false, account_type: 'installer', email: 'privado@example.com' } };
   const firstCharge = managed.firstChargeDate();
   t.mock.method(managed, 'firstChargeDate', () => firstCharge);
@@ -188,11 +210,11 @@ test('instalador sem cliente no Asaas recebe oferta hospedada e envia o aceite c
   const offer = view.offer_preview;
   assert.equal(view.plan_access.is_pro, false);
   assert.equal(offer.self_service, true);
-  assert.equal(offer.checkout_environment, 'sandbox');
+  assert.equal(offer.checkout_environment, config.environment);
   assert.equal(offer.checkout_available, true);
   assert.equal(offer.previous_billing, false);
   assert.equal(offer.managed_trial, null);
-  assert.equal(offer.consent_version, managed.HOSTED_CONSENT);
+  assert.equal(offer.consent_version, config.publicCheckout ? 'asaas-site-v1' : managed.HOSTED_CONSENT);
   assert.equal(offer.first_charge_on, firstCharge);
   assert.equal(offer.trial_days, 7);
   assert.equal(offer.options.monthly.amount, view.pricing.amount);
@@ -203,7 +225,8 @@ test('instalador sem cliente no Asaas recebe oferta hospedada e envia o aceite c
     plan: 'yearly', accepted: true, consent_version: offer.consent_version,
     amount_cents: Math.round(amount * 100), first_charge_on: offer.first_charge_on,
   });
-  const checkout = { url: 'https://sandbox.asaas.com/checkoutSession/show?id=co_fixture', amount, first_charge_on: firstCharge };
+  const origin = config.publicCheckout ? 'https://asaas.com' : 'https://sandbox.asaas.com';
+  const checkout = { url: origin + '/checkoutSession/show?id=co_fixture', amount, first_charge_on: firstCharge };
   const start = t.mock.method(managed, 'startTrial', async () => checkout);
   const res = {
     set(key, value) { this[key] = value; },
@@ -233,7 +256,7 @@ test('instalador sem cliente no Asaas recebe oferta hospedada e envia o aceite c
   for (const secret of [config.apiKey, config.webhookToken, config.identityKey, config.accountId, req.user.email]) {
     assert.equal(serialized.includes(secret), false);
   }
-});
+}
 
 test('um estorno no meio da leitura não mistura o acesso anterior com o novo estado da assinatura', async (t) => {
   const pool = require('../config/database');
