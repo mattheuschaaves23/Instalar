@@ -201,3 +201,24 @@ a aprovação do CPF, o aceite individual, a verificação de ambiente e carteir
 nem os controles anteriores. Qualquer ambiguidade pausa as novas adesões.
 Aplicar a migração 035 antes do servidor: o aceite v2 registra versão, data,
 plano e centavos. Não atribuir esse aceite a contratos anteriores.
+
+### Contratação pelo site (fora do piloto)
+
+Somente em produção, após a migração 036, `ASAAS_PUBLIC_CHECKOUT_ENABLED=true`
+oferece o checkout hospedado aos instaladores com e-mail confirmado, sem convite
+ou reserva manual do CPF. Mantenha `ASAAS_PILOT_ENROLLMENT_ENABLED=false`.
+Não altere os indicadores de evidência do piloto. O aceite `asaas-site-v1`
+registra a decisão individual, o plano, os centavos e o primeiro vencimento.
+Não há conversão automática de contas Grátis, nem checkout de administrador.
+
+Na publicação e antes de abrir o checkout, consultas de leitura verificam
+carteira, conta e configuração do webhook. Isso não comprova entrega nem
+débito: confira o primeiro evento autenticado, o vencimento e o repasse no
+Asaas. A identificação retornada pelo Asaas precisa coincidir com o e-mail
+confirmado. O CPF válido é comparado por identificador protegido, único por
+recebedor; essa comparação não comprova a titularidade civil do documento.
+
+Para pausar, desative a opção pública e a do piloto e publique novamente.
+Preserve receptor, chaves e contratos: links já emitidos continuam válidos
+até expirar, e conciliação e cancelamento devem continuar disponíveis.
+Não reabra uma sessão pendente manualmente sem conferir o estado no Asaas.

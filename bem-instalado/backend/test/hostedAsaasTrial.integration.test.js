@@ -10,17 +10,30 @@ const sandbox = {
   identityKey: 'a'.repeat(64), webhookToken: 't'.repeat(40), returnOrigin: 'https://preview.example.com',
 };
 const walletId = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
+const productionReceiver = {
+  VERCEL: '1', VERCEL_ENV: 'production', NODE_ENV: 'production',
+  ASAAS_NEXT_API_KEY: '$aact_prod_hosted_fixture_only',
+  ASAAS_NEXT_EXPECTED_WALLET_ID: walletId, ASAAS_PILOT_ACCOUNT_ID: sandbox.accountId,
+  ASAAS_PILOT_RECEIVER_ENABLED: 'true',
+  ASAAS_PILOT_WEBHOOK_TOKEN: 'w'.repeat(40), ASAAS_PILOT_IDENTITY_KEY: 'b'.repeat(64),
+};
 function pilot(enrollment) {
   return managed.getBillingConfig({
-    VERCEL: '1', VERCEL_ENV: 'production', NODE_ENV: 'production',
-    ASAAS_NEXT_API_KEY: '$aact_prod_hosted_fixture_only',
-    ASAAS_NEXT_EXPECTED_WALLET_ID: walletId, ASAAS_PILOT_ACCOUNT_ID: sandbox.accountId,
-    ASAAS_PILOT_RECEIVER_ENABLED: 'true', ASAAS_PILOT_ENROLLMENT_ENABLED: String(enrollment),
+    ...productionReceiver, ASAAS_PILOT_ENROLLMENT_ENABLED: String(enrollment),
     ASAAS_PILOT_SANDBOX_VERIFIED: 'true', ASAAS_PILOT_WEBHOOK_VERIFIED: 'true',
     ASAAS_PILOT_SELF_SERVICE: 'true', ASAAS_PILOT_INSTALLER_ID: '1',
-    ASAAS_PILOT_WEBHOOK_TOKEN: 'w'.repeat(40), ASAAS_PILOT_IDENTITY_KEY: 'b'.repeat(64),
   });
 }
+
+// No pilot invitation, preapproval or enrollment flags on the public site.
+function site(enabled) {
+  return managed.getBillingConfig({ ...productionReceiver, ASAAS_PUBLIC_CHECKOUT_ENABLED: String(enabled) });
+}
+
+const webhook = {
+  id: 'wh_fixture', enabled: true, interrupted: false, apiVersion: 3,
+  url: 'https://instalarpro.com.br/api/subscriptions/webhooks/asaas-managed-trial',
+};
 // Two fictitious customer records, one synthetic CPF. No external requests.
 const cpf = '00000000191';
 
@@ -48,7 +61,7 @@ async function database(t) {
   return { query, connect: async () => ({ query, release() {} }) };
 }
 
-async function fixture(t, { config = sandbox, plan = 'monthly', customerEmail } = {}) {
+async function fixture(t, { config = sandbox, plan = 'monthly', customerEmail, consentVersion = managed.HOSTED_CONSENT } = {}) {
   const pool = await database(t);
   const calls = [];
   const checkouts = [];
@@ -57,7 +70,7 @@ async function fixture(t, { config = sandbox, plan = 'monthly', customerEmail } 
   const cycle = plan === 'yearly' ? 'YEARLY' : 'MONTHLY';
   const amount = plan === 'yearly' ? 53892 : 4990;
   const terms = {
-    accepted: true, consent_version: managed.HOSTED_CONSENT, amount_cents: amount,
+    accepted: true, consent_version: consentVersion, amount_cents: amount,
     first_charge_on: managed.firstChargeDate(),
   };
   function created(userId, checkoutSession) {
@@ -80,6 +93,10 @@ async function fixture(t, { config = sandbox, plan = 'monthly', customerEmail } 
     calls.push(method + ' ' + pathname);
     if (method === 'GET' && url === '/wallets/') return { walletId };
     if (method === 'GET' && url === '/myAccount/status/') return { general: 'APPROVED' };
+    if (method === 'GET' && url === '/webhooks?limit=100') {
+      return { object: 'list', totalCount: 1, hasMore: false,
+        data: [{ ...webhook, events: [...managed.REQUIRED_WEBHOOK_EVENTS] }] };
+    }
     if (method === 'POST' && url === '/checkouts') {
       checkouts.push(payload);
       return { id: 'co_' + checkouts.length };
@@ -330,4 +347,104 @@ test('piloto anual simulado: reserva CPF sem cliente, concilia antes do webhook 
     assert.deepEqual(await proUsers(), [{ user_id: 1 }]);
     assert.deepEqual(calls.filter(call => call.startsWith('DELETE ')), ['DELETE /subscriptions/sub_1']);
     await assert.rejects(start(1), { status: 409 });
+  });
+
+test('site público simulado: dispensa convite, preserva o vínculo e permite conciliar e cancelar com adesões pausadas',
+  integration, async t => {
+    const config = site(true);
+    const paused = site(false);
+    const { pool, request, calls, checkouts, terms, start, trial, created, proUsers } =
+      await fixture(t, { config, consentVersion: managed.PUBLIC_CONSENT });
+    assert.equal(config.environment, 'production');
+    assert.equal(managed.canOfferHosted(config, 1, null), true);
+    assert.equal(managed.canOfferHosted(paused, 1, null), false);
+    await assert.rejects(start(1, { ...terms, consent_version: managed.HOSTED_CONSENT }), { status: 409 });
+    assert.equal(checkouts.length, 0);
+    assert.equal(await trial(1), null);
+    const checkout = await start(1);
+    assert.equal(checkout.url, 'https://asaas.com/checkoutSession/show?id=co_1');
+    const preflight = calls.indexOf('GET /webhooks');
+    assert.ok(preflight >= 0 && preflight < calls.indexOf('POST /checkouts'));
+    assert.equal('customer' in checkouts[0], false);
+    assert.equal('customerData' in checkouts[0], false);
+    assert.equal(checkouts[0].items[0].value, 49.9);
+    const pending = await trial(1);
+    assert.equal(pending.consent_version, 'asaas-site-v1');
+    assert.equal(pending.state, 'pending');
+    assert.equal(pending.customer_id, null);
+    assert.equal(pending.identity_digest, null);
+    assert.equal(pending.verified_at, null);
+    assert.deepEqual(await proUsers(), []);
+
+    await assert.rejects(managed.startTrial(pool, paused, 2, 'monthly', terms, 49.9, request), { status: 503 });
+    assert.equal(await trial(2), null);
+    assert.equal(checkouts.length, 1);
+    await start(2);
+    const sendPaused = event => managed.handleManagedEvent(pool, paused, paused.webhookToken,
+      { account: { id: paused.accountId }, ...event }, request);
+    await sendPaused(created(1, pending.checkout_id));
+    const linked = await trial(1);
+    assert.equal(linked.state, 'trial');
+    assert.equal(linked.customer_id, 'cus_1');
+    assert.equal(linked.identity_digest, managed.identityDigest(config, cpf));
+    assert.ok(linked.verified_at);
+    assert.deepEqual(await proUsers(), [{ user_id: 1 }]);
+
+    await sendPaused(created(2, (await trial(2)).checkout_id));
+    assert.deepEqual(calls.filter(call => call.startsWith('DELETE ')), ['DELETE /subscriptions/sub_2']);
+    const rejected = await trial(2);
+    assert.equal(rejected.state, 'cancelled');
+    assert.equal(rejected.identity_digest, null);
+    assert.equal(rejected.entitlement_id, null);
+    assert.deepEqual(await trial(1), linked);
+    assert.deepEqual(await proUsers(), [{ user_id: 1 }]);
+
+    const cancelled = await managed.refreshTrial(pool, paused, 1, { cancel: true, request });
+    assert.equal(cancelled.state, 'cancelled');
+    assert.equal(cancelled.can_cancel, false);
+    assert.ok(calls.includes('DELETE /subscriptions/sub_1'));
+    assert.deepEqual(await proUsers(), []);
+  });
+
+test('site público simulado: não emite checkout se o webhook estiver inativo, interrompido ou incompleto',
+  integration, async t => {
+    const config = site(true);
+    const { pool, request, checkouts, terms, trial } = await fixture(t, { config, consentVersion: managed.PUBLIC_CONSENT });
+    for (const invalid of [
+      { enabled: false }, { interrupted: true }, { events: [] }, { apiVersion: 2 }, { url: 'https://example.com/' },
+    ]) {
+      const unavailable = async (method, url, payload) => {
+        const result = await request(method, url, payload);
+        if (url !== '/webhooks?limit=100') return result;
+        return { ...result, data: [{ ...result.data[0], ...invalid }] };
+      };
+      await assert.rejects(managed.startTrial(pool, config, 1, 'monthly', terms, 49.9, unavailable), { status: 503 });
+    }
+    assert.equal(checkouts.length, 0);
+    assert.equal(await trial(1), null);
+  });
+
+test('site público simulado: CPF inválido ou e-mail divergente do instalador impede vínculo e cancela a recorrência',
+  integration, async t => {
+    const config = site(true);
+    const { pool, start, created, request, calls, trial, proUsers } =
+      await fixture(t, { config, consentVersion: managed.PUBLIC_CONSENT });
+    const mismatch = async (method, url, payload) => {
+      const result = await request(method, url, payload);
+      if (url === '/customers/cus_1') return { ...result, cpfCnpj: '00000000000' };
+      if (url === '/customers/cus_2') return { ...result, email: 'outro@example.com' };
+      return result;
+    };
+    for (const userId of [1, 2]) {
+      await start(userId);
+      const event = created(userId, (await trial(userId)).checkout_id);
+      await managed.handleManagedEvent(pool, config, config.webhookToken, { account: { id: config.accountId }, ...event }, mismatch);
+      const rejected = await trial(userId);
+      assert.equal(rejected.state, 'cancelled');
+      assert.equal(rejected.identity_digest, null);
+      assert.equal(rejected.customer_id, null);
+      assert.equal(rejected.entitlement_id, null);
+    }
+    assert.deepEqual(calls.filter(call => call.startsWith('DELETE ')), ['DELETE /subscriptions/sub_1', 'DELETE /subscriptions/sub_2']);
+    assert.deepEqual(await proUsers(), []);
   });

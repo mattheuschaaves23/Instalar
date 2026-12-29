@@ -80,7 +80,7 @@ it('descarta o aceite se a data da primeira cobrança mudar durante a leitura', 
 
 const direct = {
   ...offer, self_service: true, checkout_available: true, checkout_environment: 'production',
-  consent_version: 'self-service-v1', first_charge_on: '2027-01-06', managed_trial: null,
+  consent_version: 'asaas-site-v1', first_charge_on: '2027-01-06', managed_trial: null,
 };
 const directResult = {
   url: 'https://asaas.com/checkoutSession/show?id=adesao-1', first_charge_on: '2027-01-06', amount: 49.90,
@@ -92,7 +92,8 @@ it('permite escolher o anual sem cadastro prévio e abre apenas o destino valida
   render(<SubscriptionOfferPreview navigateToCheckout={navigate} offer={direct} features={[]} />);
   expect(screen.queryByText(/piloto/i)).toBeNull();
   expect(screen.queryByRole('textbox')).toBeNull();
-  screen.getByText(/mesmo e-mail do InstalarPro, seu próprio CPF/);
+  screen.getByText(/Use o e-mail desta conta e seu próprio CPF\. O teste é limitado a um por CPF\./);
+  screen.getByText(/cartão de crédito no Asaas/);
   screen.getByText('Primeira cobrança: 06/01/2027.');
   const start = screen.getByRole('button', { name: 'Começar 7 dias grátis' });
   expect(start.disabled).toBe(true);

@@ -8,6 +8,12 @@ const SANDBOX_API = 'https://api-sandbox.asaas.com/v3';
 const PRODUCTION_API = 'https://api.asaas.com/v3';
 const PILOT_CONSENT = 'asaas-pilot-v2';
 const HOSTED_CONSENT = 'asaas-hosted-v1';
+const PUBLIC_CONSENT = 'asaas-site-v1';
+const REQUIRED_WEBHOOK_EVENTS = Object.freeze([
+  'CHECKOUT_PAID', 'CHECKOUT_CANCELED', 'CHECKOUT_EXPIRED', 'SUBSCRIPTION_CREATED',
+  'SUBSCRIPTION_INACTIVATED', 'SUBSCRIPTION_DELETED', 'PAYMENT_CONFIRMED', 'PAYMENT_RECEIVED',
+  'PAYMENT_OVERDUE', 'PAYMENT_REFUNDED', 'PAYMENT_CREDIT_CARD_CAPTURE_REFUSED',
+]);
 const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const ID = /^[A-Za-z0-9_-]{1,120}$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -66,10 +72,12 @@ function getBillingConfig(env) {
       webhookToken === env.ASAAS_WEBHOOK_TOKEN || webhookToken === env.ASAAS_MANAGED_TRIAL_WEBHOOK_TOKEN ||
       !/^[a-f0-9]{64}$/i.test(identityKey || '') || identityKey.toLowerCase() === env.ASAAS_MANAGED_TRIAL_IDENTITY_KEY?.toLowerCase()) return null;
   const installerIds = authorizedPilotIds(env);
+  const publicCheckout = env.ASAAS_PUBLIC_CHECKOUT_ENABLED === 'true';
   return {
     environment: 'production', apiKey, walletId, accountId, webhookToken, identityKey,
     returnOrigin: 'https://instalarpro.com.br',
-    selfService: env.ASAAS_PILOT_SELF_SERVICE === 'true',
+    publicCheckout,
+    selfService: publicCheckout || env.ASAAS_PILOT_SELF_SERVICE === 'true',
     installerIds,
     enrollment: installerIds.length > 0 && env.ASAAS_PILOT_ENROLLMENT_ENABLED === 'true' &&
       env.ASAAS_PILOT_SANDBOX_VERIFIED === 'true' && env.ASAAS_PILOT_WEBHOOK_VERIFIED === 'true',
@@ -81,14 +89,15 @@ function canStartManagedTrial(config, userId) {
     (config.enrollment && config.installerIds.includes(Number(userId)))));
 }
 
-// In production the verified identity can be reserved before Asaas has a
-// customer. Never use an editable profile field as proof of CPF ownership.
+// Only the hosted checkout can accept a new installer without a pilot invite.
+// The pilot and prelinked-customer paths keep their independent restrictions.
 function canOfferHosted(config, userId, trial) {
-  if (!config?.selfService || !canStartManagedTrial(config, userId)) return false;
-  if (!trial) return config.environment === 'sandbox';
+  if (!config?.selfService || (!config.publicCheckout && !canStartManagedTrial(config, userId))) return false;
+  const open = config.environment === 'sandbox' || config.publicCheckout === true;
+  if (!trial) return open;
   return trial.hosted === true && !trial.customer_id && !trial.subscription_id &&
     ['eligible', 'abandoned'].includes(trial.state) &&
-    (config.environment === 'sandbox' || Boolean(trial.identity_digest && trial.verified_at));
+    (open || Boolean(trial.identity_digest && trial.verified_at));
 }
 
 async function assertProductionDestination(config, request) {
@@ -98,6 +107,15 @@ async function assertProductionDestination(config, request) {
   }
   const status = await request('GET', '/myAccount/status/');
   if (status?.general !== 'APPROVED') throw new BillingError(503, 'A conta de recebimento ainda não está aprovada.');
+  if (config.publicCheckout) {
+    const hooks = await request('GET', '/webhooks?limit=100');
+    const endpoint = config.returnOrigin + '/api/subscriptions/webhooks/asaas-managed-trial';
+    const ready = Array.isArray(hooks?.data) && hooks.data.some(hook =>
+      hook?.url === endpoint && hook.enabled === true && hook.interrupted === false &&
+      hook.apiVersion === 3 && Array.isArray(hook.events) &&
+      REQUIRED_WEBHOOK_EVENTS.every(event => hook.events.includes(event)));
+    if (!ready) throw new BillingError(503, 'Confirmação de assinaturas indisponível. Tente novamente mais tarde.');
+  }
 }
 
 function isTrustedBillingEvent(config, token, event) {
@@ -251,9 +269,9 @@ async function hasEarlierBilling(db, userId) {
 
 async function startTrial(pool, config, userId, plan, accepted, monthlyPrice, request = providerClient(config)) {
   if (!['monthly', 'yearly'].includes(plan)) throw new BillingError(400, 'Escolha um plano válido.');
-  const hosted = config.selfService === true && accepted?.consent_version === HOSTED_CONSENT;
-  const version = hosted ? HOSTED_CONSENT : PILOT_CONSENT;
-  if (config.environment === 'production') {
+  const hosted = config.publicCheckout === true || (config.selfService === true && accepted?.consent_version === HOSTED_CONSENT);
+  const version = config.publicCheckout ? PUBLIC_CONSENT : hosted ? HOSTED_CONSENT : PILOT_CONSENT;
+  if (config.environment === 'production' && !config.publicCheckout) {
     if (!config.enrollment) throw new BillingError(503, 'Novas assinaturas estão pausadas.');
     if (!canStartManagedTrial(config, userId)) throw new BillingError(403, 'A assinatura ainda não está disponível para esta conta.');
   }
@@ -513,8 +531,12 @@ async function bindHostedCustomer(db, config, trial, snapshot, request) {
       !Number.isFinite(sub.value) || !sub.status || !sub.creditCard?.creditCardNumber || !sub.nextDueDate) {
     throw new BillingError(502, 'O Asaas ainda está confirmando os dados da assinatura. Confira novamente em instantes.');
   }
+  // Use the consent saved when this checkout was created, not today's switch.
+  // A pause must not cancel an already accepted subscription. Provider matching
+  // confirms a unique CPF and the verified account email, not legal ownership.
+  const siteConsent = trial.consent_version === PUBLIC_CONSENT && trial.consented_at && trial.hosted;
   if (!user || !normalize(user.email) || normalize(user.email) !== normalize(customer.email) ||
-      (config.environment === 'production' && (!trial.identity_digest || !trial.verified_at))) return stop();
+      (config.environment === 'production' && !siteConsent && (!trial.identity_digest || !trial.verified_at))) return stop();
   let digest;
   try {
     digest = identityDigest(config, customer.cpfCnpj);
@@ -672,5 +694,6 @@ async function handleManagedEvent(pool, config, token, event, request = provider
   });
 }
 
-module.exports = { BillingError, PILOT_CONSENT, HOSTED_CONSENT, PROVIDER, approveVerifiedTrial, buildManagedCheckout, canStartManagedTrial, canOfferHosted, firstChargeDate, getBillingConfig, getManagedTrialConfig, getTrial, handleManagedEvent,
+module.exports = { BillingError, PILOT_CONSENT, HOSTED_CONSENT, PUBLIC_CONSENT, REQUIRED_WEBHOOK_EVENTS, PROVIDER,
+  assertProductionDestination, approveVerifiedTrial, buildManagedCheckout, canStartManagedTrial, canOfferHosted, firstChargeDate, getBillingConfig, getManagedTrialConfig, getTrial, handleManagedEvent,
   cancelForAccountDeletion, hasEarlierBilling, identityDigest, isTrustedBillingEvent, providerClient, refreshTrial, startTrial, summarizeTrial };
