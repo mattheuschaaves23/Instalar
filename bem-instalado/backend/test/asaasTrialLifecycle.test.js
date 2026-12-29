@@ -67,6 +67,32 @@ test('cobrança pendente, recusada, anterior ao vencimento ou de outra assinatur
   }
 });
 
+test('a confirmação tardia não encobre débito antecipado ou datas de pagamento incoerentes', () => {
+  const started = { ...intent, trial_confirmed: true };
+  for (const fields of [
+    { clientPaymentDate: '2026-12-01', paymentDate: '2026-12-01' },
+    { clientPaymentDate: '2026-12-01' },
+    { paymentDate: '2026-12-01' },
+    { paymentDate: '2026-12-08' },
+    { paymentDate: 'inválida' },
+    { dueDate: '2026-12-03' },
+  ]) {
+    const payment = { ...first, ...fields };
+    for (const today of ['2026-12-04', '2026-12-05']) {
+      assert.deepEqual(lifecycle.projectTrialAccess(started, providerSub, [payment], today),
+        { state: 'unpaid', trialConfirmed: true, proUntil: null });
+    }
+  }
+});
+
+test('cancelamento antes do primeiro aviso, sem a parcela removida, não fica em revisão', () => {
+  const cancelled = { ...providerSub, deleted: true, status: 'EXPIRED', nextDueDate: '2027-01-04' };
+  const result = lifecycle.projectTrialAccess(intent, cancelled, [], '2026-11-28');
+  assert.deepEqual(result, { state: 'cancelled', trialConfirmed: false, proUntil: null });
+  assert.equal(managed.summarizeTrial({ ...intent, state: result.state }).can_cancel, false);
+  assert.equal(lifecycle.projectTrialAccess(intent, { ...cancelled, customer: 'cus_outro' }, [], '2026-11-28').state, 'review');
+});
+
 test('débito confirmado libera o ciclo certo; nunca soma duas vezes o mesmo pagamento', () => {
   assert.deepEqual(lifecycle.projectTrialAccess(intent, providerSub, [first, first], '2026-12-04'),
     { state: 'paid', trialConfirmed: true, proUntil: '2027-01-04' });
@@ -90,7 +116,7 @@ test('cancelamento sem débito encerra o teste; com débito mantém só o ciclo 
 test('ciclo anual usa uma cobrança de R$ 538,92 e acerta fevereiro bissexto', () => {
   const annual = { ...intent, plan: 'yearly', amount_cents: 53892, first_due_on: '2028-02-29' };
   const subscription = { ...providerSub, value: 538.92, cycle: 'YEARLY', nextDueDate: '2028-02-29' };
-  const payment = { ...first, value: 538.92, originalDueDate: '2028-02-29', confirmedDate: '2028-02-29' };
+  const payment = { ...first, value: 538.92, originalDueDate: '2028-02-29', dueDate: '2028-02-29', confirmedDate: '2028-02-29' };
   assert.deepEqual(lifecycle.projectTrialAccess(annual, subscription, [payment], '2028-02-29'),
     { state: 'paid', trialConfirmed: true, proUntil: '2029-02-28' });
 });
@@ -124,6 +150,53 @@ const configEnv = {
   ASAAS_MANAGED_TRIAL_IDENTITY_KEY: 'c'.repeat(64),
   ASAAS_MANAGED_TRIAL_RETURN_ORIGIN: 'https://instalapro-fixture.vercel.app',
 };
+
+test('um estorno no meio da leitura não mistura o acesso anterior com o novo estado da assinatura', async (t) => {
+  const pool = require('../config/database');
+  const { getSubscription } = require('../controllers/subscriptionController');
+  t.mock.method(managed, 'getBillingConfig', () => managed.getManagedTrialConfig(configEnv));
+  const previous = process.env.ASAAS_MANAGED_TRIAL_SANDBOX;
+  process.env.ASAAS_MANAGED_TRIAL_SANDBOX = 'true';
+  t.after(() => {
+    if (previous == null) delete process.env.ASAAS_MANAGED_TRIAL_SANDBOX;
+    else process.env.ASAAS_MANAGED_TRIAL_SANDBOX = previous;
+  });
+  let paid = true;
+  let released = 0;
+  const query = async (sql, snapshot = paid) => {
+    if (sql.includes('FROM payments')) return { rows: [] };
+    if (sql.includes('FROM users')) return { rows: [{ is_admin: false }] };
+    if (sql.includes('FROM subscriptions')) return { rows: [{ provider: managed.PROVIDER,
+      status: 'active', plan: snapshot ? 'pro' : 'free', expires_at: snapshot ? '2099-01-01T03:00:00Z' : null }] };
+    if (sql.includes('FROM clients')) {
+      paid = false; // the webhook commits on a separate connection
+      return { rows: [{}] };
+    }
+    if (sql.includes('FROM asaas_managed_trials')) return { rows: [{
+      state: snapshot ? 'paid' : 'unpaid', plan: 'monthly', pro_until: snapshot ? '2099-01-01' : null,
+    }] };
+    throw new Error('Consulta inesperada');
+  };
+  t.mock.method(pool, 'query', (sql) => query(sql));
+  t.mock.method(pool, 'connect', async () => {
+    let snapshot;
+    return {
+      async query(sql) {
+        if (sql === 'BEGIN ISOLATION LEVEL REPEATABLE READ') { snapshot = paid; return; }
+        if (sql === 'COMMIT' || sql === 'ROLLBACK') return;
+        return query(sql, snapshot);
+      },
+      release() { released++; },
+    };
+  });
+  for (const active of [true, false]) {
+    const result = await getSubscription({ userId: 1 }, { json: (body) => body });
+    assert.equal(result.offer_preview.managed_trial.state, active ? 'paid' : 'unpaid');
+    assert.equal(result.plan_access.is_pro, active);
+    assert.equal(Boolean(result.expires_at), active);
+  }
+  assert.equal(released, 2);
+});
 
 test('checkout de homologação não usa credencial de produção nem é habilitado no site oficial', () => {
   assert.equal(typeof managed.getManagedTrialConfig, 'function', 'Falta a trava do ambiente');

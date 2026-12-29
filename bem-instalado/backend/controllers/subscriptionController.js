@@ -2,7 +2,7 @@ const crypto = require('crypto');
 const pool = require('../config/database');
 const { generatePix, getPixConfig } = require('../utils/pix');
 const { logAudit } = require('../utils/auditLog');
-const { getInstallerPlanAccess } = require('../services/planAccess');
+const { getInstallerPlanAccess, getInstallerPlanSnapshot } = require('../services/planAccess');
 const { DEFAULT_MONTHLY_PRICE, getOfferPreview, legacyCheckoutBlocked } = require('../services/subscriptionOffer');
 const { createTrialCheckout, checkNextAccount } = require('../services/subscriptionRollout');
 const managedAsaas = require('../services/managedAsaasTrial');
@@ -672,19 +672,37 @@ async function markWebhookEventProcessed(eventId) {
   );
 }
 
+async function readSubscriptionView(userId, managedConfig) {
+  if (!managedConfig) return getInstallerPlanSnapshot(userId);
+
+  // A webhook updates the trial and entitlement together. Read that same
+  // version of both, even if a reversal arrives while we count usage.
+  const db = await pool.connect();
+  try {
+    await db.query('BEGIN ISOLATION LEVEL REPEATABLE READ');
+    const view = await getInstallerPlanSnapshot(userId, db);
+    const trial = await managedAsaas.getTrial(db, managedConfig, userId);
+    await db.query('COMMIT');
+    return { ...view, managedTrial: managedAsaas.summarizeTrial(trial, new Date(), managedConfig) };
+  } catch (error) {
+    await db.query('ROLLBACK').catch(() => {});
+    throw error;
+  } finally {
+    db.release();
+  }
+}
+
 exports.getSubscription = async (req, res) => {
   try {
-    const pendingPayment = await getPendingPayment(req.userId);
-    const planAccess = await getInstallerPlanAccess(req.userId);
-    const subscription = await ensureSubscription(req.userId);
     const adminAccess = Boolean(req.user?.is_admin);
+    const managedConfig = adminAccess ? null : managedAsaas.getBillingConfig(process.env);
+    const [pendingPayment, { planAccess, subscription, managedTrial }] = await Promise.all([
+      getPendingPayment(req.userId),
+      readSubscriptionView(req.userId, managedConfig),
+    ]);
     const complimentaryAccess = adminAccess;
     const signupsPaused = legacyCheckoutBlocked(process.env);
     const paymentMode = signupsPaused && !complimentaryAccess ? 'disabled' : getPaymentMode(complimentaryAccess);
-    const managedConfig = managedAsaas.getBillingConfig(process.env);
-    const managedTrial = managedConfig && !adminAccess
-      ? managedAsaas.summarizeTrial(await managedAsaas.getTrial(pool, managedConfig, req.userId), new Date(), managedConfig)
-      : null;
     const offer = getOfferPreview(process.env, SUBSCRIPTION_AMOUNT, adminAccess);
     if (offer && managedTrial) {
       offer.checkout_available = managedTrial.state === 'eligible' && !planAccess.is_pro &&

@@ -18,7 +18,7 @@ test(`${environment}: identidade única, replay, débito posterior, estorno e ca
       await db.exec(`
         CREATE TABLE users (id serial PRIMARY KEY, account_type text NOT NULL, deleted_at timestamptz, is_admin boolean NOT NULL);
         CREATE TABLE subscriptions (id serial PRIMARY KEY, user_id int NOT NULL REFERENCES users(id), plan text,
-         status text, provider text, billing_method text, expires_at timestamptz, updated_at timestamptz);
+         status text, provider text, billing_method text, expires_at timestamp, updated_at timestamptz);
         INSERT INTO users(account_type, is_admin) VALUES ('installer',false), ('installer',false);
         INSERT INTO subscriptions(user_id, plan, status) VALUES (1,'free','active');
       `);
@@ -48,6 +48,7 @@ test(`${environment}: identidade única, replay, débito posterior, estorno e ca
       let createCount = 0;
       let subscription = null;
       let payments = [];
+      let completePage = true;
       let lastPayload;
       const validCustomer = { cpfCnpj: cpf, name: 'Instalador fictício', email: 'instalarpro@example.com',
         phone: '110', address: 'Avenida de teste', addressNumber: '150', postalCode: '01310000',
@@ -72,8 +73,10 @@ test(`${environment}: identidade única, replay, débito posterior, estorno e ca
           lastPayload = payload;
           return { id: 'co_fixture' };
         }
-        if (method === 'GET' && url.startsWith('/subscriptions?')) return { data: subscription ? [subscription] : [] };
-        if (method === 'GET' && url.startsWith('/subscriptions/sub_fixture/payments?')) return { data: payments };
+        if (method === 'GET' && url.startsWith('/subscriptions?')) return { data: subscription ? [subscription] : [], hasMore: false };
+        if (method === 'GET' && url.startsWith('/subscriptions/sub_fixture/payments?')) {
+          return completePage ? { data: payments, hasMore: false } : { data: payments };
+        }
         if (method === 'GET' && url.startsWith('/payments?')) {
           const params = new URL(url, 'https://asaas.example').searchParams;
           if (params.has('checkoutSession')) return { data: payments.length > 1 ? [payments[0]] : [] };
@@ -148,6 +151,10 @@ test(`${environment}: identidade única, replay, débito posterior, estorno e ca
       await handleManagedEvent(pool, config, config.webhookToken, created, request);
       assert.equal((await getTrial(pool, config, 1)).state, 'trial');
       assert.equal((await query("SELECT id FROM subscriptions WHERE plan = 'pro'")).rowCount, 1);
+      const proExpires = async () => (await query(
+        "SELECT to_char(expires_at, 'YYYY-MM-DD HH24:MI:SS') AS utc FROM subscriptions WHERE plan = 'pro'"
+      )).rows[0].utc;
+      assert.equal(await proExpires(), checkout.first_charge_on + ' 03:00:00');
       assert.equal((await query("SELECT event_id FROM asaas_managed_trial_events WHERE event_id = 'evt_created'")).rowCount, 1);
 
       const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Sao_Paulo', dateStyle: 'short' }).format(new Date());
@@ -156,11 +163,22 @@ test(`${environment}: identidade única, replay, débito posterior, estorno e ca
       // reconciler can process a confirmed debit, with no external calls.
       await query('UPDATE asaas_managed_trials SET first_due_on = $1', [today]);
       subscription = { ...subscription, nextDueDate: today };
+      payments = [{ ...future, dueDate: today, status: 'OVERDUE' }];
+      const refused = event('evt_refused', 'PAYMENT_CREDIT_CARD_CAPTURE_REFUSED', { payment: payments[0] });
+      await handleManagedEvent(pool, config, config.webhookToken, refused, request);
+      assert.equal((await getTrial(pool, config, 1)).state, 'unpaid');
+      assert.equal((await query("SELECT id FROM subscriptions WHERE plan = 'pro'")).rowCount, 0);
       payments = [{ id: 'pay_fixture', subscription: subscription.id, customer: subscription.customer, status: 'CONFIRMED',
         value: 49.90, billingType: 'CREDIT_CARD', dueDate: today, confirmedDate: today }];
       const paymentNotice = event('evt_paid', 'PAYMENT_CONFIRMED', { payment: payments[0] });
+      completePage = false;
+      await assert.rejects(handleManagedEvent(pool, config, config.webhookToken, paymentNotice, request), { status: 502 });
+      assert.equal((await getTrial(pool, config, 1)).state, 'unpaid');
+      completePage = true;
       await handleManagedEvent(pool, config, config.webhookToken, paymentNotice, request);
       assert.equal((await getTrial(pool, config, 1)).state, 'paid');
+      assert.equal(await proExpires(), (await getTrial(pool, config, 1)).pro_until + ' 03:00:00');
+      assert.equal((await query("SELECT id FROM subscriptions WHERE plan = 'pro'")).rowCount, 1);
       payments[0] = { ...payments[0], status: 'REFUNDED' };
       await handleManagedEvent(pool, config, config.webhookToken, event('evt_refund', 'PAYMENT_REFUNDED', { payment: payments[0] }), request);
       await handleManagedEvent(pool, config, config.webhookToken, { ...paymentNotice, id: 'evt_late_confirm' }, request);
@@ -170,6 +188,7 @@ test(`${environment}: identidade única, replay, débito posterior, estorno e ca
       if (production) await assert.rejects(startTrial(pool, paused, 1, 'monthly', consent, 49.9, request), { status: 503 });
       const cancelled = await refreshTrial(pool, paused, 1, { cancel: true, request });
       assert.equal(cancelled.state, 'cancelled');
+      assert.equal(cancelled.can_cancel, false);
       assert.equal((await query("SELECT id FROM subscriptions WHERE provider IS NULL AND plan = 'free'")).rowCount, 1);
     } finally { await db.close(); }
   });

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
-import { Link } from 'react-router';
+import { Link, useLocation, useNavigate } from 'react-router';
 import api from '../../services/api';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import { useSubscription } from '../../contexts/SubscriptionContext';
@@ -98,6 +98,8 @@ function UsageMeter({ label, limit, used }) {
 
 export default function Subscription() {
   const confirm = useConfirm();
+  const location = useLocation();
+  const navigate = useNavigate();
   const isStoreApp = isNativeStoreApp();
   const { subscription, planAccess, isPro, planUnknown, loading, error, refreshSubscription } = useSubscription();
   const [payment, setPayment] = useState(() => safePaymentView(subscription?.pending_payment));
@@ -117,6 +119,17 @@ export default function Subscription() {
   // Abrir a tela confere o plano de novo. Sem plano ainda, a consulta inicial ja esta em andamento no contexto.
   const openedWithPlan = useRef(!planUnknown);
   useEffect(() => { if (openedWithPlan.current) void refreshSubscription(); }, [refreshSubscription]);
+
+  // O retorno só pede uma conferência. Aguarde a resposta completa, não o resumo salvo no aparelho.
+  const checkoutReturned = !isStoreApp && subscription && 'pending_payment' in subscription
+    && new URLSearchParams(location.search).get('trial_checkout') === 'success';
+  useEffect(() => {
+    if (!checkoutReturned) return;
+    const params = new URLSearchParams(location.search);
+    params.delete('trial_checkout');
+    navigate({ pathname: location.pathname, search: params.toString(), hash: location.hash },
+      { replace: true, state: location.state });
+  }, [checkoutReturned, location, navigate]);
 
   const syncPaymentStatus = useCallback(async (externalId, silent = false) => {
     if (!externalId) return;
@@ -315,6 +328,7 @@ export default function Subscription() {
   const offer = offerPreview ? (
     <SubscriptionOfferPreview
       offer={offerPreview}
+      checkoutReturnKey={checkoutReturned ? location.key : null}
       isPro={isPro}
       features={PRO_ITEMS}
       canCancel={canCancel}

@@ -118,6 +118,9 @@ test('sinaliza vencimento ou débito anterior à data e confirma só recebimento
   for (const early of [
     { ...success, dueDate: '2026-12-07' },
     { ...success, clientPaymentDate: '2026-12-07' },
+    { ...success, paymentDate: '2026-12-07' },
+    { ...success, confirmedDate: '2026-12-07' },
+    { ...success, originalDueDate: '2026-12-07' },
   ]) {
     const result = await inspect(asaas({ payments: [success, early] }));
     assert.equal(result.schedule, 'cobranca_antecipada_ou_vencimento_antecipado');

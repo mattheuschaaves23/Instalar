@@ -54,7 +54,7 @@ async function ensureFreeSubscription(userId, db = pool) {
   return updated.rows[0];
 }
 
-async function getInstallerPlanAccess(userId, db = pool, options = {}) {
+async function getInstallerPlanSnapshot(userId, db = pool, options = {}) {
   const includeUsage = options.includeUsage !== false;
   const readSubscription = options.reconcileSubscription === false ? getLatestSubscription : ensureFreeSubscription;
   const [userResult, subscription] = await Promise.all([
@@ -119,12 +119,17 @@ async function getInstallerPlanAccess(userId, db = pool, options = {}) {
     usage = { ...usage, ...usageResult.rows[0] };
   }
 
-  return buildPlanAccess({
+  const planAccess = buildPlanAccess({
     subscription,
     usage,
     isAdmin: Boolean(user.is_admin),
     launchAccess: false,
   });
+  return { planAccess, subscription };
+}
+
+async function getInstallerPlanAccess(userId, db = pool, options = {}) {
+  return (await getInstallerPlanSnapshot(userId, db, options)).planAccess;
 }
 
 function isLimitReached(planAccess, usageKey) {
@@ -151,6 +156,7 @@ function upgradeRequired(res, {
 module.exports = {
   ensureFreeSubscription,
   getInstallerPlanAccess,
+  getInstallerPlanSnapshot,
   getLatestSubscription,
   isLimitReached,
   upgradeRequired,

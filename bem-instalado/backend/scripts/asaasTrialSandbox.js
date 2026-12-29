@@ -164,10 +164,9 @@ async function inspect(request, checkoutId, reference, firstChargeOn, plan) {
     amount: pay.value,
     status: pay.status,
   }));
-  const premature = evidence.some((pay) => (
-    (pay.dueDate !== null && pay.dueDate < firstChargeOn) ||
-    (pay.debitDate !== null && pay.debitDate < firstChargeOn)
-  ));
+  const premature = payments.some((pay) =>
+    [pay.dueDate, pay.originalDueDate, pay.clientPaymentDate, pay.paymentDate, pay.confirmedDate]
+      .map(readDate).some((date) => date && date < firstChargeOn));
   const settledUndated = evidence.some((pay) =>
     ['CONFIRMED', 'RECEIVED', 'RECEIVED_IN_CASH', 'REFUNDED', 'CHARGEBACK_REQUESTED'].includes(pay.status) &&
       pay.debitDate === null);

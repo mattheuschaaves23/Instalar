@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import api from '../../services/api';
 import { formatCurrency } from '../../utils/formatters';
 import Icone from '../Layout/Icone';
@@ -42,7 +42,7 @@ function validatedCheckout(data, isProduction) {
 }
 
 export default function SubscriptionOfferPreview({
-  offer, isPro, features, canCancel, isCanceling, onCancel, onRefresh,
+  offer, isPro, features, canCancel, isCanceling, onCancel, onRefresh, checkoutReturnKey,
 }) {
   const { monthly, yearly } = offer.options;
   const [plan, setPlan] = useState('monthly');
@@ -53,6 +53,7 @@ export default function SubscriptionOfferPreview({
   const [destination, setDestination] = useState('');
   const [checkingDestination, setCheckingDestination] = useState(false);
   const [checkingTrial, setCheckingTrial] = useState(false);
+  const checkedReturn = useRef(null);
   const managedTrial = offer.managed_trial;
   const isProduction = offer.checkout_environment === 'production';
   const amount = plan === 'yearly' ? yearly.amount : monthly.amount;
@@ -103,7 +104,7 @@ export default function SubscriptionOfferPreview({
     }
   }
 
-  async function refreshTrial() {
+  const refreshTrial = useCallback(async () => {
     setError('');
     setCheckingTrial(true);
     try {
@@ -114,7 +115,13 @@ export default function SubscriptionOfferPreview({
     } finally {
       setCheckingTrial(false);
     }
-  }
+  }, [onRefresh]);
+
+  useEffect(() => {
+    if (!checkoutReturnKey || checkedReturn.current === checkoutReturnKey || managedTrial?.state !== 'pending') return;
+    checkedReturn.current = checkoutReturnKey;
+    if (!checkingTrial) void refreshTrial();
+  }, [checkoutReturnKey, managedTrial?.state, checkingTrial, refreshTrial]);
 
   const statusSection = managedTrial && (managedTrial.state !== 'eligible' || checkout) ? (
     <section className="tl-cartao pl-adesao" aria-label="Status da assinatura de teste">

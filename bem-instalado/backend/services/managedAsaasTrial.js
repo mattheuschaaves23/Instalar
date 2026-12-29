@@ -267,7 +267,7 @@ function providerId(value, prefix) {
 async function providerSnapshot(trial, request) {
   let id = trial.subscription_id;
   const list = (value) => {
-    if (!Array.isArray(value?.data) || value.hasMore) throw new BillingError(502, 'Conciliação incompleta no Asaas.');
+    if (!Array.isArray(value?.data) || value.hasMore !== false) throw new BillingError(502, 'Conciliação incompleta no Asaas.');
     return value.data;
   };
   let sub;
@@ -314,7 +314,9 @@ async function providerSnapshot(trial, request) {
   const payments = [];
   for (let offset = 0; offset <= 400; offset += 100) {
     const result = await request('GET', '/subscriptions/' + id + '/payments?' + new URLSearchParams({ limit: '100', offset: String(offset) }));
-    if (!Array.isArray(result?.data)) throw new BillingError(502, 'Conciliação incompleta no Asaas.');
+    if (!Array.isArray(result?.data) || typeof result.hasMore !== 'boolean') {
+      throw new BillingError(502, 'Conciliação incompleta no Asaas.');
+    }
     payments.push(...result.data);
     if (!result.hasMore) return { sub, payments };
   }
@@ -330,7 +332,9 @@ async function saveProjection(db, trial, snapshot, now = new Date()) {
     trial_confirmed = $4, pro_until = $5, updated_at = NOW() WHERE reference = $1`,
     [trial.reference, sub.id, projection.state, projection.trialConfirmed, projection.proUntil]);
   if (trial.user_id && (projection.proUntil || trial.entitlement_id)) {
-    const expiresAt = projection.proUntil ? projection.proUntil + 'T00:00:00-03:00' : null;
+    // subscriptions.expires_at stores UTC without a timezone. Convert São Paulo
+    // midnight before binding: PostgreSQL discards offsets on plain timestamps.
+    const expiresAt = projection.proUntil ? new Date(projection.proUntil + 'T00:00:00-03:00').toISOString() : null;
     if (trial.entitlement_id) {
       await db.query(`UPDATE subscriptions SET plan = $2, status = 'active', expires_at = $3, updated_at = NOW()
         WHERE id = $1 AND provider = $4`, [trial.entitlement_id, expiresAt ? 'pro' : 'free', expiresAt, PROVIDER]);
