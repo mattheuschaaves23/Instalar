@@ -151,11 +151,11 @@ export function useReelTrack(count, { reduced, paused, setPaused }) {
     event.preventDefault();
     const next = index + (event.key === 'ArrowRight' ? 1 : -1);
     settle(next + count * Math.round((position.current - index) / count), motion.snap);
-    track.current.children[(next + count) % count].focus({ preventScroll: true });
+    track.current.children[(next + count) % count].querySelector('button').focus({ preventScroll: true });
   }
 
   return {
-    center, navigate,
+    visible, center, navigate,
     trackProps: {
       ref: track,
       onPointerDown: begin, onPointerMove: move, onPointerUp: end,

@@ -3,9 +3,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import InstallationReels from './InstallationReels';
 
-HTMLDialogElement.prototype.showModal ??= function showModal() { this.open = true; };
-HTMLDialogElement.prototype.close ??= function close() { this.open = false; };
-
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
@@ -21,9 +18,9 @@ function carousel(pointerType = 'mouse') {
   vi.stubGlobal('cancelAnimationFrame', (key) => queue.delete(key));
   const { container } = render(<InstallationReels />);
   const track = container.querySelector('.lp6-reels-track');
-  const buttons = Array.from(track.children);
+  const buttons = Array.from(track.querySelectorAll('.lp6-reel-handle'));
   const first = buttons[0];
-  Object.defineProperty(first, 'offsetWidth', { value: 160 });
+  Object.defineProperty(track.firstElementChild, 'offsetWidth', { value: 160 });
 
   function pointer(type, x, time, y = 50) {
     const event = new PointerEvent(type, {
@@ -41,7 +38,7 @@ function carousel(pointerType = 'mouse') {
 
   return {
     first, pointer, frame, queue, buttons,
-    slot: (index) => Number(buttons[index].style.getPropertyValue('--slot')),
+    slot: (index) => Number(track.children[index].style.getPropertyValue('--slot')),
   };
 }
 
@@ -149,7 +146,7 @@ describe('arraste das instalações', () => {
     pointer('pointerdown', 140, 720);
     pointer('pointerup', 140, 760);
     fireEvent.click(first, { detail: 1 });
-    expect(document.querySelector('dialog')?.open).toBe(true);
+    expect(document.activeElement).toBe(document.querySelector('iframe'));
   });
 
   it('desliza sem botão nem configuração prévia mesmo com os efeitos do sistema desligados', () => {

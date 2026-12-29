@@ -8,12 +8,6 @@ import legalDocuments from '../../../../shared/legalDocuments.json';
 
 vi.mock('../../services/api', () => ({ default: { get: vi.fn() } }));
 
-HTMLDialogElement.prototype.showModal ??= function showModal() { this.open = true; };
-HTMLDialogElement.prototype.close ??= function close() {
-  this.open = false;
-  this.dispatchEvent(new Event('close'));
-};
-
 function abrir() {
   return render(
     <MemoryRouter initialEntries={['/']}>
@@ -70,34 +64,28 @@ describe('landing preta e dourada', () => {
     expect(api.get).not.toHaveBeenCalled();
   });
 
-  it('abre cada Reel na própria página e remove o player ao fechar o vídeo', () => {
+  it('mantém cada player dentro da própria moldura e interrompe o anterior ao trocar', () => {
     const { container } = abrir();
-    const galeria = within(container.querySelector('#instalacoes'));
-    const videos = galeria.getAllByRole('button', { name: /^Assistir:/ });
-    expect(galeria.queryByRole('link')).toBeNull();
-    expect(document.querySelector('iframe')).toBeNull();
-    expect(new Set(videos.map((video) => video.querySelector('img').src)).size).toBe(videos.length);
-    for (const video of videos) {
-      expect(video.getAttribute('aria-haspopup')).toBe('dialog');
-      const capa = video.querySelector('img');
+    const frames = [...container.querySelectorAll('.lp6-reel-screen iframe')];
+    expect(frames).toHaveLength(8);
+    for (const player of frames) {
+      const capa = player.parentElement.querySelector('img');
       const [, id] = capa.getAttribute('src').match(/^\/landing\/reels\/([\w-]+)\.webp$/);
       expect(capa.getAttribute('loading')).toBe('lazy');
-      fireEvent.click(video);
-      const dialog = screen.getByRole('dialog');
-      const player = dialog.querySelector('iframe');
       expect(player.src).toBe(`https://www.instagram.com/reel/${id}/embed/`);
-      const permissoes = player.getAttribute('sandbox');
-      expect(permissoes.split(/\s+/)).toEqual(expect.arrayContaining(['allow-scripts', 'allow-same-origin']));
-      expect(permissoes).not.toMatch(/allow-popups|allow-top-navigation/);
-      fireEvent.click(within(dialog).getByRole('button', { name: 'Fechar vídeo' }));
-      expect(document.querySelector('dialog, iframe')).toBeNull();
+      expect(player.getAttribute('sandbox')).not.toMatch(/allow-popups|allow-top-navigation/);
     }
+    fireEvent.focus(frames[0]);
+    fireEvent.focus(frames[1]);
+    expect(frames[0].isConnected).toBe(false);
+    expect(frames[1].isConnected).toBe(true);
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   it('mantém a navegação circular pelo teclado mesmo com movimento reduzido', () => {
     document.documentElement.dataset.siteMotion = 'reduced';
     abrir();
-    const videos = screen.getAllByRole('button', { name: /^Assistir:/ });
+    const videos = screen.getAllByRole('button', { name: /^Selecionar:/ });
     const primeiro = videos[0];
     const ultimo = videos.at(-1);
     const atalhos = primeiro.getAttribute('aria-keyshortcuts').split(/\s+/);
@@ -136,7 +124,7 @@ describe('landing preta e dourada', () => {
       expect(document.documentElement.dataset.siteMotion).toBe('reduced');
       expect(container.querySelectorAll('[data-reveal]:not(.is-visible)')).toHaveLength(0);
       expect(screen.queryByRole('button', { name: /^(Pausar|Reproduzir) carrossel$/i })).toBeNull();
-      expect(screen.getAllByRole('button', { name: /^Assistir:/ }).length).toBeGreaterThan(1);
+      expect(screen.getAllByRole('button', { name: /^Selecionar:/ }).length).toBeGreaterThan(1);
       expect(rAF).not.toHaveBeenCalled();
     } finally {
       rAF.mockRestore();

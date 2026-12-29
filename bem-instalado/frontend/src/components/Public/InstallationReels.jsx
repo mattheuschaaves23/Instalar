@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useReelTrack } from './useReelTrack';
 import './InstallationReels.css';
 
@@ -31,93 +31,150 @@ function useReducedMotion() {
   return reduced;
 }
 
-function ReelPlayer({ reel: [id, title], onClose }) {
-  const dialog = useRef(null);
+function Reel({ reel: [id, title], index, center, navigate, onActivate, revision, active }) {
+  const screen = useRef(null);
+  const [mounted, setMounted] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+  const slot = index >= reels.length / 2 ? index - reels.length : index;
 
   useEffect(() => {
-    const player = dialog.current;
-    player.showModal();
-    return () => player.close();
+    if (!window.IntersectionObserver) {
+      setMounted(true);
+      return;
+    }
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      setMounted(true);
+      observer.disconnect();
+    });
+    observer.observe(screen.current);
+    return () => observer.disconnect();
   }, []);
 
+  useEffect(() => {
+    setLoaded(false);
+  }, [revision]);
+
   return (
-    <dialog
-      className="lp6-reel-player"
-      ref={dialog}
-      aria-labelledby="lp6-video-title"
-      onClose={(event) => { if (!event.currentTarget.open) onClose(); }}
-      onClick={(event) => { if (event.target === event.currentTarget) dialog.current.close(); }}
-    >
-      <div className="lp6-video-header">
-        <h3 id="lp6-video-title">{title}</h3>
-        <button type="button" aria-label="Fechar vídeo" onClick={() => dialog.current.close()}>×</button>
+    <div className="lp6-reel" style={{ '--slot': slot }}>
+      <div className="lp6-reel-screen" data-active={active || undefined} ref={screen}>
+        <span className="lp6-reel-caption">{title}</span>
+        <img
+          alt=""
+          loading="lazy"
+          decoding="async"
+          fetchPriority="low"
+          draggable="false"
+          src={`/landing/reels/${id}.webp`}
+          onError={(event) => { event.currentTarget.hidden = true; }}
+        />
+        {mounted && (
+          <iframe
+            key={revision}
+            data-index={index}
+            title={title}
+            className={loaded ? 'is-loaded' : ''}
+            src={`https://www.instagram.com/reel/${id}/embed/`}
+            sandbox="allow-scripts allow-same-origin allow-presentation"
+            referrerPolicy="strict-origin-when-cross-origin"
+            tabIndex={index === center ? 0 : -1}
+            onLoad={() => setLoaded(true)}
+            onFocus={() => onActivate(index)}
+          />
+        )}
+        <button
+          className="lp6-reel-handle"
+          type="button"
+          aria-label={`Selecionar: ${title} (${index + 1} de ${reels.length})`}
+          aria-keyshortcuts="ArrowLeft ArrowRight"
+          tabIndex={index === center ? 0 : -1}
+          onKeyDown={(event) => navigate(event, index)}
+          onClick={() => screen.current.querySelector('iframe')?.focus()}
+        />
       </div>
-      <iframe
-        title={title}
-        src={`https://www.instagram.com/reel/${id}/embed/`}
-        sandbox="allow-scripts allow-same-origin allow-presentation"
-        allow="fullscreen; picture-in-picture"
-        referrerPolicy="strict-origin-when-cross-origin"
-        allowFullScreen
-      />
-    </dialog>
+    </div>
   );
 }
 
 export default function InstallationReels() {
-  const [video, setVideo] = useState(null);
+  const [active, setActive] = useState(null);
+  const [revisions, setRevisions] = useState({});
   const [paused, setPaused] = useState(false);
   const reduced = useReducedMotion();
-  const { center, navigate, trackProps } = useReelTrack(reels.length, {
-    reduced, paused: paused || !!video, setPaused,
+  const stopped = paused || active !== null;
+  const { visible, center, navigate, trackProps } = useReelTrack(reels.length, {
+    reduced, paused: stopped, setPaused,
   });
+
+  // The embedded player is cross-origin. Unmount the previous player to stop its audio.
+  const activate = useCallback((index) => {
+    if (active === index) return;
+    if (active !== null) {
+      setRevisions((current) => ({ ...current, [active]: (current[active] || 0) + 1 }));
+    }
+    setActive(index);
+  }, [active]);
+
+  useEffect(() => {
+    if (!visible) activate(null);
+  }, [visible, activate]);
+
+  useEffect(() => {
+    // Moving directly between two frames doesn't fire a second window blur.
+    const checkFocus = () => {
+      const frame = document.activeElement;
+      if (frame?.matches('.lp6-reel-screen iframe')) activate(Number(frame.dataset.index));
+    };
+    window.addEventListener('blur', checkFocus);
+    const timer = active === null ? null : window.setInterval(checkFocus, 150);
+    return () => {
+      window.removeEventListener('blur', checkFocus);
+      if (timer !== null) window.clearInterval(timer);
+    };
+  }, [active, activate]);
 
   return (
     <section className="lp6-reels" id="instalacoes" aria-labelledby="lp6-reels-title" aria-roledescription="carrossel">
       <h2 id="lp6-reels-title">Instalações <em>de perto.</em></h2>
-      <div className="lp6-reels-track" {...trackProps}>
-        {reels.map(([id, title], index) => {
-          const slot = index >= reels.length / 2 ? index - reels.length : index;
-          return (
-            <button
-              type="button"
-              key={id}
-              className="lp6-reel"
-              style={{ '--slot': slot }}
-              aria-label={`Assistir: ${title} (${index + 1} de ${reels.length})`}
-              aria-haspopup="dialog"
-              aria-keyshortcuts="ArrowLeft ArrowRight"
-              tabIndex={index === center ? 0 : -1}
-              onClick={() => setVideo(reels[index])}
-              onKeyDown={(event) => navigate(event, index)}
-            >
-              <span className="lp6-reel-screen">
-                <span className="lp6-reel-caption">{title}</span>
-                <img
-                  alt=""
-                  loading="lazy"
-                  decoding="async"
-                  fetchPriority="low"
-                  draggable="false"
-                  src={`/landing/reels/${id}.webp`}
-                  onError={(event) => { event.currentTarget.hidden = true; }}
-                />
-                <span className="lp6-reel-play" aria-hidden="true">
-                  <svg viewBox="0 0 20 20" fill="currentColor"><path d="M6 3L17 10 6 17Z" /></svg>
-                </span>
-              </span>
-            </button>
-          );
-        })}
+      <div
+        className="lp6-reels-track"
+        {...trackProps}
+        onKeyDown={(event) => {
+          if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') activate(null);
+        }}
+        onPointerMove={(event) => {
+          trackProps.onPointerMove(event);
+          if (event.currentTarget.dataset.dragging) activate(null);
+        }}
+      >
+        {reels.map((reel, index) => (
+          <Reel
+            key={reel[0]}
+            reel={reel}
+            index={index}
+            center={center}
+            navigate={navigate}
+            onActivate={activate}
+            revision={revisions[index] || 0}
+            active={active === index}
+          />
+        ))}
       </div>
       {!reduced && (
-        <button className="lp6-reels-toggle" type="button" aria-label={paused ? 'Reproduzir carrossel' : 'Pausar carrossel'} onClick={() => setPaused(!paused)}>
+        <button
+          className="lp6-reels-toggle"
+          type="button"
+          aria-label={stopped ? 'Reproduzir carrossel' : 'Pausar carrossel'}
+          onClick={() => {
+            activate(null);
+            setPaused(!stopped);
+          }}
+        >
           <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d={paused ? 'M7 4l12 8-12 8Z' : 'M8 5v14m8-14v14'} />
+            <path d={stopped ? 'M7 4l12 8-12 8Z' : 'M8 5v14m8-14v14'} />
           </svg>
         </button>
       )}
-      {video && <ReelPlayer reel={video} onClose={() => setVideo(null)} />}
     </section>
   );
 }
