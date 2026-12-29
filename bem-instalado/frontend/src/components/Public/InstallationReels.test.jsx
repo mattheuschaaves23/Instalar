@@ -10,7 +10,6 @@ afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
-  window.localStorage.removeItem('instalar-reels-glide');
   delete document.documentElement.dataset.siteMotion;
 });
 
@@ -153,45 +152,29 @@ describe('arraste das instalações', () => {
     expect(document.querySelector('dialog')?.open).toBe(true);
   });
 
-  it('lembra o deslize manual neste navegador sem reativar o movimento automático do carrossel', () => {
+  it('desliza sem botão nem configuração prévia mesmo com os efeitos do sistema desligados', () => {
     document.documentElement.dataset.siteMotion = 'smooth';
     vi.stubGlobal('matchMedia', () => ({ matches: true }));
-    const flick = ({ pointer }) => {
-      pointer('pointerdown', 320, 0);
-      pointer('pointermove', 136, 40);
-      pointer('pointerup', 136, 45);
-    };
-    const initial = carousel();
-    flick(initial);
-    expect(initial.queue.size).toBe(0);
-    fireEvent.click(screen.getByRole('button', { name: 'Ativar deslize suave' }));
-    flick(initial);
-    expect(initial.queue.size).toBe(1);
-    cleanup();
-
     const interval = vi.spyOn(window, 'setInterval');
-    const restored = carousel();
+    const { pointer, frame, slot, queue, first } = carousel();
+    expect(screen.queryByRole('button', { name: /deslize suave|carrossel/i })).toBeNull();
     expect(interval).not.toHaveBeenCalled();
-    expect(screen.queryByRole('button', { name: /carrossel/ })).toBeNull();
-    fireEvent.keyDown(restored.first, { key: 'ArrowRight' });
-    expect(restored.slot(1)).toBe(0);
-    expect(restored.queue.size).toBe(0);
-    flick(restored);
-    restored.frame(120);
-    expect(restored.slot(2)).toBeLessThan(0);
-    fireEvent.click(screen.getByRole('button', { name: 'Desativar deslize suave' }));
-    expect(restored.queue.size).toBe(0);
-    cleanup();
-
-    const disabled = carousel();
-    flick(disabled);
-    expect(disabled.queue.size).toBe(0);
+    fireEvent.keyDown(first, { key: 'ArrowRight' });
+    expect(slot(1)).toBe(0);
+    expect(queue.size).toBe(0);
+    pointer('pointerdown', 320, 0);
+    pointer('pointermove', 136, 40);
+    pointer('pointerup', 136, 45);
+    frame(120);
+    expect(slot(2)).toBeLessThan(0);
+    frame(2200);
+    expect(queue.size).toBe(0);
     expect(document.documentElement.dataset.siteMotion).toBe('smooth');
   });
 
-  it('mantém a rolagem vertical livre e aceita gestos para trás sem animar no modo reduzido', () => {
+  it('mantém a rolagem vertical livre e desacelera o arraste para trás no modo reduzido', () => {
     document.documentElement.dataset.siteMotion = 'reduced';
-    const { pointer, slot, queue, buttons } = carousel('touch');
+    const { pointer, frame, slot, queue, buttons } = carousel('touch');
     pointer('pointerdown', 120, 0);
     pointer('pointermove', 128, 40, 110);
     pointer('pointercancel', 128, 60, 120);
@@ -200,6 +183,9 @@ describe('arraste das instalações', () => {
     pointer('pointermove', 294, 145);
     pointer('pointerup', 294, 152);
     expect(slot(buttons.length - 1)).toBe(0);
+    frame(100);
+    expect(slot(buttons.length - 1)).toBeGreaterThan(0);
+    frame(2200);
     expect(queue.size).toBe(0);
   });
 });
