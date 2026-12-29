@@ -118,6 +118,9 @@ test('sinaliza vencimento ou débito anterior à data e confirma só recebimento
   for (const early of [
     { ...success, dueDate: '2026-12-07' },
     { ...success, clientPaymentDate: '2026-12-07' },
+    { ...success, paymentDate: '2026-12-07' },
+    { ...success, confirmedDate: '2026-12-07' },
+    { ...success, originalDueDate: '2026-12-07' },
   ]) {
     const result = await inspect(asaas({ payments: [success, early] }));
     assert.equal(result.schedule, 'cobranca_antecipada_ou_vencimento_antecipado');
@@ -140,4 +143,33 @@ test('consulta o checkout já concluído usando só o ID do link e não faz POST
   assert.equal(result.firstDebitObserved, false);
   assert.equal(result.payments[0].status, 'PENDING');
   assert.equal(JSON.stringify(result).includes('não deve sair'), false);
+});
+
+test('consulta por sessão mesmo quando o filtro de pagamentos e a referência não retornam o contrato', async () => {
+  const checked = (options = {}) => inspect(async (url, request) => {
+    assert.equal(request.method, 'GET');
+    if (url.pathname === '/v3/payments') {
+      return response({ data: [{ id: 'pay_avulso', checkoutSession: checkoutId,
+        value: 49.9, dueDate: firstChargeOn, confirmedDate: firstChargeOn, status: 'CONFIRMED' }] });
+    }
+    if (url.pathname === '/v3/subscriptions') {
+      if (url.searchParams.has('externalReference')) return response({ data: [], hasMore: false });
+      if (url.searchParams.get('offset') === '0') {
+        return response({ data: [{ id: 'sub_outro', checkoutSession: 'outra' }], hasMore: true });
+      }
+      const data = [{ id: subscriptionId, checkoutSession: checkoutId }];
+      if (options.duplicate) data.push({ id: 'sub_duplicada', checkoutSession: checkoutId });
+      return response({ data, hasMore: false });
+    }
+    return asaas({
+      subFields: { checkoutSession: options.wrong ? 'outra' : checkoutId },
+      payments: [{ status: 'OVERDUE', value: 49.9, dueDate: firstChargeOn }],
+    })(url);
+  });
+  const result = await checked();
+  assert.equal(result.subscription.cycle, 'MONTHLY');
+  assert.deepEqual(result.payments.map(p => p.status), ['OVERDUE']);
+  assert.equal(result.firstDebitObserved, false);
+  await assert.rejects(checked({ duplicate: true }), /mais de uma assinatura/);
+  await assert.rejects(checked({ wrong: true }), /formato esperado/);
 });

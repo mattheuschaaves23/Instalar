@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import api from '../../services/api';
 import { formatCurrency } from '../../utils/formatters';
 import Icone from '../Layout/Icone';
@@ -20,6 +20,7 @@ const TRIAL_STATUS = {
   abandoned: 'Checkout encerrado sem adesão. Fale com o suporte para uma nova tentativa.',
   review: 'Os dados da assinatura precisam ser conferidos. Fale com o suporte.',
 };
+const RETURN_RETRY_MS = [4000, 10000];
 
 function trustedCheckoutUrl(raw, isProduction) {
   let url;
@@ -31,18 +32,53 @@ function trustedCheckoutUrl(raw, isProduction) {
   return `${origin}/checkoutSession/show?id=${id}`;
 }
 
+function displayDate(value) {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+  const date = new Date(value);
+  return Number.isFinite(date.getTime()) && date.toISOString().startsWith(value)
+    ? value.split('-').reverse().join('/') : null;
+}
+
 function validatedCheckout(data, isProduction) {
   const url = trustedCheckoutUrl(data?.url, isProduction);
-  const date = data?.first_charge_on;
-  if (!url ||
-      !/^\d{4}-\d{2}-\d{2}$/.test(date || '') || !Number.isFinite(data?.amount)) {
+  const firstCharge = displayDate(data?.first_charge_on);
+  if (!url || !firstCharge || !Number.isFinite(data?.amount)) {
     throw new Error('Checkout do Asaas inválido.');
   }
-  return { url, firstCharge: date.split('-').reverse().join('/'), amount: data.amount };
+  return { url, firstCharge, amount: data.amount };
+}
+
+function openCheckout(url) {
+  window.location.assign(url);
+}
+
+function isProviderUnavailable(error) {
+  return [502, 503, 504].includes(error.response?.status) || Boolean(error.request && !error.response);
+}
+
+function PlanChoice({ plan, selected, onChange, offer }) {
+  const annual = plan === 'yearly';
+  const option = offer.options[plan];
+  return (
+    <label className={`tl-cartao pl-plano${selected ? ' pl-plano--pro' : ''}`}>
+      <span className="pl-plano-topo">
+        <input type="radio" name="trial-plan" value={plan} checked={selected} onChange={() => onChange(plan)} />
+        <span className="pl-plano-nome">{annual ? 'Pro anual' : 'Pro mensal'}</span>
+        {annual && <span className="pl-etiqueta pl-etiqueta--destaque">{offer.annual_discount_percent}% de desconto</span>}
+      </span>
+      <span className="pl-preco">
+        <strong>{formatCurrency(option.amount)}</strong> <span>{annual ? 'por ano' : 'por mês'}</span>
+      </span>
+      <span className="pl-descricao">{annual
+        ? `Uma cobrança anual. Economize ${formatCurrency(option.savings)} em relação a 12 mensalidades.`
+        : 'Uma cobrança por mês, depois do teste.'}</span>
+    </label>
+  );
 }
 
 export default function SubscriptionOfferPreview({
-  offer, isPro, features, canCancel, isCanceling, onCancel, onRefresh,
+  offer, isPro, features, canCancel, isCanceling, onCancel, onRefresh, checkoutReturnKey,
+  navigateToCheckout = openCheckout,
 }) {
   const { monthly, yearly } = offer.options;
   const [plan, setPlan] = useState('monthly');
@@ -53,37 +89,100 @@ export default function SubscriptionOfferPreview({
   const [destination, setDestination] = useState('');
   const [checkingDestination, setCheckingDestination] = useState(false);
   const [checkingTrial, setCheckingTrial] = useState(false);
+  const [returnRetry, setReturnRetry] = useState(null);
+  const [mustRecheck, setMustRecheck] = useState(false);
+  const checkedReturn = useRef(null);
+  const redirected = useRef(null);
   const managedTrial = offer.managed_trial;
+  const selfService = offer.self_service === true;
   const isProduction = offer.checkout_environment === 'production';
+  const requireTerms = selfService || isProduction;
   const amount = plan === 'yearly' ? yearly.amount : monthly.amount;
-  const consentKey = JSON.stringify([plan, amount, isProduction, offer.consent_version, offer.first_charge_on]);
-  const firstCharge = /^\d{4}-\d{2}-\d{2}$/.test(offer.first_charge_on || '')
-    ? offer.first_charge_on.split('-').reverse().join('/') : null;
-  const accepted = acceptedOffer === consentKey && (!isProduction || Boolean(firstCharge));
-  const checkoutUrl = managedTrial?.state === 'pending'
+  const consentKey = JSON.stringify([plan, amount, selfService, offer.checkout_environment, offer.consent_version, offer.first_charge_on, offer.trial_days]);
+  const firstCharge = displayDate(offer.first_charge_on);
+  const dueDate = displayDate(managedTrial?.first_due_on);
+  const validTerms = !requireTerms || Boolean(firstCharge && offer.consent_version && Number.isFinite(amount) && amount > 0
+    && (isProduction || offer.checkout_environment === 'sandbox'));
+  const accepted = acceptedOffer === consentKey && validTerms;
+  const canStart = !isPro && offer.checkout_available && !offer.previous_billing &&
+    (!managedTrial || ['eligible', 'abandoned'].includes(managedTrial.state));
+  const checkoutUrl = managedTrial?.state === 'pending' && (!selfService || isProduction || offer.checkout_environment === 'sandbox')
     ? trustedCheckoutUrl(managedTrial.checkout_url, isProduction)
     : null;
+
+  // Só navegue se a oferta aceita continuar na tela quando a resposta chegar.
+  useEffect(() => {
+    if (!selfService || !checkout) return;
+    if (!canStart || !accepted || checkout.consentKey !== consentKey) {
+      setCheckout(null);
+      setAcceptedOffer(null);
+      return;
+    }
+    if (redirected.current === checkout.url) return;
+    redirected.current = checkout.url;
+    navigateToCheckout(checkout.url);
+  }, [selfService, canStart, accepted, checkout, consentKey, navigateToCheckout]);
+
+  useEffect(() => {
+    if (!selfService || (!checkout && !checkoutUrl)) return undefined;
+    function resume(event) {
+      if (!event.persisted) return;
+      setCheckout(null);
+      setAcceptedOffer(null);
+      void onRefresh();
+    }
+    window.addEventListener('pageshow', resume);
+    return () => window.removeEventListener('pageshow', resume);
+  }, [selfService, checkout, checkoutUrl, onRefresh]);
 
   function choosePlan(next) {
     setPlan(next);
     setAcceptedOffer(null);
   }
 
+  // Uma falha de comunicação não diz se o Asaas já recebeu o pedido. Só releia
+  // o estado do servidor; nunca repita automaticamente a criação do checkout.
+  async function recoverCheckout() {
+    setMustRecheck(true);
+    setCheckoutBusy(true);
+    setError('');
+    try {
+      const current = await onRefresh?.();
+      if (!current?.offer_preview) return;
+      setMustRecheck(false);
+      if (current.offer_preview.checkout_available) {
+        setError('Não foi possível abrir o Asaas. Confira as condições antes de tentar novamente.');
+      }
+    } catch {
+      // A ação disponível continua sendo apenas conferir a tentativa.
+    } finally {
+      setCheckoutBusy(false);
+    }
+  }
+
   async function prepareCheckout(event) {
     event.preventDefault();
-    if (!offer.checkout_available || !accepted || checkoutBusy || checkout) return;
+    if (!canStart || !accepted || checkoutBusy || checkout || mustRecheck) return;
     setError('');
     setCheckoutBusy(true);
     try {
-      const terms = isProduction ? { consent_version: offer.consent_version, amount_cents: Math.round(amount * 100), first_charge_on: offer.first_charge_on } : {};
+      const terms = requireTerms ? { consent_version: offer.consent_version, amount_cents: Math.round(amount * 100), first_charge_on: offer.first_charge_on } : {};
       const { data } = await api.post('/subscriptions/trial-checkout', { plan, accepted, ...terms });
-      if (isProduction && (data?.first_charge_on !== offer.first_charge_on || data?.amount !== amount)) {
+      if (requireTerms && (data?.first_charge_on !== offer.first_charge_on || data?.amount !== amount)) {
         setAcceptedOffer(null);
         setError('A data ou o preço mudou. Atualize a página e confira a assinatura antes de continuar.');
         return;
       }
-      setCheckout(validatedCheckout(data, isProduction));
+      setCheckout({ ...validatedCheckout(data, isProduction), consentKey });
     } catch (requestError) {
+      if (selfService) {
+        setAcceptedOffer(null);
+        if (isProviderUnavailable(requestError)) {
+          await recoverCheckout();
+          return;
+        }
+        if (requestError.response?.status === 409) await onRefresh?.();
+      }
       setError(requestError.response?.data?.error || 'Não foi possível preparar o checkout no Asaas.');
     } finally {
       setCheckoutBusy(false);
@@ -103,42 +202,135 @@ export default function SubscriptionOfferPreview({
     }
   }
 
-  async function refreshTrial() {
+  const refreshTrial = useCallback(async () => {
     setError('');
     setCheckingTrial(true);
     try {
       await api.post('/subscriptions/managed-trial/refresh');
       await onRefresh();
     } catch (requestError) {
+      if (selfService && isProviderUnavailable(requestError)) {
+        const current = await onRefresh();
+        if (current && current.offer_preview?.managed_trial?.state !== 'pending') return;
+        setError('Ainda não foi possível confirmar no Asaas. Confira o status em instantes.');
+        return;
+      }
       setError(requestError.response?.data?.error || 'Não foi possível conferir o status no Asaas.');
     } finally {
       setCheckingTrial(false);
     }
-  }
+  }, [onRefresh, selfService]);
 
-  const statusSection = managedTrial && (managedTrial.state !== 'eligible' || checkout) ? (
-    <section className="tl-cartao pl-adesao" aria-label="Status da assinatura de teste">
-      <h2 className="tl-bloco-titulo">Status da assinatura de teste</h2>
+  useEffect(() => {
+    if (!checkoutReturnKey || checkedReturn.current === checkoutReturnKey || managedTrial?.state !== 'pending') return;
+    checkedReturn.current = checkoutReturnKey;
+    if (selfService) setReturnRetry(0);
+    if (!checkingTrial) void refreshTrial();
+  }, [checkoutReturnKey, managedTrial?.state, checkingTrial, refreshTrial, selfService]);
+
+  // A URL de retorno já foi limpa. Espere a consulta em curso e pare após
+  // duas novas conferências, ao sair da tela ou se a situação mudar.
+  useEffect(() => {
+    if (returnRetry === null) return undefined;
+    if (!selfService || isCanceling || managedTrial?.state !== 'pending') {
+      setReturnRetry(null);
+      return undefined;
+    }
+    if (checkingTrial) return undefined;
+    const timer = window.setTimeout(() => {
+      setReturnRetry(returnRetry + 1 < RETURN_RETRY_MS.length ? returnRetry + 1 : null);
+      void refreshTrial();
+    }, RETURN_RETRY_MS[returnRetry]);
+    return () => window.clearTimeout(timer);
+  }, [returnRetry, selfService, isCanceling, managedTrial?.state, checkingTrial, refreshTrial]);
+
+  const statusTitle = selfService ? 'Status da assinatura' : 'Status da assinatura de teste';
+  const statusSection = managedTrial && managedTrial.state !== 'eligible' && !(selfService && canStart) ? (
+    <section className="tl-cartao pl-adesao" aria-label={statusTitle}>
+      <h2 className="tl-bloco-titulo">{statusTitle}</h2>
+      {selfService && !isProduction && <strong>Simulação · sem cobrança real</strong>}
       <p role="status">{isProduction && managedTrial.state === 'paid'
         ? 'Cobrança confirmada pelo Asaas.'
+        : selfService && managedTrial.state === 'review'
+        ? 'Sua assinatura está em análise. O acesso Pro ainda não foi liberado. Fale com o suporte.'
         : TRIAL_STATUS[managedTrial.state] || TRIAL_STATUS.pending}</p>
-      {managedTrial.first_due_on ? <p>Primeiro vencimento: {managedTrial.first_due_on.split('-').reverse().join('/')}.</p> : null}
-      {checkoutUrl ? <a href={checkoutUrl} className="tl-botao tl-botao--primario">Continuar no Asaas</a> : null}
-      <button type="button" className="tl-botao" disabled={checkingTrial} onClick={refreshTrial}>
-        {checkingTrial ? 'Conferindo...' : 'Conferir status no Asaas'}
+      {selfService && managedTrial.state === 'cancelled' ? (
+        <p>Se não reconhece o cancelamento, <a href="/support">fale com o suporte</a>.</p>
+      ) : dueDate ? <p>Primeiro vencimento: {dueDate}.</p> : null}
+      {checkoutUrl && !checkingTrial && returnRetry === null ? <a href={checkoutUrl} rel="noreferrer" className="tl-botao tl-botao--primario">Continuar no Asaas</a> : null}
+      <button type="button" className="tl-botao" disabled={checkingTrial || isCanceling || returnRetry !== null} onClick={refreshTrial}>
+        {checkingTrial || returnRetry !== null ? 'Conferindo...' : 'Conferir status no Asaas'}
       </button>
       {canCancel && !isPro ? (
-        <button type="button" className="tl-botao" disabled={isCanceling} onClick={onCancel}>
+        <button type="button" className="tl-botao" disabled={isCanceling || checkingTrial} onClick={onCancel}>
           {isCanceling ? 'Cancelando...' : 'Cancelar assinatura'}
         </button>
       ) : null}
-      {error && !offer.checkout_available ? <p role="alert">{error}</p> : null}
+      {error && !canStart ? <p role="alert">{error}</p> : null}
     </section>
   ) : null;
 
   return (
     <>
-      {isPro ? null : <>
+      {selfService && canStart && mustRecheck && (
+        <section className="tl-cartao pl-adesao">
+          <p role="status">{checkoutBusy ? 'Conferindo sua última tentativa...' : 'Ainda não foi possível conferir a tentativa anterior.'}</p>
+          <button type="button" className="tl-botao" disabled={checkoutBusy} onClick={recoverCheckout}>Conferir tentativa</button>
+        </section>
+      )}
+      {selfService && canStart && !mustRecheck && (
+        <form className="pl-adesao pl-assinar" onSubmit={prepareCheckout}>
+          {managedTrial?.state === 'abandoned' && <p role="status">A tentativa anterior foi encerrada. Você pode tentar novamente.</p>}
+          {!isProduction && <strong className="tl-status" data-tom="atencao">Simulação · sem cobrança real</strong>}
+          <fieldset disabled={checkoutBusy || Boolean(checkout)}>
+            <legend>Escolha seu plano</legend>
+            <div className="pl-planos">
+              {['monthly', 'yearly'].map((key) => (
+                <PlanChoice key={key} plan={key} offer={offer} selected={plan === key} onChange={choosePlan} />
+              ))}
+            </div>
+          </fieldset>
+          <div className="tl-cartao pl-adesao pl-condicoes">
+            <h2 className="tl-bloco-titulo">{offer.trial_days} dias grátis</h2>
+            <p className="pl-descricao">{isProduction
+              ? 'No Asaas, use o mesmo e-mail do InstalarPro, seu próprio CPF e um cartão de crédito. O teste começa após a confirmação.'
+              : 'Use o e-mail da conta de teste do InstalarPro e somente CPF e cartão fictícios no Asaas.'}</p>
+            {validTerms ? (
+              <>
+                <p><strong>{isProduction ? 'Primeira cobrança' : 'Primeira cobrança simulada'}: {firstCharge}.</strong> {isProduction && 'Cancele antes dessa data em Assinatura para não ser cobrado.'}</p>
+                <label>
+                  <input type="checkbox" checked={accepted} disabled={checkoutBusy || Boolean(checkout)}
+                    onChange={(event) => setAcceptedOffer(event.target.checked ? consentKey : null)} />
+                  {isProduction
+                    ? `Autorizo a cobrança recorrente de ${formatCurrency(amount)} ${plan === 'yearly' ? 'por ano' : 'por mês'} após os ${offer.trial_days} dias grátis, se eu não cancelar antes.`
+                    : `Entendi que vou simular a assinatura de ${formatCurrency(amount)} ${plan === 'yearly' ? 'por ano' : 'por mês'} e não devo usar dados reais.`}
+                </label>
+                {checkout && checkout.consentKey === consentKey ? (
+                  <a className="tl-botao tl-botao--primario" href={checkout.url} rel="noreferrer">Continuar no Asaas</a>
+                ) : (
+                  <button className="tl-botao tl-botao--primario" disabled={!accepted || checkoutBusy || Boolean(checkout)} type="submit">
+                    {checkoutBusy ? 'Abrindo o Asaas...' : isProduction ? `Começar ${offer.trial_days} dias grátis` : 'Simular assinatura no Asaas'}
+                  </button>
+                )}
+              </>
+            ) : <p role="alert">Não foi possível conferir as condições. Atualize a página.</p>}
+            {error ? <p role="alert">{error}</p> : null}
+            <p className="tl-apoio">
+              BEM INSTALADO HOME DECOR LTDA · CNPJ 55.445.091/0001-60 ·{' '}
+              <a href="/termos" target="_blank" rel="noopener noreferrer">Termos de Uso</a>
+              {' · '}<a href="/privacidade" target="_blank" rel="noopener noreferrer">Privacidade e contato</a>
+            </p>
+          </div>
+        </form>
+      )}
+      {selfService && !isPro && !canStart && !statusSection && (
+        <section className="tl-cartao pl-oferta">
+          <p>{offer.previous_billing
+            ? 'Já existe uma assinatura ou cobrança anterior. Confira a situação com o suporte antes de contratar novamente.'
+            : 'A contratação ainda não está disponível para sua conta.'}</p>
+        </section>
+      )}
+      {isPro || selfService ? null : <>
       <section className="tl-cartao pl-oferta">
         <div>
           <h2 className="tl-bloco-titulo">{offer.trial_days} dias grátis</h2>
@@ -148,7 +340,9 @@ export default function SubscriptionOfferPreview({
           </p>
         </div>
         <p className="tl-apoio">
-          {isProduction
+          {offer.previous_billing
+            ? 'Já existe uma assinatura ou cobrança anterior. Confira a situação com o suporte antes de contratar novamente.'
+            : isProduction
             ? <><strong>Piloto de produção.</strong> {offer.checkout_available ? 'Use um cartão real. A assinatura poderá ser cobrada após o teste.' : 'Novas adesões estão pausadas para sua conta.'}</>
             : offer.checkout_available || managedTrial
             ? <><strong>Modo de teste.</strong> Use somente o cartão fictício do Asaas. Não é feita cobrança real.</>
@@ -176,7 +370,7 @@ export default function SubscriptionOfferPreview({
         </article>
       </section>
 
-      {offer.checkout_available ? (
+      {canStart ? (
         <form className="tl-cartao pl-adesao" onSubmit={prepareCheckout}>
           <fieldset disabled={checkoutBusy || Boolean(checkout)}>
             <legend>{isProduction ? 'Escolha o plano do piloto' : 'Escolha um plano para testar'}</legend>
@@ -224,10 +418,10 @@ export default function SubscriptionOfferPreview({
         <ul className="pl-itens">
           {features.map((feature) => <li key={feature}><Icone nome="certo" tamanho={18} /><span>{feature}</span></li>)}
         </ul>
-        <p className="tl-apoio">
+        {!selfService && <p className="tl-apoio">
           Quem já está no Grátis também pode iniciar os {offer.trial_days} dias quando a oferta estiver disponível.
           Sem aceitar as condições e cadastrar um cartão, não haverá cobrança.
-        </p>
+        </p>}
       </section>}
 
       {offer.destination_check_available ? (

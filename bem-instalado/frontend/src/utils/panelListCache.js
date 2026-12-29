@@ -119,10 +119,11 @@ export async function loadPanelResource(path, scope, request, {
     const data = normalize(response);
     // Compatible with an older backend, but never keep an unbound response in memory.
     if (owner !== undefined) {
-      currentEntry.data = data;
+      // O resumo permitido para a próxima visita também vale para a cópia em memória.
+      currentEntry.data = remember ? remember(data) : data;
       currentEntry.time = Date.now();
       if (remember) safeLocalStorage.setItem(LAST_KNOWN_KEY, JSON.stringify({
-        path, time: currentEntry.time, owner: ownerOf(scope), data: remember(data),
+        path, time: currentEntry.time, owner: ownerOf(scope), data: currentEntry.data,
       }));
     }
     return data;

@@ -120,15 +120,21 @@ function projectTrialAccess(intent, subscription, payments, today) {
   const validAgreement = confirmed || nextDue === firstDue ||
     (nextDue > firstDue && scheduledFirst) ||
     (today >= firstDue && relevant.some((payment) => dueOn(payment) === firstDue));
-  if (!validAgreement) return result('review');
+  // An early cancellation can remove the pending installment before the first
+  // sync. The bound, deleted contract confirms cancellation, not paid access.
+  if (!validAgreement) return result(cancelled ? 'cancelled' : 'review');
 
   let paidUntil = null;
   for (const payment of relevant) {
     if (!['CONFIRMED', 'RECEIVED'].includes(payment.status)) continue;
     const due = dueOn(payment);
     // creditDate is a transfer/availability date, not proof of the debit.
-    const debit = billingDate(payment.confirmedDate || payment.paymentDate);
-    if (!due || !debit || due < firstDue || due > today || debit < firstDue || debit > today) continue;
+    // A later confirmation must not hide an early debit, even on a delayed webhook.
+    const dates = [payment.confirmedDate, payment.paymentDate, payment.clientPaymentDate]
+      .filter((value) => value != null).map(billingDate);
+    if (!due || due < firstDue || due > today || (!payment.confirmedDate && !payment.paymentDate) ||
+        dates.some((date) => !date || date < firstDue || date > today) ||
+        (payment.dueDate != null && !(billingDate(payment.dueDate) >= firstDue))) continue;
     const end = endOfPaidCycle(due, yearly);
     if (end > today && (!paidUntil || end > paidUntil)) paidUntil = end;
   }

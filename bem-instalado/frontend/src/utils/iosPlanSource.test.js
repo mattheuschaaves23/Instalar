@@ -48,7 +48,7 @@ const INVENTORY = {
   'components/Layout/Sidebar.jsx': ['fora', 2],
   'components/Public/EntryPortal.jsx': ['fora', 1],
   'components/Subscription/Subscription.jsx': ['fora', 35],
-  'components/Subscription/SubscriptionOfferPreview.jsx': ['fora', 21],
+  'components/Subscription/SubscriptionOfferPreview.jsx': ['fora', 32],
   'components/Layout/Layout.jsx': ['dado', 1],
   'components/Products/Products.jsx': ['dado', 1],
   'components/Notifications/notificationView.js': ['dado', 1],

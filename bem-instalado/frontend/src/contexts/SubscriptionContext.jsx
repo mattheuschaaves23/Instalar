@@ -6,6 +6,7 @@ import { loadPanelRead } from '../utils/panelReads';
 
 const PATH = '/subscriptions';
 const RETRY_DELAYS_MS = [2000, 5000, 15_000, 30_000];
+const MAX_TIMER_MS = 2_147_483_647;
 
 const FREE_ACCESS = {
   plan: 'free',
@@ -70,39 +71,57 @@ function rememberedPlan(data) {
   const { plan, access_mode, expires_at, pricing, payment_mode, plan_access, offer_preview: offer } = data || {};
   return {
     plan, access_mode, expires_at, pricing, payment_mode, plan_access,
-    offer_preview: offer ? { ...offer, checkout_available: false, destination_check_available: false,
-      managed_trial: offer.managed_trial ? { ...offer.managed_trial, checkout_url: null } : offer.managed_trial } : offer,
+    offer_preview: offer ? {
+      self_service: offer.self_service, options: offer.options, trial_days: offer.trial_days,
+      annual_discount_percent: offer.annual_discount_percent, checkout_environment: offer.checkout_environment,
+      checkout_available: false, destination_check_available: false,
+      managed_trial: offer.managed_trial ? { state: offer.managed_trial.state, plan: offer.managed_trial.plan } : null,
+    } : offer,
   };
+}
+
+function proExpiration(plan) {
+  const mode = plan?.plan_access?.access_mode ?? plan?.access_mode;
+  if (!plan?.plan_access?.is_pro || !plan.expires_at || mode === 'admin' || mode === 'launch') return NaN;
+  return Date.parse(plan.expires_at);
 }
 
 function lastKnownPlan(scope) {
   const saved = readLastKnown(PATH, scope);
   if (!saved?.plan_access) return null;
-  return saved.plan_access.is_pro && saved.expires_at && Date.parse(saved.expires_at) <= Date.now() ? null : saved;
+  return proExpiration(saved) <= Date.now() ? null : saved;
 }
 
 export function SubscriptionProvider({ children }) {
   const { user } = useAuth();
   const isInstaller = user?.account_type === 'installer' || Boolean(user?.is_admin);
   // Conta com e-mail por confirmar nao tem escopo de cache, mas o estado tambem e por sessao e conta.
-  const session = isInstaller && user?.id ? `${getAuthSessionVersion()}:${user.id}` : null;
+  const sessionVersion = getAuthSessionVersion();
+  const session = isInstaller && user?.id ? `${sessionVersion}:${user.id}` : null;
   const scope = isInstaller ? panelListScope(user) : null;
   const lastKnown = useMemo(() => lastKnownPlan(scope), [scope]);
   const [state, setState] = useState(null);
   const requestId = useRef(0);
   const current = session && state?.session === session ? state : null;
-  const subscription = current?.data ?? (current?.denied ? null : lastKnown);
+  const knownPlan = current?.data ?? (current?.denied ? null : lastKnown);
+  const expiresAt = proExpiration(knownPlan);
+  // Se o relógio local estiver adiantado, respeite a resposta do servidor sem repetir a mesma consulta.
+  const checkAt = current?.verifiedAt >= expiresAt ? NaN : expiresAt;
+  const subscription = checkAt <= Date.now() ? null : knownPlan;
 
   const load = useCallback(async (force) => {
+    if (!session || sessionVersion !== getAuthSessionVersion()) return null;
     const id = ++requestId.current;
-    if (!session) return null;
     const update = (change) => setState((prior) => ({
       ...(prior?.session === session ? prior : { session, data: null, failures: 0 }), ...change,
     }));
     update({ pending: true });
     try {
-      const data = await loadPanelRead(PATH, scope, { force, remember: rememberedPlan });
-      if (requestId.current === id) update({ data, pending: false, denied: false, error: '', failures: 0 });
+      // A cópia guardada é só para exibição; nunca autoriza a adesão nem substitui a resposta completa.
+      const data = await loadPanelRead(PATH, scope, { force, freshMs: 0, remember: rememberedPlan });
+      if (requestId.current === id) {
+        update({ data, verifiedAt: force ? Date.now() : null, pending: false, denied: false, error: '', failures: 0 });
+      }
       return data;
     } catch (error) {
       if (requestId.current !== id) return null;
@@ -117,12 +136,41 @@ export function SubscriptionProvider({ children }) {
       }));
       return null;
     }
-  }, [scope, session]);
+  }, [scope, session, sessionVersion]);
 
   useEffect(() => {
     void load(false);
     return () => { requestId.current += 1; };
   }, [load]);
+
+  // Um prazo por período. Ao voltar de suspensão o relógio pode ter avançado sem disparar o timer.
+  useEffect(() => {
+    if (!session || !Number.isFinite(checkAt)) return undefined;
+    let timer;
+    let checked = false;
+    const check = () => {
+      if (checked) return;
+      const remaining = checkAt - Date.now();
+      if (remaining > 0) {
+        timer = window.setTimeout(check, Math.min(remaining, MAX_TIMER_MS));
+        return;
+      }
+      checked = true;
+      window.clearTimeout(timer);
+      void load(true);
+    };
+    const onResume = () => { if (!document.hidden && Date.now() >= checkAt) check(); };
+    check();
+    window.addEventListener('focus', onResume);
+    window.addEventListener('pageshow', onResume);
+    document.addEventListener('visibilitychange', onResume);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('focus', onResume);
+      window.removeEventListener('pageshow', onResume);
+      document.removeEventListener('visibilitychange', onResume);
+    };
+  }, [checkAt, load, session]);
 
   // Falha de rede se resolve sozinha: tenta de novo em vez de esperar a pessoa recarregar a pagina.
   const retryDelay = current?.error && !current.pending && !current.denied ? RETRY_DELAYS_MS[current.failures - 1] : undefined;

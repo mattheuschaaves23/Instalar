@@ -7,6 +7,7 @@ const PROVIDER = 'asaas_trial_v2';
 const SANDBOX_API = 'https://api-sandbox.asaas.com/v3';
 const PRODUCTION_API = 'https://api.asaas.com/v3';
 const PILOT_CONSENT = 'asaas-pilot-v2';
+const HOSTED_CONSENT = 'asaas-hosted-v1';
 const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const ID = /^[A-Za-z0-9_-]{1,120}$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -33,7 +34,8 @@ function getManagedTrialConfig(env) {
   if (returnUrl.protocol !== 'https:' || returnUrl.username || returnUrl.password ||
       returnUrl.href !== returnUrl.origin + '/' ||
       ['instalarpro.com.br', 'www.instalarpro.com.br', 'instalar-sigma.vercel.app', 'app.instalarpro.com.br'].includes(returnUrl.hostname)) return null;
-  return { environment: 'sandbox', apiKey, webhookToken, accountId, identityKey, returnOrigin: returnUrl.origin };
+  return { environment: 'sandbox', apiKey, webhookToken, accountId, identityKey, returnOrigin: returnUrl.origin,
+    selfService: env.ASAAS_MANAGED_TRIAL_SELF_SERVICE === 'true' };
 }
 
 // Expanding beyond the first pilot needs a separate, explicit approval.
@@ -67,6 +69,7 @@ function getBillingConfig(env) {
   return {
     environment: 'production', apiKey, walletId, accountId, webhookToken, identityKey,
     returnOrigin: 'https://instalarpro.com.br',
+    selfService: env.ASAAS_PILOT_SELF_SERVICE === 'true',
     installerIds,
     enrollment: installerIds.length > 0 && env.ASAAS_PILOT_ENROLLMENT_ENABLED === 'true' &&
       env.ASAAS_PILOT_SANDBOX_VERIFIED === 'true' && env.ASAAS_PILOT_WEBHOOK_VERIFIED === 'true',
@@ -76,6 +79,16 @@ function getBillingConfig(env) {
 function canStartManagedTrial(config, userId) {
   return Boolean(config && (config.environment !== 'production' ||
     (config.enrollment && config.installerIds.includes(Number(userId)))));
+}
+
+// In production the verified identity can be reserved before Asaas has a
+// customer. Never use an editable profile field as proof of CPF ownership.
+function canOfferHosted(config, userId, trial) {
+  if (!config?.selfService || !canStartManagedTrial(config, userId)) return false;
+  if (!trial) return config.environment === 'sandbox';
+  return trial.hosted === true && !trial.customer_id && !trial.subscription_id &&
+    ['eligible', 'abandoned'].includes(trial.state) &&
+    (config.environment === 'sandbox' || Boolean(trial.identity_digest && trial.verified_at));
 }
 
 async function assertProductionDestination(config, request) {
@@ -127,14 +140,24 @@ function validateCheckoutCustomer(config, customer, customerId, expectedDigest) 
 }
 
 async function approveVerifiedTrial(db, config, userId, customerId, verifiedCpf, request = providerClient(config)) {
-  if (!Number.isSafeInteger(userId) || userId < 1 || !providerId(customerId, 'cus_')) {
+  const hosted = customerId === null && config.selfService === true;
+  if (!Number.isSafeInteger(userId) || userId < 1 || (!hosted && !providerId(customerId, 'cus_'))) {
     throw new BillingError(400, 'Identificador de instalador ou cliente de teste inválido.');
   }
   if (config.environment === 'production') {
     if (!config.installerIds.includes(userId)) throw new BillingError(403, 'Apenas o instalador autorizado pode aderir ao piloto.');
+    if (hosted && config.enrollment) throw new BillingError(409, 'Pause as adesões antes de reservar uma identidade.');
     await assertProductionDestination(config, request);
   }
   const digest = identityDigest(config, verifiedCpf);
+  if (hosted) {
+    const { rowCount } = await db.query(`INSERT INTO asaas_managed_trials (account_id, user_id, identity_digest, hosted)
+      SELECT $1, id, $3, TRUE FROM users WHERE id = $2 AND account_type = 'installer'
+        AND email_verified_at IS NOT NULL AND deleted_at IS NULL AND NOT is_admin
+      ON CONFLICT DO NOTHING`, [config.accountId, userId, digest]);
+    if (!rowCount) throw new BillingError(409, 'Verifique a conta de instalador e a disponibilidade do teste.');
+    return;
+  }
   const customer = await request('GET', '/customers/' + customerId);
   validateCheckoutCustomer(config, customer, customerId, digest);
   const { rowCount } = await db.query(`INSERT INTO asaas_managed_trials (account_id, user_id, identity_digest, customer_id)
@@ -144,14 +167,16 @@ async function approveVerifiedTrial(db, config, userId, customerId, verifiedCpf,
 }
 
 function buildManagedCheckout(config, trial, now, monthlyPrice) {
-  if (!['monthly', 'yearly'].includes(trial.plan) || !/^cus_[A-Za-z0-9_-]{1,115}$/.test(trial.customer_id)) {
+  const hosted = trial.hosted === true && config.selfService === true && !trial.customer_id;
+  if (!['monthly', 'yearly'].includes(trial.plan) || (!hosted && !/^cus_[A-Za-z0-9_-]{1,115}$/.test(trial.customer_id))) {
     throw new BillingError(422, 'Dados do checkout de teste inválidos.');
   }
   const payload = makeCheckout(trial.plan === 'yearly' ? 'anual' : 'mensal', now, trial.reference, monthlyPrice);
   if (config.environment === 'production') {
     payload.items[0].name = trial.plan === 'yearly' ? 'InstalarPro Pro anual' : 'InstalarPro Pro mensal';
   }
-  payload.customer = trial.customer_id;
+  // Omitting both customer fields makes Asaas collect the payer's data.
+  if (!hosted) payload.customer = trial.customer_id;
   payload.callback = Object.fromEntries(['success', 'cancel', 'expired'].map((state) => [
     state + 'Url', new URL('/subscription?trial_checkout=' + state, config.returnOrigin).href,
   ]));
@@ -171,7 +196,11 @@ function providerClient(config, fetchImpl = fetch) {
         'user-agent': 'InstalarPro-Trial/1.0', access_token: config.apiKey },
       ...(body ? { body: JSON.stringify(body) } : {}),
     });
-    if (!response.ok) throw new BillingError(502, 'Não foi possível consultar o Asaas. Confira o status antes de repetir.');
+    if (!response.ok) {
+      const error = new BillingError(502, 'Não foi possível consultar o Asaas. Confira o status antes de repetir.');
+      error.providerStatus = response.status;
+      throw error;
+    }
     return response.json();
   };
 }
@@ -205,58 +234,104 @@ function summarizeTrial(trial, now = new Date(), config = null) {
     can_cancel: Boolean(trial.subscription_id || trial.checkout_id) && !['eligible', 'cancelled', 'abandoned'].includes(state) };
 }
 
+// The payment history only shows recent attempts. Age alone cannot establish
+// that a payment or an old recurring contract was cancelled by the provider.
+async function hasEarlierBilling(db, userId) {
+  const { rowCount } = await db.query(`
+    SELECT 1 WHERE
+      EXISTS (SELECT 1 FROM payments WHERE user_id = $1 AND status = 'pending')
+      OR EXISTS (SELECT 1 FROM subscriptions WHERE user_id = $1 AND (
+        provider_subscription_id IS NOT NULL OR
+        (plan IN ('pro','monthly') AND status = 'active' AND (expires_at IS NULL OR expires_at > NOW()))
+      ))
+      OR EXISTS (SELECT 1 FROM asaas_managed_trials WHERE user_id = $1
+        AND state NOT IN ('eligible', 'cancelled', 'abandoned'))`, [userId]);
+  return rowCount > 0;
+}
+
 async function startTrial(pool, config, userId, plan, accepted, monthlyPrice, request = providerClient(config)) {
   if (!['monthly', 'yearly'].includes(plan)) throw new BillingError(400, 'Escolha um plano válido.');
+  const hosted = config.selfService === true && accepted?.consent_version === HOSTED_CONSENT;
+  const version = hosted ? HOSTED_CONSENT : PILOT_CONSENT;
   if (config.environment === 'production') {
-    if (!config.enrollment) throw new BillingError(503, 'Novas adesões ao piloto estão pausadas.');
-    if (!canStartManagedTrial(config, userId)) throw new BillingError(403, 'Piloto restrito ao instalador autorizado.');
+    if (!config.enrollment) throw new BillingError(503, 'Novas assinaturas estão pausadas.');
+    if (!canStartManagedTrial(config, userId)) throw new BillingError(403, 'A assinatura ainda não está disponível para esta conta.');
+  }
+  if (config.environment === 'production' || hosted) {
     const prices = getOfferPrices(monthlyPrice);
     const expectedCents = plan === 'yearly' ? prices.yearlyCents : prices.monthlyCents;
-    if (accepted?.accepted !== true || accepted.consent_version !== PILOT_CONSENT ||
+    if (accepted?.accepted !== true || accepted.consent_version !== version ||
         accepted.amount_cents !== expectedCents || accepted.first_charge_on !== firstChargeDate()) {
       throw new BillingError(409, 'Atualize a página e confirme a data e o valor da cobrança recorrente.');
     }
     await assertProductionDestination(config, request);
-  } else if (accepted !== true) {
+  } else if (accepted !== true && accepted?.accepted !== true) {
     throw new BillingError(400, 'Escolha o plano e confirme o teste.');
   }
   // This GET cannot create a checkout. Keep it outside the transaction so a
   // slow provider does not occupy the production database connection.
   const candidate = await getTrial(pool, config, userId);
-  if (!candidate) throw new BillingError(403, 'A identidade ainda não foi aprovada para este teste.');
-  if (candidate.state !== 'eligible') throw new BillingError(409, 'Já existe uma tentativa para esta identidade. Confira o status ou fale com suporte.');
-  const customer = await request('GET', '/customers/' + candidate.customer_id);
-  validateCheckoutCustomer(config, customer, candidate.customer_id, candidate.identity_digest);
+  if (candidate && candidate.state !== 'eligible' && !(hosted && candidate.state === 'abandoned')) {
+    throw new BillingError(409, 'Já existe uma tentativa para esta identidade. Confira o status ou fale com suporte.');
+  }
+  if (hosted ? !canOfferHosted(config, userId, candidate) : (!candidate || candidate.hosted)) {
+    throw new BillingError(403, 'Sua identidade precisa ser confirmada antes de assinar.');
+  }
+  if (!hosted) {
+    const customer = await request('GET', '/customers/' + candidate.customer_id);
+    validateCheckoutCustomer(config, customer, candidate.customer_id, candidate.identity_digest);
+  }
   const reservation = await transaction(pool, async (db) => {
-    const allowed = await db.query("SELECT id FROM users WHERE id = $1 AND account_type = 'installer' AND deleted_at IS NULL AND NOT is_admin FOR UPDATE", [userId]);
-    if (!allowed.rowCount) throw new BillingError(403, 'Use uma conta de instalador de teste, sem acesso administrativo.');
-    const active = await db.query(`SELECT 1 FROM subscriptions WHERE user_id = $1 AND plan IN ('pro','monthly')
-      AND status = 'active' AND (expires_at IS NULL OR expires_at > NOW()) LIMIT 1`, [userId]);
-    if (active.rowCount) throw new BillingError(409, 'Este instalador já tem acesso Pro ativo.');
-    const trial = await getTrial(db, config, userId);
-    if (!trial) throw new BillingError(403, 'A identidade ainda não foi aprovada para este teste.');
-    if (trial.state !== 'eligible') throw new BillingError(409, 'Já existe uma tentativa para esta identidade. Confira o status ou fale com suporte.');
-    if (trial.customer_id !== candidate.customer_id || trial.identity_digest !== candidate.identity_digest) {
+    const allowed = await db.query(`SELECT id FROM users WHERE id = $1 AND account_type = 'installer'
+      AND deleted_at IS NULL AND NOT is_admin ${hosted ? 'AND email_verified_at IS NOT NULL' : ''} FOR UPDATE`, [userId]);
+    if (!allowed.rowCount) throw new BillingError(403, 'Use uma conta de instalador com e-mail confirmado e sem acesso administrativo.');
+    const { rows: [trial] } = await db.query(SELECT_TRIAL + ' WHERE account_id = $1 AND user_id = $2 FOR UPDATE', [config.accountId, userId]);
+    if ((hosted ? !canOfferHosted(config, userId, trial) : trial?.state !== 'eligible') ||
+        trial?.customer_id !== candidate?.customer_id || trial?.identity_digest !== candidate?.identity_digest ||
+        trial?.reference !== candidate?.reference) {
       throw new BillingError(409, 'O cadastro aprovado mudou. Confira os dados antes de continuar.');
     }
+    if (await hasEarlierBilling(db, userId)) {
+      throw new BillingError(409, 'Há uma assinatura ou cobrança anterior. Confira o status com o suporte antes de continuar.');
+    }
+    if (hosted && trial?.state === 'abandoned' && trial.checkout_id) {
+      await db.query(`INSERT INTO asaas_abandoned_trial_checkouts (account_id, checkout_id, reference)
+        VALUES ($1, $2, $3)`, [trial.account_id, trial.checkout_id, trial.reference]);
+    }
     const reference = 'instalapro-managed-' + randomUUID();
-    const payload = buildManagedCheckout(config, { ...trial, reference, plan }, new Date(), monthlyPrice);
-    if (config.environment === 'production' && accepted.first_charge_on !== payload.subscription.nextDueDate) {
+    const payload = buildManagedCheckout(config, { ...trial, hosted, reference, plan }, new Date(), monthlyPrice);
+    if ((config.environment === 'production' || hosted) && accepted.first_charge_on !== payload.subscription.nextDueDate) {
       throw new BillingError(409, 'A data da primeira cobrança mudou. Atualize a página antes de aceitar.');
     }
-    const { rowCount } = await db.query(`UPDATE asaas_managed_trials SET state = 'pending',
+    const values = [config.accountId, userId, reference, plan, Math.round(payload.items[0].value * 100),
+      payload.subscription.nextDueDate, (config.environment === 'production' || hosted) ? version : null];
+    const { rowCount } = await db.query(trial ? `UPDATE asaas_managed_trials SET state = 'pending', checkout_id = NULL,
       reference = $3, plan = $4, amount_cents = $5, first_due_on = $6, consented_at = NOW(), consent_version = $7
-      WHERE account_id = $1 AND user_id = $2 AND state = 'eligible'`,
-      [config.accountId, userId, reference, plan, Math.round(payload.items[0].value * 100), payload.subscription.nextDueDate,
-        config.environment === 'production' ? PILOT_CONSENT : null]);
+      WHERE account_id = $1 AND user_id = $2 AND state IN ('eligible','abandoned')` :
+      `INSERT INTO asaas_managed_trials (account_id, user_id, reference, plan, amount_cents, first_due_on,
+         consent_version, consented_at, state, hosted, verified_at)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,NOW(),'pending',TRUE,NULL) ON CONFLICT DO NOTHING`, values);
     if (!rowCount) throw new BillingError(409, 'Já existe um checkout para esta identidade.');
     return { reference, payload };
   });
   // Don't retry automatically: a timeout can happen after Asaas creates it.
   const { reference, payload } = reservation;
-  const checkout = await request('POST', '/checkouts', payload);
+  let checkout;
+  try {
+    checkout = await request('POST', '/checkouts', payload);
+  } catch (error) {
+    // A definitive validation rejection created no session. A timeout, a
+    // conflict or a server error is ambiguous: keep the original reservation.
+    if (hosted && error instanceof BillingError && [400, 422].includes(error.providerStatus)) {
+      await pool.query(`UPDATE asaas_managed_trials SET state = 'abandoned', updated_at = NOW()
+        WHERE reference = $1 AND state = 'pending' AND checkout_id IS NULL AND subscription_id IS NULL`, [reference]);
+    }
+    throw error;
+  }
   const url = parseCheckoutLink(checkout, config.environment === 'production');
-  await pool.query(`UPDATE asaas_managed_trials SET checkout_id = $2 WHERE reference = $1`, [reference, checkout.id]);
+  const stored = await pool.query(`UPDATE asaas_managed_trials SET checkout_id = $2
+    WHERE reference = $1 AND (checkout_id IS NULL OR checkout_id = $2) AND state = 'pending'`, [reference, checkout.id]);
+  if (!stored.rowCount) throw new BillingError(409, 'O estado da assinatura mudou. Atualize a página.');
   return { url, first_charge_on: payload.subscription.nextDueDate, amount: payload.items[0].value };
 }
 
@@ -264,10 +339,54 @@ function providerId(value, prefix) {
   return typeof value === 'string' && value.startsWith(prefix) && ID.test(value) ? value : null;
 }
 
-async function providerSnapshot(trial, request) {
+// The recurring checkout may leave externalReference empty on the contract.
+// In that case use checkoutSession from Asaas, never email, price or dates.
+async function hostedSubscription(trial, request, hint) {
+  if (!trial.checkout_id || !ID.test(trial.checkout_id)) return null;
+  const bound = sub => sub?.checkoutSession === trial.checkout_id &&
+    (!sub.externalReference || sub.externalReference === trial.reference);
+  const detail = async id => {
+    const sub = await request('GET', '/subscriptions/' + id);
+    if (sub?.id !== id || !bound(sub)) throw new BillingError(502, 'Não foi possível confirmar a assinatura vinculada.');
+    return sub;
+  };
+  const id = trial.subscription_id || hint;
+  if (providerId(id, 'sub_')) {
+    try {
+      return await detail(id);
+    } catch (error) {
+      // Some deleted contracts are only returned by includeDeleted.
+      if (error.providerStatus !== 404) throw error;
+    }
+  }
+  // Bounded fallback on browser return before the webhook, for the pilot.
+  let found;
+  for (let offset = 0; offset <= 400; offset += 100) {
+    const page = await request('GET', '/subscriptions?' + new URLSearchParams({
+      includeDeleted: 'true', limit: '100', offset: String(offset),
+    }));
+    if (!Array.isArray(page?.data) || typeof page.hasMore !== 'boolean') break;
+    for (const sub of page.data) {
+      if (sub?.checkoutSession !== trial.checkout_id) continue;
+      if (!bound(sub) || !providerId(sub.id, 'sub_') || (id && id !== sub.id) || (found && found.id !== sub.id)) {
+        throw new BillingError(409, 'A vinculação da assinatura precisa ser conferida.');
+      }
+      found = sub;
+    }
+    if (!page.hasMore) {
+      if (!found && id) throw new BillingError(502, 'Aguarde a confirmação da assinatura no Asaas.');
+      if (!found || found.deleted === true) return found || null;
+      // List responses can omit the card and other subscription details.
+      return detail(found.id);
+    }
+  }
+  throw new BillingError(502, 'Conciliação incompleta no Asaas.');
+}
+
+async function providerSnapshot(trial, request, hint) {
   let id = trial.subscription_id;
   const list = (value) => {
-    if (!Array.isArray(value?.data) || value.hasMore) throw new BillingError(502, 'Conciliação incompleta no Asaas.');
+    if (!Array.isArray(value?.data) || value.hasMore !== false) throw new BillingError(502, 'Conciliação incompleta no Asaas.');
     return value.data;
   };
   let sub;
@@ -275,7 +394,13 @@ async function providerSnapshot(trial, request) {
     const params = new URLSearchParams({ customer: trial.customer_id, includeDeleted: 'true', limit: '100', ...extra });
     return list(await request('GET', '/subscriptions?' + params));
   }
-  if (!id) {
+  if (trial.hosted) {
+    sub = await hostedSubscription(trial, request, hint);
+    if (!sub) return null;
+    if (!providerId(sub.customer, 'cus_') || (trial.customer_id && sub.customer !== trial.customer_id)) {
+      throw new BillingError(409, 'O cliente não corresponde à assinatura.');
+    }
+  } else if (!id) {
     const byRef = (await subscriptions({ externalReference: trial.reference })).filter((item) =>
       item.customer === trial.customer_id && item.externalReference === trial.reference);
     if (byRef.length > 1) throw new BillingError(409, 'Mais de uma assinatura vinculada. Acione o suporte.');
@@ -314,7 +439,9 @@ async function providerSnapshot(trial, request) {
   const payments = [];
   for (let offset = 0; offset <= 400; offset += 100) {
     const result = await request('GET', '/subscriptions/' + id + '/payments?' + new URLSearchParams({ limit: '100', offset: String(offset) }));
-    if (!Array.isArray(result?.data)) throw new BillingError(502, 'Conciliação incompleta no Asaas.');
+    if (!Array.isArray(result?.data) || typeof result.hasMore !== 'boolean') {
+      throw new BillingError(502, 'Conciliação incompleta no Asaas.');
+    }
     payments.push(...result.data);
     if (!result.hasMore) return { sub, payments };
   }
@@ -330,7 +457,9 @@ async function saveProjection(db, trial, snapshot, now = new Date()) {
     trial_confirmed = $4, pro_until = $5, updated_at = NOW() WHERE reference = $1`,
     [trial.reference, sub.id, projection.state, projection.trialConfirmed, projection.proUntil]);
   if (trial.user_id && (projection.proUntil || trial.entitlement_id)) {
-    const expiresAt = projection.proUntil ? projection.proUntil + 'T00:00:00-03:00' : null;
+    // subscriptions.expires_at stores UTC without a timezone. Convert São Paulo
+    // midnight before binding: PostgreSQL discards offsets on plain timestamps.
+    const expiresAt = projection.proUntil ? new Date(projection.proUntil + 'T00:00:00-03:00').toISOString() : null;
     if (trial.entitlement_id) {
       await db.query(`UPDATE subscriptions SET plan = $2, status = 'active', expires_at = $3, updated_at = NOW()
         WHERE id = $1 AND provider = $4`, [trial.entitlement_id, expiresAt ? 'pro' : 'free', expiresAt, PROVIDER]);
@@ -341,6 +470,83 @@ async function saveProjection(db, trial, snapshot, now = new Date()) {
     }
   }
   return { ...trial, state: projection.state, subscription_id: sub.id, pro_until: projection.proUntil };
+}
+
+// A rejected hosted checkout has already created a recurring contract. Stop
+// only the contract that Asaas links to THIS session, and verify the result.
+// Throw on uncertainty so the webhook transaction can be retried.
+async function stopHostedContract(trial, sub, request) {
+  if (!trial.checkout_id || sub.checkoutSession !== trial.checkout_id || !providerId(sub.id, 'sub_')) {
+    throw new BillingError(409, 'Vínculo inválido para cancelamento.');
+  }
+  if (!sub.deleted && !['INACTIVE', 'EXPIRED'].includes(sub.status)) {
+    const removed = await request('DELETE', '/subscriptions/' + sub.id);
+    if (removed?.id !== sub.id || removed.deleted === false) {
+      throw new BillingError(502, 'O cancelamento ainda não foi confirmado.');
+    }
+    const checked = await hostedSubscription({ ...trial, subscription_id: sub.id }, request);
+    if (checked?.deleted !== true || checked.customer !== sub.customer) {
+      throw new BillingError(502, 'Aguarde a confirmação do cancelamento.');
+    }
+  }
+}
+
+async function stopUnbound(db, trial, { sub }, request) {
+  await stopHostedContract(trial, sub, request);
+  await db.query(`UPDATE asaas_managed_trials SET subscription_id = $2, state = 'cancelled',
+    updated_at = NOW() WHERE reference = $1`, [trial.reference, sub.id]);
+  return { ...trial, subscription_id: sub.id, state: 'cancelled' };
+}
+
+async function bindHostedCustomer(db, config, trial, snapshot, request) {
+  const { sub } = snapshot;
+  const stop = () => stopUnbound(db, trial, snapshot, request);
+  if (sub.deleted || ['INACTIVE', 'EXPIRED'].includes(sub.status) || ['abandoned', 'cancelled'].includes(trial.state)) return stop();
+  const customer = await request('GET', '/customers/' + sub.customer);
+  if (customer?.id !== sub.customer) throw new BillingError(502, 'O Asaas não confirmou o cadastro.');
+  const { rows: [user] } = await db.query(`SELECT email FROM users WHERE id = $1 AND account_type = 'installer'
+    AND deleted_at IS NULL AND email_verified_at IS NOT NULL AND NOT is_admin`, [trial.user_id]);
+  const normalize = value => typeof value === 'string' ? value.trim().toLowerCase() : '';
+  // A partial provider response isn't proof of a mismatch. Leave the
+  // reservation unchanged and let the next notification/refresh retry.
+  if (!normalize(customer.email) || !customer.cpfCnpj || !sub.billingType || !sub.cycle ||
+      !Number.isFinite(sub.value) || !sub.status || !sub.creditCard?.creditCardNumber || !sub.nextDueDate) {
+    throw new BillingError(502, 'O Asaas ainda está confirmando os dados da assinatura. Confira novamente em instantes.');
+  }
+  if (!user || !normalize(user.email) || normalize(user.email) !== normalize(customer.email) ||
+      (config.environment === 'production' && (!trial.identity_digest || !trial.verified_at))) return stop();
+  let digest;
+  try {
+    digest = identityDigest(config, customer.cpfCnpj);
+  } catch (error) {
+    if (error instanceof BillingError && error.status === 422) return stop();
+    throw error;
+  }
+  if (customer.deleted || (trial.identity_digest && digest !== trial.identity_digest) ||
+      sub.billingType !== 'CREDIT_CARD' || sub.cycle !== (trial.plan === 'yearly' ? 'YEARLY' : 'MONTHLY') ||
+      Math.abs(sub.value * 100 - trial.amount_cents) > 0.000001 || sub.nextDueDate < trial.first_due_on) return stop();
+
+  // The unique constraints arbitrate simultaneous checkouts, including those
+  // on two different installer accounts. Never attach to the previous owner.
+  await db.query('SAVEPOINT bind_hosted');
+  try {
+    await db.query(`UPDATE asaas_managed_trials SET identity_digest = $2, customer_id = $3,
+      verified_at = COALESCE(verified_at, NOW()), updated_at = NOW() WHERE reference = $1`,
+    [trial.reference, digest, sub.customer]);
+    await db.query('RELEASE SAVEPOINT bind_hosted');
+  } catch (error) {
+    if (error.code !== '23505') throw error;
+    await db.query('ROLLBACK TO SAVEPOINT bind_hosted');
+    return stop();
+  }
+  return saveProjection(db, { ...trial, customer_id: sub.customer, identity_digest: digest }, snapshot);
+}
+
+async function reconcile(db, config, trial, request, hint) {
+  const snapshot = await providerSnapshot(trial, request, hint);
+  if (!snapshot) return null;
+  if (trial.hosted && !trial.customer_id) return bindHostedCustomer(db, config, trial, snapshot, request);
+  return saveProjection(db, trial, snapshot);
 }
 
 async function cancelLockedTrial(db, trial, request) {
@@ -361,6 +567,7 @@ async function cancelLockedTrial(db, trial, request) {
       return { ...trial, state: 'abandoned' };
     }
   }
+  if (trial.hosted && !trial.customer_id) return stopUnbound(db, trial, snapshot, request);
   if (snapshot.sub.deleted !== true) {
     const removed = await request('DELETE', '/subscriptions/' + snapshot.sub.id);
     if (removed?.id !== snapshot.sub.id || removed.deleted === false) {
@@ -379,7 +586,7 @@ async function refreshTrial(pool, config, userId, { cancel = false, request = pr
     if (cancel && trial.state === 'abandoned' && !trial.subscription_id) return summarizeTrial(trial);
     const updated = cancel
       ? await cancelLockedTrial(db, trial, request)
-      : await saveProjection(db, trial, await providerSnapshot(trial, request));
+      : (await reconcile(db, config, trial, request)) || trial;
     return summarizeTrial(updated, new Date(), config);
   });
 }
@@ -406,7 +613,8 @@ async function handleManagedEvent(pool, config, token, event, request = provider
   if (!EVENT.test(event.event || '')) return;
   const reference = [event.checkout?.externalReference, event.subscription?.externalReference, event.payment?.externalReference]
     .find((ref) => typeof ref === 'string' && /^instalapro-managed-[a-f0-9-]{36}$/.test(ref)) || null;
-  const checkoutId = [event.checkout?.id, event.payment?.checkoutSession].find((id) => typeof id === 'string' && ID.test(id)) || null;
+  const checkoutId = [event.checkout?.id, event.payment?.checkoutSession, event.subscription?.checkoutSession]
+    .find((id) => typeof id === 'string' && ID.test(id)) || null;
   const subId = providerId(event.subscription?.id || event.payment?.subscription, 'sub_');
   const customerId = providerId(event.subscription?.customer || event.payment?.customer || event.checkout?.customer, 'cus_');
   if (!reference && !checkoutId && !subId && !customerId) return;
@@ -414,24 +622,55 @@ async function handleManagedEvent(pool, config, token, event, request = provider
     const { rows } = await db.query(`${SELECT_TRIAL} WHERE account_id = $1 AND reference IS NOT NULL
       AND (reference = $2 OR checkout_id = $3 OR subscription_id = $4 OR customer_id = $5) FOR UPDATE`,
       [config.accountId, reference, checkoutId, subId, customerId]);
-    if (rows.length !== 1) return;
-    const trial = rows[0];
+    // A second checkout may reuse a provider customer. Match a specific
+    // session first, never the old contract merely because the payer matches.
+    const exact = rows.filter(t => t.reference === reference || (checkoutId && t.checkout_id === checkoutId) ||
+      (subId && t.subscription_id === subId));
+    if (!exact.length && checkoutId && (subId || event.event === 'CHECKOUT_PAID')) {
+      const { rows: [archived] } = await db.query(`SELECT checkout_id, reference FROM asaas_abandoned_trial_checkouts
+        WHERE account_id = $1 AND checkout_id = $2 FOR UPDATE`, [config.accountId, checkoutId]);
+      if (archived) {
+        // A terminal session was replaced. A late contract must not be left
+        // billing or change access on the installer's newer attempt.
+        const late = await hostedSubscription(archived, request, subId);
+        if (!late) throw new BillingError(502, 'Aguarde a conferência do checkout encerrado.');
+        await stopHostedContract(archived, late, request);
+        return;
+      }
+    }
+    const candidates = exact.length ? exact : rows.filter(t => !t.hosted);
+    if (candidates.length !== 1) return;
+    const trial = candidates[0];
+    if (trial.hosted && checkoutId && trial.checkout_id && trial.checkout_id !== checkoutId) return;
     const { rowCount } = await db.query(`INSERT INTO asaas_managed_trial_events (account_id, event_id)
       VALUES ($1, $2) ON CONFLICT DO NOTHING`, [config.accountId, event.id]);
     if (!rowCount) return;
+    if (trial.hosted && trial.subscription_id && subId && subId !== trial.subscription_id) {
+      // Never apply another contract's event to the original subscription.
+      // Stop only an additional contract independently tied to this session.
+      const duplicate = await hostedSubscription({ ...trial, subscription_id: subId }, request);
+      if (!duplicate || (trial.customer_id && duplicate.customer !== trial.customer_id)) {
+        throw new BillingError(409, 'Assinatura adicional em análise.');
+      }
+      await stopHostedContract(trial, duplicate, request);
+      return;
+    }
     // This only records a checkout ID when authenticated Asaas returns the
     // exact reference and customer we originally reserved.
-    if (!trial.checkout_id && checkoutId && reference === trial.reference && customerId === trial.customer_id && event.checkout?.id === checkoutId) {
+    if (!trial.checkout_id && checkoutId && reference === trial.reference && (trial.hosted || customerId === trial.customer_id) && event.checkout?.id === checkoutId) {
       await db.query('UPDATE asaas_managed_trials SET checkout_id = $2 WHERE reference = $1', [trial.reference, checkoutId]);
       trial.checkout_id = checkoutId;
     }
-    const snapshot = await providerSnapshot(trial, request);
-    if (snapshot) await saveProjection(db, trial, snapshot);
-    else if (checkoutId && checkoutId === trial.checkout_id && ['CHECKOUT_CANCELED', 'CHECKOUT_EXPIRED'].includes(event.event)) {
+    if (trial.hosted && event.event === 'CHECKOUT_CREATED') return;
+    const updated = await reconcile(db, config, trial, request, subId);
+    if (!updated && trial.hosted && event.event === 'CHECKOUT_PAID') {
+      throw new BillingError(502, 'Aguardando o vínculo da assinatura com o checkout.');
+    }
+    if (!updated && checkoutId && checkoutId === trial.checkout_id && ['CHECKOUT_CANCELED', 'CHECKOUT_EXPIRED'].includes(event.event)) {
       await db.query("UPDATE asaas_managed_trials SET state = 'abandoned', updated_at = NOW() WHERE reference = $1 AND subscription_id IS NULL", [trial.reference]);
     }
   });
 }
 
-module.exports = { BillingError, PILOT_CONSENT, PROVIDER, approveVerifiedTrial, buildManagedCheckout, canStartManagedTrial, firstChargeDate, getBillingConfig, getManagedTrialConfig, getTrial, handleManagedEvent,
-  cancelForAccountDeletion, identityDigest, isTrustedBillingEvent, providerClient, refreshTrial, startTrial, summarizeTrial };
+module.exports = { BillingError, PILOT_CONSENT, HOSTED_CONSENT, PROVIDER, approveVerifiedTrial, buildManagedCheckout, canStartManagedTrial, canOfferHosted, firstChargeDate, getBillingConfig, getManagedTrialConfig, getTrial, handleManagedEvent,
+  cancelForAccountDeletion, hasEarlierBilling, identityDigest, isTrustedBillingEvent, providerClient, refreshTrial, startTrial, summarizeTrial };

@@ -97,6 +97,103 @@ it('com o estado guardado, uma falha de rede não derruba o Pro da tela', async 
   expect(screen.getByText('Instalador Pro')).toBeTruthy();
 });
 
+const vencimento = (ms) => ({ expires_at: new Date(Date.now() + ms).toISOString() });
+const avancar = async (ms) => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
+
+it('reconsulta ao vencer mesmo dentro do cache e aguarda o servidor sem afirmar Pro nem Grátis', async () => {
+  vi.useFakeTimers();
+  const espera = pendente();
+  api.get.mockResolvedValueOnce(resposta(auth.user.id, true, vencimento(2000))).mockReturnValue(espera.promise);
+  render(tela());
+  await avancar(0);
+  await avancar(1999);
+  expect(api.get).toHaveBeenCalledOnce();
+  expect(screen.getByText('Seu Pro está ativo')).toBeTruthy();
+  await avancar(1);
+  expect(api.get).toHaveBeenCalledTimes(2);
+  expect(screen.getByText('Consultando plano')).toBeTruthy();
+  expect(texto()).not.toMatch(/Seu Pro está ativo|Instalador Grátis/);
+  await act(async () => espera.resolve(resposta(auth.user.id, false)));
+  expect(screen.getByText('Instalador Grátis')).toBeTruthy();
+  await avancar(60000);
+  expect(api.get).toHaveBeenCalledTimes(2);
+});
+
+it('ao retomar a aba após o vencimento, confere uma vez e agenda o novo prazo mesmo acima do limite de um timer', async () => {
+  vi.useFakeTimers();
+  const mes = 30 * 24 * 60 * 60 * 1000;
+  api.get.mockResolvedValueOnce(resposta(auth.user.id, true, vencimento(5000)));
+  render(tela());
+  await avancar(0);
+  vi.setSystemTime(Date.now() + 6000);
+  api.get.mockResolvedValueOnce(resposta(auth.user.id, true, vencimento(mes))).mockResolvedValue(resposta(auth.user.id, false));
+  await act(async () => {
+    document.dispatchEvent(new Event('visibilitychange'));
+    window.dispatchEvent(new Event('pageshow'));
+    window.dispatchEvent(new Event('focus'));
+  });
+  expect(api.get).toHaveBeenCalledTimes(2);
+  await avancar(mes - 1);
+  expect(api.get).toHaveBeenCalledTimes(2);
+  expect(screen.getByText('Seu Pro está ativo')).toBeTruthy();
+  await avancar(1);
+  expect(api.get).toHaveBeenCalledTimes(3);
+  expect(screen.getByText('Instalador Grátis')).toBeTruthy();
+});
+
+it('não mantém o Pro vencido se a rede falha; tenta novamente e aceita a renovação', async () => {
+  vi.useFakeTimers();
+  api.get.mockResolvedValueOnce(resposta(auth.user.id, true, vencimento(1000)))
+    .mockRejectedValueOnce(new Error('offline')).mockResolvedValue(resposta(auth.user.id, true, vencimento(60000)));
+  render(tela());
+  await avancar(0);
+  await avancar(1000);
+  expect(texto()).not.toMatch(/Seu Pro está ativo|Instalador Grátis/);
+  expect(screen.getByText('Não deu para consultar o seu plano')).toBeTruthy();
+  await avancar(2000);
+  expect(screen.getByText('Seu Pro está ativo')).toBeTruthy();
+  expect(api.get).toHaveBeenCalledTimes(3);
+});
+
+it('não entra em ciclo quando o servidor ainda reconhece o mesmo prazo como ativo', async () => {
+  vi.useFakeTimers();
+  api.get.mockResolvedValue(resposta(auth.user.id, true, vencimento(1000)));
+  render(tela());
+  await avancar(0);
+  await avancar(1000);
+  window.dispatchEvent(new Event('focus'));
+  await avancar(60000);
+  expect(api.get).toHaveBeenCalledTimes(2);
+  expect(screen.getByText('Seu Pro está ativo')).toBeTruthy();
+});
+
+it.each(['admin', 'launch', 'pro'])('não agenda expiração para acesso permanente (%s)', async (access_mode) => {
+  vi.useFakeTimers();
+  api.get.mockResolvedValue(resposta(auth.user.id, true, {
+    access_mode, ...(access_mode === 'pro' ? {} : vencimento(1000)),
+  }));
+  render(tela());
+  await avancar(0);
+  await avancar(60000);
+  window.dispatchEvent(new Event('focus'));
+  expect(screen.getByText('Seu Pro está ativo')).toBeTruthy();
+  expect(api.get).toHaveBeenCalledOnce();
+});
+
+it('não consulta ao vencer após sair da conta, mesmo sem escopo de cache', async () => {
+  vi.useFakeTimers();
+  auth.user.email_verified = false;
+  api.get.mockResolvedValue(resposta(auth.user.id, true, vencimento(1000)));
+  const { rerender } = render(tela());
+  await avancar(0);
+  await clearAuthToken();
+  auth.user = null;
+  rerender(tela());
+  await avancar(1000);
+  window.dispatchEvent(new Event('focus'));
+  expect(api.get).toHaveBeenCalledOnce();
+});
+
 it('não restaura o resumo do plano guardado há mais de cinco minutos', async () => {
   await visitaAnterior(true);
   const clock = vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 301000);
