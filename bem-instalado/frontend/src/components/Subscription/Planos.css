@@ -458,6 +458,46 @@ html:root body .pl-pagina .pl-adesao input {
   accent-color: var(--rd-accent);
 }
 
+html:root body .pl-pagina :is(.pl-assinar, .pl-condicoes) {
+  justify-items: stretch;
+  gap: 16px;
+}
+
+html:root body .pl-pagina .pl-assinar legend {
+  margin-bottom: 12px;
+}
+
+html:root body .pl-pagina .pl-assinar .pl-planos {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 315px), 1fr));
+  align-items: stretch;
+}
+
+html:root body .pl-pagina .pl-assinar label.pl-plano {
+  display: grid;
+  gap: 8px;
+  cursor: pointer;
+}
+
+html:root body .pl-pagina .pl-assinar .pl-plano-topo {
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: start;
+  gap: 8px;
+}
+
+html:root body .pl-pagina .pl-assinar .pl-preco {
+  flex-wrap: wrap;
+}
+
+html:root body .pl-pagina .pl-assinar .pl-preco strong {
+  font-size: clamp(26px, 6vw, 32px);
+}
+
+html:root body .pl-pagina .pl-condicoes .tl-apoio a {
+  color: var(--rd-accent-text);
+  text-decoration: underline;
+}
+
 html:root body .pl-pagina .pl-pendente-abrir {
   display: flex;
   align-items: center;

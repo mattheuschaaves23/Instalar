@@ -151,16 +151,94 @@ const configEnv = {
   ASAAS_MANAGED_TRIAL_RETURN_ORIGIN: 'https://instalapro-fixture.vercel.app',
 };
 
-test('um estorno no meio da leitura não mistura o acesso anterior com o novo estado da assinatura', async (t) => {
-  const pool = require('../config/database');
-  const { getSubscription } = require('../controllers/subscriptionController');
-  t.mock.method(managed, 'getBillingConfig', () => managed.getManagedTrialConfig(configEnv));
+function mockSandboxOffer(t, env = configEnv) {
+  const config = managed.getManagedTrialConfig(env);
+  t.mock.method(managed, 'getBillingConfig', () => config);
   const previous = process.env.ASAAS_MANAGED_TRIAL_SANDBOX;
   process.env.ASAAS_MANAGED_TRIAL_SANDBOX = 'true';
   t.after(() => {
     if (previous == null) delete process.env.ASAAS_MANAGED_TRIAL_SANDBOX;
     else process.env.ASAAS_MANAGED_TRIAL_SANDBOX = previous;
   });
+  return config;
+}
+
+test('instalador sem cliente no Asaas recebe oferta hospedada e envia o aceite completo no sandbox', async t => {
+  const pool = require('../config/database');
+  const { getSubscription, createTrialCheckout } = require('../controllers/subscriptionController');
+  const config = mockSandboxOffer(t, { ...configEnv, ASAAS_MANAGED_TRIAL_SELF_SERVICE: 'true' });
+  const req = { userId: 17, user: { is_admin: false, account_type: 'installer', email: 'privado@example.com' } };
+  const firstCharge = managed.firstChargeDate();
+  t.mock.method(managed, 'firstChargeDate', () => firstCharge);
+  let trial = null;
+  t.mock.method(managed, 'getTrial', async () => trial);
+  t.mock.method(managed, 'hasEarlierBilling', async () => false);
+  const query = async sql => {
+    if (sql.startsWith('BEGIN') || sql === 'COMMIT' || sql === 'ROLLBACK') return;
+    if (sql.includes('FROM payments')) return { rows: [] };
+    if (sql.includes('FROM users')) return { rows: [req.user] };
+    if (sql.includes('FROM subscriptions')) return { rows: [{ status: 'active', plan: 'free' }] };
+    if (sql.includes('FROM clients')) return { rows: [{}] };
+    assert.fail('Consulta inesperada: ' + sql);
+  };
+  t.mock.method(pool, 'query', query);
+  t.mock.method(pool, 'connect', async () => ({ query, release() {} }));
+
+  const view = await getSubscription(req, { json: body => body });
+  const offer = view.offer_preview;
+  assert.equal(view.plan_access.is_pro, false);
+  assert.equal(offer.self_service, true);
+  assert.equal(offer.checkout_environment, 'sandbox');
+  assert.equal(offer.checkout_available, true);
+  assert.equal(offer.previous_billing, false);
+  assert.equal(offer.managed_trial, null);
+  assert.equal(offer.consent_version, managed.HOSTED_CONSENT);
+  assert.equal(offer.first_charge_on, firstCharge);
+  assert.equal(offer.trial_days, 7);
+  assert.equal(offer.options.monthly.amount, view.pricing.amount);
+  assert.ok(offer.options.yearly.amount > offer.options.monthly.amount);
+
+  const amount = offer.options.yearly.amount;
+  const body = Object.freeze({
+    plan: 'yearly', accepted: true, consent_version: offer.consent_version,
+    amount_cents: Math.round(amount * 100), first_charge_on: offer.first_charge_on,
+  });
+  const checkout = { url: 'https://sandbox.asaas.com/checkoutSession/show?id=co_fixture', amount, first_charge_on: firstCharge };
+  const start = t.mock.method(managed, 'startTrial', async () => checkout);
+  const res = {
+    set(key, value) { this[key] = value; },
+    status(code) { this.statusCode = code; return this; },
+    json: data => data,
+  };
+  const created = await createTrialCheckout({ ...req, body }, res);
+  assert.equal(res.statusCode, 201);
+  assert.equal(res['Cache-Control'], 'no-store');
+  assert.deepEqual(created, checkout);
+  assert.equal(start.mock.callCount(), 1);
+  const [db, billing, ...terms] = start.mock.calls[0].arguments;
+  assert.ok(db === pool && billing === config);
+  assert.deepEqual(terms, [req.userId, 'yearly', body, view.pricing.amount]);
+
+  trial = {
+    hosted: true, state: 'pending', plan: 'yearly', first_due_on: firstCharge, consented_at: new Date(),
+    checkout_id: 'co_fixture', customer_id: null, identity_digest: null, reference: 'referencia-interna',
+  };
+  const pending = await getSubscription(req, { json: data => data });
+  assert.equal(pending.offer_preview.checkout_available, false);
+  assert.equal(pending.offer_preview.managed_trial.state, 'pending');
+  assert.equal(pending.offer_preview.managed_trial.checkout_url, checkout.url);
+  assert.equal(pending.plan_access.is_pro, false);
+  const serialized = JSON.stringify([view, created, pending]);
+  assert.doesNotMatch(serialized, /customer_id|identity_digest|referencia-interna/);
+  for (const secret of [config.apiKey, config.webhookToken, config.identityKey, config.accountId, req.user.email]) {
+    assert.equal(serialized.includes(secret), false);
+  }
+});
+
+test('um estorno no meio da leitura não mistura o acesso anterior com o novo estado da assinatura', async (t) => {
+  const pool = require('../config/database');
+  const { getSubscription } = require('../controllers/subscriptionController');
+  mockSandboxOffer(t);
   let paid = true;
   let released = 0;
   const query = async (sql, snapshot = paid) => {

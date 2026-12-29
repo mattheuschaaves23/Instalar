@@ -109,7 +109,9 @@ export default function Subscription() {
   const [paymentNeedsProfile, setPaymentNeedsProfile] = useState(false);
   const [showPaymentDetails, setShowPaymentDetails] = useState(false);
   const offerPreview = isStoreApp ? null : subscription?.offer_preview;
-  const managedTrial = offerPreview?.managed_trial;
+  // A pré-aprovação do piloto ainda não substitui o contrato Pro anterior.
+  const offeredTrial = offerPreview?.managed_trial;
+  const managedTrial = offeredTrial?.state === 'eligible' ? null : offeredTrial;
 
   // O estado guardado da ultima visita nao traz pagamento: so a resposta do servidor troca o que esta na tela.
   useEffect(() => {
@@ -121,8 +123,9 @@ export default function Subscription() {
   useEffect(() => { if (openedWithPlan.current) void refreshSubscription(); }, [refreshSubscription]);
 
   // O retorno só pede uma conferência. Aguarde a resposta completa, não o resumo salvo no aparelho.
+  const returnStatus = new URLSearchParams(location.search).get('trial_checkout');
   const checkoutReturned = !isStoreApp && subscription && 'pending_payment' in subscription
-    && new URLSearchParams(location.search).get('trial_checkout') === 'success';
+    && (returnStatus === 'success' || (offerPreview?.self_service && ['cancel', 'expired'].includes(returnStatus)));
   useEffect(() => {
     if (!checkoutReturned) return;
     const params = new URLSearchParams(location.search);
@@ -357,10 +360,10 @@ export default function Subscription() {
           )}
           {isPro ? null : <p aria-label="Seu plano agora" className="pl-atual" role="group">
             <span>Seu plano agora: <strong>{isPro ? 'Pro' : 'Grátis'}</strong></span>
-            <span className="tl-status" data-tom="bom">
+            {!(offerPreview?.self_service && ['pending', 'review', 'unpaid'].includes(managedTrial?.state)) && <span className="tl-status" data-tom="bom">
               <Icone nome="certoCirculo" tamanho={16} />
               Acesso atual sem cobrança
-            </span>
+            </span>}
           </p>}
         </div>
       </header>
@@ -369,9 +372,7 @@ export default function Subscription() {
 
       {pendingSection}
 
-      {usageSection}
-
-      {offer}
+      {offerPreview?.self_service ? <>{offer}{usageSection}</> : <>{usageSection}{offer}</>}
 
       {offer && !isPro ? null : <section aria-label="Comparação de planos" className="pl-planos">
         <article className={`tl-cartao pl-plano pl-plano--pro ${isPro ? 'is-current' : ''}`}>

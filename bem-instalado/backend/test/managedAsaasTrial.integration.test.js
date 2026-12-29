@@ -18,7 +18,8 @@ test(`${environment}: identidade única, replay, débito posterior, estorno e ca
       await db.exec(`
         CREATE TABLE users (id serial PRIMARY KEY, account_type text NOT NULL, deleted_at timestamptz, is_admin boolean NOT NULL);
         CREATE TABLE subscriptions (id serial PRIMARY KEY, user_id int NOT NULL REFERENCES users(id), plan text,
-         status text, provider text, billing_method text, expires_at timestamp, updated_at timestamptz);
+         status text, provider text, provider_subscription_id text, billing_method text, expires_at timestamp, updated_at timestamptz);
+        CREATE TABLE payments (user_id int NOT NULL REFERENCES users(id), status text, created_at timestamptz DEFAULT NOW());
         INSERT INTO users(account_type, is_admin) VALUES ('installer',false), ('installer',false);
         INSERT INTO subscriptions(user_id, plan, status) VALUES (1,'free','active');
       `);
@@ -95,6 +96,13 @@ test(`${environment}: identidade única, replay, débito posterior, estorno e ca
       assert.equal(await getTrial(pool, config, 1), null);
       customer = { ...validCustomer };
       await approveVerifiedTrial(pool, config, 1, 'cus_fixture', cpf, request);
+      // Apply the hosted migration with a pre-linked identity already present.
+      const prior = await getTrial(pool, config, 1);
+      await db.exec(readFileSync(path.join(__dirname, '../db/migrations/036_hosted_trial_checkout.sql'), 'utf8'));
+      const { hosted, trial_id, ...migrated } = await getTrial(pool, config, 1);
+      assert.equal(hosted, false);
+      assert.ok(trial_id);
+      assert.deepEqual(migrated, prior);
       await assert.rejects(approveVerifiedTrial(pool, config, 2, 'cus_outra_ficha', cpf, request), { status: production ? 403 : 409 });
       for (const [missing, message] of [
         [{ phone: null }, /telefone/i],
@@ -113,6 +121,12 @@ test(`${environment}: identidade única, replay, débito posterior, estorno e ca
       await assert.rejects(startTrial(pool, config, 1, 'monthly', consent, 49.9, request), { status: 409 });
       changeIdentityDuringCheck = false;
       await query('UPDATE asaas_managed_trials SET identity_digest = $1 WHERE user_id = 1', [currentDigest]);
+      await query("INSERT INTO payments(user_id, status, created_at) VALUES (1,'pending', NOW() - INTERVAL '46 days'), (2,'pending', NOW())");
+      await assert.rejects(startTrial(pool, config, 1, 'monthly', consent, 49.9, request), { status: 409, message: /anterior/i });
+      await query("UPDATE payments SET status = 'cancelled' WHERE user_id = 1");
+      await query("UPDATE subscriptions SET provider_subscription_id = 'sub_old' WHERE user_id = 1");
+      await assert.rejects(startTrial(pool, config, 1, 'monthly', consent, 49.9, request), { status: 409, message: /anterior/i });
+      await query('UPDATE subscriptions SET provider_subscription_id = NULL WHERE user_id = 1');
       assert.equal((await getTrial(pool, config, 1)).state, 'eligible');
       assert.equal((await getTrial(pool, config, 1)).reference, null);
       assert.equal(createCount, 0);

@@ -82,12 +82,24 @@ compartilhar API keys ou dados de cartão.
 
 ## Homologar o ciclo completo no InstalarPro
 
-1. Em ambiente isolado, aplique a migração `030_asaas_managed_trial.sql` pelo
+1. Em ambiente isolado, aplique as migrações até `036_hosted_trial_checkout.sql` pelo
    migrador do projeto. Configure as variáveis `ASAAS_MANAGED_TRIAL_*` conforme
    o `.env.example`, usando somente uma chave Sandbox nova. O webhook exige
    token exclusivo e o ID da conta Asaas que emite os eventos. Configure
    `POST /api/subscriptions/webhooks/asaas-managed-trial` somente nesse ambiente.
-2. Crie um cliente e um instalador fictícios sem Pro ou privilégio de administrador.
+2. Para reproduzir o caminho do instalador sem pré-cadastro no Asaas,
+   use `ASAAS_MANAGED_TRIAL_SELF_SERVICE=true` no ambiente isolado e uma conta
+   fictícia de instalador sem Pro, não administradora, com e-mail verificado.
+   Em **Assinatura**, escolha o período e confira o valor, a data da primeira
+   cobrança e o aceite. Complete no Asaas com o mesmo e-mail, CPF fictício e
+   cartão de teste. Não envie esses dados ao InstalarPro. A volta ao site
+   apenas solicita a conferência: quem libera o Pro é o servidor, ao consultar
+   o contrato vinculado à sessão do checkout. Verifique também atualização sem
+   a volta do navegador, repetição de avisos e cancelamento da segunda
+   recorrência, sem conceder outro teste ao mesmo documento.
+
+   Para o fluxo alternativo **com pré-cadastro**, crie um cliente e um
+   instalador fictícios sem Pro ou privilégio de administrador.
    O responsável confirma a identidade de teste e o vínculo entre os cadastros,
    e libera um único teste com `node scripts/approveAsaasSandboxTrial.js <id-do-instalador>
    <id-do-cliente-asaas> --identidade-ficticia-conferida`. Passe o CPF fictício pelo stdin, nunca como argumento ou em logs.
@@ -125,7 +137,7 @@ referência e horário do aceite no banco, sem guardar o CPF ou os dados do cart
    O teste anterior pode ser consultado por chave do mesmo Sandbox. Não marque
    `ASAAS_PILOT_SANDBOX_VERIFIED` antes de verificar a cobrança.
 2. **Publicação com adesões fechadas:** manter
-   `ASAAS_PILOT_ENROLLMENT_ENABLED=false`. Publicar a rota e a migração 030.
+   `ASAAS_PILOT_ENROLLMENT_ENABLED=false`. Aplicar as migrações até 036 antes de publicar a rota.
    Configurar a chave nova da Bem Instalado (`ASAAS_NEXT_API_KEY`) nos segredos
    de **Production** da Vercel. Conferir o identificador da carteira no painel
    antes de preencher `ASAAS_NEXT_EXPECTED_WALLET_ID`. A chave antiga fica intacta.
@@ -138,8 +150,22 @@ referência e horário do aceite no banco, sem guardar o CPF ou os dados do cart
    mudam o acesso. Conferir uma entrega autenticada e HTTP 200 nos logs do Asaas
    antes de marcar `ASAAS_PILOT_WEBHOOK_VERIFIED=true`. Não use um pagamento real
    só para testar o transporte do webhook.
-4. **Identidade do piloto:** confirmar titularidade fora do formulário, obter
-   consentimento do participante para o piloto e verificar o cadastro Asaas.
+4. **Identidade do piloto:** confirmar a titularidade do CPF por meio
+   independente e obter consentimento do participante para o piloto.
+   Validação dos dígitos e coincidência do e-mail não comprovam titularidade.
+   Com adesões pausadas e o instalador autorizado, há duas opções:
+
+   **Sem pré-cadastro no Asaas (preferencial):** habilitar
+   `ASAAS_PILOT_SELF_SERVICE=true` e executar no ambiente de operação
+   `node scripts/approveAsaasPilotTrial.js <id-do-instalador> --checkout-hospedado --titularidade-verificada`
+   com o CPF já verificado via stdin protegido. Reserva apenas o identificador
+   protegido; nenhum cliente ou contrato é criado. O próprio participante
+   preenche os dados no Asaas. Se a identidade ou o e-mail verificado divergir,
+   a nova recorrência vinculada à sessão é cancelada e não se concede o Pro.
+   Se faltar evidência, verificar a entrega dos eventos e conciliar antes de
+   repetir. Nunca liberar acesso com base somente no retorno do navegador.
+
+   **Com pré-cadastro:** verificar o cadastro Asaas.
    O cadastro vinculado ao checkout precisa ter nome, e-mail, telefone e
    endereço completo, incluindo número, CEP, bairro e cidade. Dados
    incompletos são recusados antes de reservar a tentativa, para que o
@@ -147,7 +173,7 @@ referência e horário do aceite no banco, sem guardar o CPF ou os dados do cart
    Com adesões pausadas, o operador autorizado executa
    `approveAsaasPilotTrial.js <id-do-instalador> <id-do-cliente-asaas> --titularidade-verificada`
    no ambiente de operação aprovado, passando o CPF pelo stdin protegido.
-   O comando consulta o Asaas, bloqueia carteira ou CPF divergente e cria só
+   Esse comando consulta o Asaas, bloqueia carteira ou CPF divergente e cria só
    autorização local; não gera assinatura. A retenção do HMAC para o público
    precisa de política validada antes de qualquer expansão.
 5. **Execução autorizada:** só então ativar a flag de adesão, para o único

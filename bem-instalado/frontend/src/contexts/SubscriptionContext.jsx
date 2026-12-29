@@ -71,8 +71,12 @@ function rememberedPlan(data) {
   const { plan, access_mode, expires_at, pricing, payment_mode, plan_access, offer_preview: offer } = data || {};
   return {
     plan, access_mode, expires_at, pricing, payment_mode, plan_access,
-    offer_preview: offer ? { ...offer, checkout_available: false, destination_check_available: false,
-      managed_trial: offer.managed_trial ? { ...offer.managed_trial, checkout_url: null } : offer.managed_trial } : offer,
+    offer_preview: offer ? {
+      self_service: offer.self_service, options: offer.options, trial_days: offer.trial_days,
+      annual_discount_percent: offer.annual_discount_percent, checkout_environment: offer.checkout_environment,
+      checkout_available: false, destination_check_available: false,
+      managed_trial: offer.managed_trial ? { state: offer.managed_trial.state, plan: offer.managed_trial.plan } : null,
+    } : offer,
   };
 }
 
@@ -113,7 +117,8 @@ export function SubscriptionProvider({ children }) {
     }));
     update({ pending: true });
     try {
-      const data = await loadPanelRead(PATH, scope, { force, remember: rememberedPlan });
+      // A cópia guardada é só para exibição; nunca autoriza a adesão nem substitui a resposta completa.
+      const data = await loadPanelRead(PATH, scope, { force, freshMs: 0, remember: rememberedPlan });
       if (requestId.current === id) {
         update({ data, verifiedAt: force ? Date.now() : null, pending: false, denied: false, error: '', failures: 0 });
       }

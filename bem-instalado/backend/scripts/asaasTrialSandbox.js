@@ -113,6 +113,23 @@ function readDate(value) {
   return Number.isFinite(parsed.getTime()) && parsed.toISOString().startsWith(date) ? date : null;
 }
 
+// In Sandbox the checkout filter can return zero payments even though
+// the subscription itself has checkoutSession. Never match by date or price.
+async function findCheckoutSubscriptions(request, checkoutId, reference, subs) {
+  for (let offset = 0; offset < 500; offset += 100) {
+    const page = await request('/subscriptions?limit=100&offset=' + offset);
+    if (!Array.isArray(page?.data) || typeof page.hasMore !== 'boolean') return false;
+    for (const sub of page.data) {
+      if (sub?.checkoutSession !== checkoutId) continue;
+      if (typeof sub.id !== 'string' || !ID.test(sub.id) ||
+          (reference && sub.externalReference && sub.externalReference !== reference)) return false;
+      subs.add(sub.id);
+    }
+    if (!page.hasMore) return true;
+  }
+  return false;
+}
+
 async function inspect(request, checkoutId, reference, firstChargeOn, plan) {
   if (!checkoutId || !ID.test(checkoutId) || (reference !== null && (!reference || !REFERENCE.test(reference))) ||
       !firstChargeOn || firstChargeOn !== readDate(firstChargeOn)) {
@@ -132,17 +149,21 @@ async function inspect(request, checkoutId, reference, firstChargeOn, plan) {
     .map((sub) => sub.id));
   const matchedPayments = byCheckout.data.filter((pay) => pay.checkoutSession === checkoutId);
   for (const pay of matchedPayments) if (pay.subscription) subs.add(pay.subscription);
+  let limited = Boolean(byCheckout.hasMore || byReference.hasMore);
+  const lookupBySession = !subs.size && !limited;
+  if (lookupBySession) limited = !(await findCheckoutSubscriptions(request, checkoutId, reference, subs));
   if (subs.size > 1) throw new Error('Há mais de uma assinatura associada ao teste. Revise no painel.');
   const [subscriptionId] = subs;
   let subscription = null;
   let payments = matchedPayments;
-  let limited = Boolean(byCheckout.hasMore || byReference.hasMore);
   if (typeof subscriptionId === 'string' && ID.test(subscriptionId)) {
     const [detail, list] = await Promise.all([
       request(`/subscriptions/${subscriptionId}`),
       request(`/subscriptions/${subscriptionId}/payments?limit=100`),
     ]);
-    if (detail?.id !== subscriptionId || !Array.isArray(list?.data)) {
+    if (detail?.id !== subscriptionId || !Array.isArray(list?.data) ||
+        ((lookupBySession || detail.checkoutSession) && detail.checkoutSession !== checkoutId) ||
+        (reference && detail.externalReference && detail.externalReference !== reference)) {
       throw new Error('O Sandbox não devolveu o formato esperado da assinatura.');
     }
     subscription = {
@@ -153,10 +174,10 @@ async function inspect(request, checkoutId, reference, firstChargeOn, plan) {
       nextDueDate: readDate(detail.nextDueDate),
     };
     limited ||= Boolean(list.hasMore);
-    payments = [...new Map(
-      [...payments, ...list.data.filter((pay) => pay.subscription === subscriptionId)]
-        .map((pay) => [pay.id, pay]),
-    ).values()];
+    // The subscription listing wins over any stale checkout copy.
+    payments = [...new Map([...payments, ...list.data]
+      .filter((pay) => pay.subscription === subscriptionId)
+      .map((pay) => [pay.id, pay])).values()];
   }
   const evidence = payments.map((pay) => ({
     dueDate: readDate(pay.dueDate),

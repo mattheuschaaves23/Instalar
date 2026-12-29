@@ -683,7 +683,8 @@ async function readSubscriptionView(userId, managedConfig) {
     const view = await getInstallerPlanSnapshot(userId, db);
     const trial = await managedAsaas.getTrial(db, managedConfig, userId);
     await db.query('COMMIT');
-    return { ...view, managedTrial: managedAsaas.summarizeTrial(trial, new Date(), managedConfig) };
+    return { ...view, managedTrial: managedAsaas.summarizeTrial(trial, new Date(), managedConfig),
+      hosted: trial?.hosted === true, canHost: managedAsaas.canOfferHosted(managedConfig, userId, trial) };
   } catch (error) {
     await db.query('ROLLBACK').catch(() => {});
     throw error;
@@ -696,7 +697,7 @@ exports.getSubscription = async (req, res) => {
   try {
     const adminAccess = Boolean(req.user?.is_admin);
     const managedConfig = adminAccess ? null : managedAsaas.getBillingConfig(process.env);
-    const [pendingPayment, { planAccess, subscription, managedTrial }] = await Promise.all([
+    const [pendingPayment, { planAccess, subscription, managedTrial, hosted, canHost }] = await Promise.all([
       getPendingPayment(req.userId),
       readSubscriptionView(req.userId, managedConfig),
     ]);
@@ -704,13 +705,16 @@ exports.getSubscription = async (req, res) => {
     const signupsPaused = legacyCheckoutBlocked(process.env);
     const paymentMode = signupsPaused && !complimentaryAccess ? 'disabled' : getPaymentMode(complimentaryAccess);
     const offer = getOfferPreview(process.env, SUBSCRIPTION_AMOUNT, adminAccess);
-    if (offer && managedTrial) {
-      offer.checkout_available = managedTrial.state === 'eligible' && !planAccess.is_pro &&
-        managedAsaas.canStartManagedTrial(managedConfig, req.userId);
-      offer.managed_trial = managedTrial;
-      if (managedConfig.environment === 'production') {
-        offer.checkout_environment = 'production';
-        offer.consent_version = managedAsaas.PILOT_CONSENT;
+    if (offer && (managedTrial || canHost)) {
+      const eligible = !planAccess.is_pro && (canHost || (!hosted && managedTrial?.state === 'eligible' &&
+        managedAsaas.canStartManagedTrial(managedConfig, req.userId)));
+      offer.previous_billing = eligible && (Boolean(pendingPayment) || await managedAsaas.hasEarlierBilling(pool, req.userId));
+      offer.checkout_available = eligible && !offer.previous_billing;
+      offer.managed_trial = managedTrial ?? null;
+      if (canHost || hosted) offer.self_service = true;
+      if (managedConfig.environment === 'production' || offer.self_service) {
+        offer.checkout_environment = managedConfig.environment;
+        offer.consent_version = offer.self_service ? managedAsaas.HOSTED_CONSENT : managedAsaas.PILOT_CONSENT;
         offer.first_charge_on = managedAsaas.firstChargeDate();
       }
     }
@@ -757,6 +761,7 @@ exports.getSubscription = async (req, res) => {
         ? 'Acesso administrativo liberado sem cobrança.'
         : planAccess.is_pro
               ? 'Seu plano Pro está ativo.'
+            : offer?.checkout_available ? 'Escolha o plano e confira a data da primeira cobrança.'
             : signupsPaused
               ? 'A contratação de novas assinaturas ainda não está disponível.'
             : paymentMode === 'asaas'
@@ -776,7 +781,7 @@ exports.createTrialCheckout = async (req, res) => {
   try {
     const managedConfig = managedAsaas.getBillingConfig(process.env);
     if (managedConfig && !req.user?.is_admin) {
-      const accepted = managedConfig.environment === 'production' ? req.body : req.body?.accepted;
+      const accepted = managedConfig.environment === 'production' || managedConfig.selfService ? req.body : req.body?.accepted;
       const data = await managedAsaas.startTrial(pool, managedConfig, req.userId, req.body?.plan, accepted,
         SUBSCRIPTION_AMOUNT);
       return res.status(201).json(data);
